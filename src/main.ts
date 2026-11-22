@@ -5,7 +5,7 @@ import {provideAnimations} from '@angular/platform-browser/animations';
 import {ToastrModule} from 'ngx-toastr';
 import {ReactiveFormsModule} from '@angular/forms';
 import {bootstrapApplication, BrowserModule, Title} from '@angular/platform-browser';
-import {provideRouter, Router} from '@angular/router';
+import {provideRouter, Router, withViewTransitions} from '@angular/router';
 import {APP_INITIALIZER, ErrorHandler, importProvidersFrom, LOCALE_ID, provideZoneChangeDetection} from '@angular/core';
 import {registerLocaleData} from "@angular/common";
 import localeFr from '@angular/common/locales/fr';
@@ -52,7 +52,7 @@ bootstrapApplication(AppComponent, {
       provide: Title
     },
     provideHttpClient(withXhr(), withInterceptors([authInterceptor])),
-    provideRouter(routes),
+    provideRouter(routes, withViewTransitions()),
     provideAnimations(),
     {provide: LOCALE_ID, useValue: 'fr'}
   ]

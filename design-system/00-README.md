@@ -24,13 +24,13 @@ D'après l'audit du dépôt actuel :
 
 | Élément | État actuel | Décision pour la cible |
 | :--- | :--- | :--- |
-| **Framework** | Angular `^17.3.12` (Standalone) | Conserver et exploiter `withViewTransitions()`, `@defer`, Signals. |
-| **CSS / Framework** | Bootstrap `^5.3.3` (chargé 2x : CSS minifié + SCSS) + `sass` | Remplacer progressivement par **Tailwind CSS + CSS Custom Properties**. |
-| **JS UI tiers** | `bootstrap.bundle.js` + `jquery` + `@ng-bootstrap/ng-bootstrap` (inutilisé) | Supprimer `jquery`, `bootstrap.bundle.js` et `NgbModule` ; adopter **Angular CDK**. |
-| **Design Tokens** | `src/assets/scss/_variables.scss` + `_typography.scss` (`1rem = 10px`) | Faire évoluer vers des **CSS Custom Properties** (`--aemud-*`) compatibles Light/Dark. |
-| **Icônes** | `bootstrap-icons` (513 usages) | Migrer progressivement vers **Lucide Angular** (`lucide-angular`). |
-| **Notifications** | `ngx-toastr` | Remplacer par **`ngx-sonner`** (toasts empilables modernes & mobile-friendly). |
-| **Dettes identifiées** | Variables `var(--gray-*)` non définies dans 2 fichiers, doublons `.css`/`.scss`, pas de Stylelint | Assainir dès la Phase 0 et ajouter **Stylelint**. |
+| **Framework** | Angular `^22.3.0` (Standalone, `@angular/build:application`) | Migration Angular 17 → 22 effectuée (`withViewTransitions()`, Signals). |
+| **CSS / Framework** | Tailwind CSS v4 + CSS Custom Properties + Bootstrap 5.3 (en transition) | Cohabitation propre (`bootstrap.min.css` & `jquery` retirés). |
+| **JS UI tiers** | `@angular/cdk` + `@angular/aria` (`^22.3.0`) | `NgbModule` et `jquery` supprimés ; `bootstrap.bundle.js` sera retiré en Phase 4. |
+| **Design Tokens** | `src/styles/tokens.css` (`--aemud-*`) + `src/styles/tailwind.css` (`@theme`) | Light + Dark Mode actifs (`ThemeService`), sans casser `1rem = 10px` historique. |
+| **Icônes** | `@lucide/angular` (`^1.77.0`) + `bootstrap-icons` (en transition) | Migrer progressivement les `bi-*` vers `@lucide/angular`. |
+| **Notifications** | `ngx-sonner` (`^3.1.0`) via `ToastService` + `ngx-toastr` (en transition) | Migrer les 20 appels `ToastrService` vers `ToastService`. |
+| **Qualité** | ESLint (`angular-eslint` `^22.8.0`) + Stylelint (`npm run lint:styles`) | Variables CSS orphelines réparées et doublons `.css` supprimés. |
 
 ---
 
@@ -57,3 +57,4 @@ D'après l'audit du dépôt actuel :
 | [05 — Composants Métier](./05-composants-metier.md) | Cartes KPI, annuaire membres, calendrier de cotisations, timeline de mandats, formulaires dynamiques. |
 | [06 — Motion & Accessibilité](./06-motion-et-accessibilite.md) | Micro-interactions, View Transitions, états vides/erreurs/chargement, WCAG AA et ergonomie tactile. |
 | [07 — Plan de Migration](./07-plan-de-migration.md) | Feuille de route incrémentale en 5 phases, critères de validation et stratégie de cohabitation. |
+| [08 — Structure Commune des Pages](./08-structure-commune-pages.md) | Anatomie universelle en 5 zones (`app-ui-page-shell`, `app-ui-toolbar`, `app-ui-kpi-card`) et les 4 archétypes d'écrans. |

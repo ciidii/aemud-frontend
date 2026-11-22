@@ -1,0 +1,104 @@
+@layer legacy, theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  /* Échelle en px pour cohabiter avec html { font-size: 62.5% } des écrans Bootstrap/SCSS historiques */
+  --spacing: 4px;
+
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1536px;
+
+  --container-3xs: 256px;
+  --container-2xs: 288px;
+  --container-xs: 320px;
+  --container-sm: 384px;
+  --container-md: 448px;
+  --container-lg: 512px;
+  --container-xl: 576px;
+  --container-2xl: 672px;
+  --container-3xl: 768px;
+  --container-4xl: 896px;
+  --container-5xl: 1024px;
+  --container-6xl: 1152px;
+  --container-7xl: 1280px;
+
+  --font-display: var(--aemud-font-display);
+  --font-sans: var(--aemud-font-sans);
+  --font-mono: var(--aemud-font-mono);
+
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 15px;
+  --text-lg: 17px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 30px;
+
+  --radius-xs: var(--aemud-radius-xs);
+  --radius-sm: var(--aemud-radius-sm);
+  --radius-md: var(--aemud-radius-md);
+  --radius-lg: var(--aemud-radius-lg);
+  --radius-xl: var(--aemud-radius-xl);
+
+  --color-canvas: var(--aemud-bg-canvas);
+  --color-surface: var(--aemud-bg-surface);
+  --color-subtle: var(--aemud-bg-subtle);
+  --color-elevated: var(--aemud-bg-elevated);
+
+  --color-ink: var(--aemud-text-primary);
+  --color-ink-muted: var(--aemud-text-secondary);
+  --color-ink-subtle: var(--aemud-text-muted);
+
+  --color-line: var(--aemud-border-default);
+  --color-line-strong: var(--aemud-border-strong);
+
+  --color-brand: var(--aemud-action-primary);
+  --color-brand-hover: var(--aemud-action-primary-hover);
+  --color-brand-soft: var(--aemud-action-primary-soft);
+  --color-gold: var(--aemud-action-accent);
+
+  --color-teal-50: var(--aemud-teal-50);
+  --color-teal-100: var(--aemud-teal-100);
+  --color-teal-200: var(--aemud-teal-200);
+  --color-teal-300: var(--aemud-teal-300);
+  --color-teal-400: var(--aemud-teal-400);
+  --color-teal-500: var(--aemud-teal-500);
+  --color-teal-600: var(--aemud-teal-600);
+  --color-teal-700: var(--aemud-teal-700);
+  --color-teal-800: var(--aemud-teal-800);
+  --color-teal-900: var(--aemud-teal-900);
+  --color-teal-950: var(--aemud-teal-950);
+
+  --color-gold-50: var(--aemud-gold-50);
+  --color-gold-100: var(--aemud-gold-100);
+  --color-gold-300: var(--aemud-gold-300);
+  --color-gold-500: var(--aemud-gold-500);
+  --color-gold-700: var(--aemud-gold-700);
+  --color-gold-900: var(--aemud-gold-900);
+
+  --color-success-50: var(--aemud-success-50);
+  --color-success-500: var(--aemud-success-500);
+  --color-success-700: var(--aemud-success-700);
+
+  --color-warning-50: var(--aemud-warning-50);
+  --color-warning-500: var(--aemud-warning-500);
+  --color-warning-700: var(--aemud-warning-700);
+
+  --color-danger-50: var(--aemud-danger-50);
+  --color-danger-500: var(--aemud-danger-500);
+  --color-danger-700: var(--aemud-danger-700);
+
+  --color-info-50: var(--aemud-info-50);
+  --color-info-500: var(--aemud-info-500);
+  --color-info-700: var(--aemud-info-700);
+
+  --shadow-ds-sm: var(--aemud-shadow-sm);
+  --shadow-ds-md: var(--aemud-shadow-md);
+  --shadow-ds-lg: var(--aemud-shadow-lg);
+}

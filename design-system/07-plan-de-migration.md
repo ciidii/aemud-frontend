@@ -12,41 +12,43 @@ Phase 0 (Assainissement) ──> Phase 1 (Socle Tokens & Outils) ──> Phase 2
 
 ---
 
-## Phase 0 — Assainissement Technique (Faible risque, gain immédiat)
+## Phase 0 — Assainissement Technique (Terminée)
 *Nettoyer la dette CSS actuelle avant d'introduire de nouveaux outils.*
 
-- [ ] **Supprimer le double chargement de Bootstrap** : retirer `node_modules/bootstrap/dist/css/bootstrap.min.css` de `angular.json` (ou ne garder qu'une seule source de vérité Bootstrap pendant la transition).
-- [ ] **Retirer les dépendances inutilisées** : supprimer `@ng-bootstrap/ng-bootstrap` (`NgbModule` dans `main.ts`), `jquery` et `intlTelInput.css` (ou encapsuler proprement ce dernier si prévu).
-- [ ] **Nettoyer les fichiers orphelins** : supprimer les `.css` doublons dans `src/app/` et uniformiser les 6 composants restants vers `.scss`.
-- [ ] **Corriger les variables CSS cassées** : remplacer les `var(--color-text-secondary)` et `var(--gray-*)` dans `audiences.component.scss` et `campaigns-list.component.scss`.
-- [ ] **Ajouter Stylelint** dans `devDependencies` avec un script `npm run lint:styles`.
+- [x] **Supprimer le double chargement de Bootstrap** : retrait de `node_modules/bootstrap/dist/css/bootstrap.min.css` de `angular.json` et import complet des modules requis dans `src/styles.scss`.
+- [x] **Retirer les dépendances inutilisées** : suppression de `@ng-bootstrap/ng-bootstrap` (`NgbModule`), `@sentry/tracing`, `jquery`, `@types/jquery` et `intlTelInput.css`.
+- [x] **Nettoyer les fichiers orphelins** : suppression des 14 fichiers `.css` doublons dans `src/app/`.
+- [x] **Corriger les variables CSS cassées** : remplacement des `var(--color-text-secondary)` et `var(--gray-*)` dans `audiences.component.scss` et `campaigns-list.component.scss` par `--aemud-text-*`.
+- [x] **Ajouter Stylelint** dans `devDependencies` (`.stylelintrc.json`) avec le script `npm run lint:styles`.
 
 ---
 
-## Phase 1 — Socle du Design System (Cohabitation)
+## Phase 1 — Upgrade Angular 22 & Socle du Design System (Terminée)
 *Installer les nouveaux outils sans casser les écrans Bootstrap existants.*
 
-- [ ] Créer `src/styles/tokens.css` avec toutes les CSS Custom Properties (`--aemud-*`, Light + Dark).
-- [ ] Brancher `src/assets/scss/_variables.scss` sur les tokens CSS lorsque possible.
-- [ ] Installer et configurer **Tailwind CSS** (avec `preflight: false` temporairement pour ne pas perturber Bootstrap).
-- [ ] Installer **`@angular/cdk`**, **`lucide-angular`**, **`ngx-sonner`** et les polices **`@fontsource/plus-jakarta-sans`**, **`@fontsource/inter`**, **`@fontsource/jetbrains-mono`**.
-- [ ] Activer `withViewTransitions()` dans `provideRouter(routes, withViewTransitions())` (`src/main.ts`).
+- [x] **Upgrade Angular 17 → 22.3.0** (`@angular/build:application`, TypeScript `6.0.3`, control flow `@if`/`@for`).
+- [x] Créer `src/styles/tokens.css` avec toutes les CSS Custom Properties (`--aemud-*`, Light + Dark) et `prefers-reduced-motion`.
+- [x] Créer `ThemeService` (`src/app/core/services/theme.service.ts`) pour gérer Light / Dark Mode.
+- [x] Installer et configurer **Tailwind CSS v4** (`.postcssrc.json`, `src/styles/tailwind.css` sans Preflight avec `--spacing: 4px` pour cohabiter avec `html { font-size: 62.5% }`).
+- [x] Installer **`@angular/cdk`**, **`@angular/aria`**, **`@lucide/angular`**, **`ngx-sonner`** (`ToastService` + `<ngx-sonner-toaster />` dans `AppComponent`) et les polices **`@fontsource/plus-jakarta-sans`**, **`@fontsource/inter`**, **`@fontsource/jetbrains-mono`**.
+- [x] Activer `withViewTransitions()` dans `provideRouter(routes, withViewTransitions())` (`src/main.ts`).
 
 ---
 
-## Phase 2 — App Shell & Bibliothèque de Composants `shared/ui/`
+## Phase 2 — App Shell & Bibliothèque de Composants `shared/ui/` (Terminée)
 *Construire les fondations visibles partout dans l'application.*
 
-- [ ] Créer les atomes dans `src/app/shared/ui/` :
-  - `Button` (`primary`, `secondary`, `accent`, `ghost`, `danger`, `loading`)
-  - `Badge` (statuts + dot)
-  - `Card` + `PageHeader`
-  - `FormField` + `Select` + `Date/Phone input`
-  - `Dialog / BottomSheet` (via Angular CDK)
-  - `Avatar`, `Skeleton`, `EmptyState`, `ErrorState`
-- [ ] Refondre l'**App Shell** (`layout.component`, `aside-bare.component`, nouvelle **Bottom Navigation Bar mobile** + **Top Bar contextuelle**).
-- [ ] Ajouter le basculeur **Light / Dark Mode** persisté (`ThemeService`).
-- [ ] Remplacer `ToastrService` (`ngx-toastr`) par `ngx-sonner` via un service façade `NotificationToastService` (20 occurrences à migrer proprement).
+- [x] Créer les atomes dans `src/app/shared/ui/` :
+  - `UiButtonDirective` (`primary`, `secondary`, `accent`, `ghost`, `danger`, `danger-soft`, `loading`)
+  - `UiBadgeComponent` (statuts + dot)
+  - `UiCardComponent` + `UiPageHeaderComponent`
+  - `UiFormFieldComponent`
+  - `UiDialogShellComponent` + `UiDialogService` (Modale desktop / Bottom Sheet mobile via `@angular/cdk/dialog`)
+  - `UiAvatarComponent`, `UiSkeletonComponent`, `UiEmptyStateComponent`, `UiErrorStateComponent`
+- [x] Refondre l'**App Shell** (`layout.component`, `aside-bare.component`, nouvelle **Bottom Navigation Bar mobile** `MobileBottomNavComponent` + **Top Bar contextuelle** avec pilule mandat).
+- [x] Intégrer le basculeur **Light / Dark Mode** persisté (`ThemeService`) dans **Paramétrage → Apparence** (`configuration-page`).
+- [x] Créer le **Component Lab** isolé sur **`/design-system`** (`DesignSystemShowcaseComponent` avec sélecteur de viewport 375px / 768px / Desktop et bascule Light/Dark) pour prévisualiser les nouveaux composants avant leur intégration métier.
+- [ ] Migrer les 20 appels `ToastrService` (`ngx-toastr`) vers `ToastService` (`ngx-sonner`) au fil de la Phase 3.
 
 ---
 

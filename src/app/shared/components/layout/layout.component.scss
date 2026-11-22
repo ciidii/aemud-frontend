@@ -6,8 +6,10 @@
   flex-direction: column;
   height: 100vh;
   height: 100dvh;
-  width: 100vw;
+  width: 100%;
   overflow: hidden;
+  background-color: var(--aemud-bg-canvas);
+  color: var(--aemud-text-primary);
 
   @media (min-width: 992px) {
     flex-direction: row;
@@ -15,41 +17,43 @@
 }
 
 // -------------------------------------------------------------
-// MOBILE TOP BAR (Only visible on small screens < 992px)
+// MOBILE TOP BAR (< 992px uniquement)
 // -------------------------------------------------------------
 .mobile-top-bar {
-  height: 4.8rem;
-  background-color: $color-background-panel;
-  border-bottom: 1px solid $color-border-default;
+  height: var(--aemud-mobile-topbar-height);
+  padding: env(safe-area-inset-top, 0) 12px 0;
+  background-color: color-mix(in srgb, var(--aemud-bg-surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--aemud-border-default);
   display: flex;
   align-items: center;
-  padding: 0 $space-3;
-  gap: $space-3;
+  justify-content: space-between;
+  gap: 10px;
   flex-shrink: 0;
   z-index: 1005;
-  box-shadow: $shadow-xs;
+  box-shadow: var(--aemud-shadow-sm);
+
+  @media (min-width: 992px) {
+    display: none;
+  }
 
   .mobile-menu-trigger-btn {
-    width: 3.6rem;
-    height: 3.6rem;
-    border-radius: $radius-md;
-    border: 1px solid $color-border-default;
-    background-color: transparent;
-    color: $color-text-primary;
-    display: flex;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--aemud-radius-md);
+    border: 1px solid var(--aemud-border-default);
+    background-color: var(--aemud-bg-surface);
+    color: var(--aemud-text-primary);
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.2s ease;
-
-    i {
-      font-size: 2rem;
-      line-height: 1;
-    }
+    transition: background-color 150ms ease, border-color 150ms ease, transform 100ms ease;
 
     &:hover {
-      background-color: $color-background-hover;
-      border-color: $color-border-strong;
+      background-color: var(--aemud-bg-hover);
+      border-color: var(--aemud-border-strong);
     }
 
     &:active {
@@ -63,12 +67,39 @@
     align-items: center;
 
     .mobile-brand-text {
-      @include text-heading-5;
-      color: $primary-700;
-      font-weight: $font-weight-bold;
+      font-family: var(--aemud-font-display);
+      font-size: 18px;
+      color: var(--aemud-teal-600);
+      font-weight: 700;
       letter-spacing: -0.02em;
       margin: 0;
     }
+  }
+
+  .mobile-mandat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: var(--aemud-radius-full);
+    border: 1px solid rgba(208, 156, 10, 0.35);
+    background-color: var(--aemud-gold-50);
+    color: var(--aemud-gold-900);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+:host-context([data-theme="dark"]) .mobile-top-bar {
+  .mobile-brand-link .mobile-brand-text {
+    color: var(--aemud-teal-300);
+  }
+
+  .mobile-mandat-pill {
+    background-color: rgba(208, 156, 10, 0.16);
+    color: var(--aemud-gold-300);
   }
 }
 
@@ -86,7 +117,7 @@
   @media (min-width: 992px) {
     display: grid;
     grid-template-columns: $sidebar-expanded-width 1fr;
-    transition: grid-template-columns 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: grid-template-columns 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     height: 100%;
 
     &.sidebar--collapsed {
@@ -107,14 +138,15 @@ app-aside-bare {
 }
 
 .main-content {
-  background-color: $color-background-body;
+  background-color: var(--aemud-bg-canvas);
+  color: var(--aemud-text-primary);
   overflow-y: auto;
-  padding: $space-4;
+  padding: 16px 16px calc(var(--aemud-mobile-bottomnav-height) + env(safe-area-inset-bottom, 0) + 20px);
   height: 100%;
   width: 100%;
 
   @media (min-width: 992px) {
-    padding: $space-6;
+    padding: 24px;
   }
 }
 
@@ -125,19 +157,19 @@ app-aside-bare {
   display: block;
   position: fixed;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background-color: rgba(7, 29, 29, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   z-index: 9998;
-  animation: fadeInBackdrop 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: fade-in-backdrop 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-@keyframes fadeInBackdrop {
+@keyframes fade-in-backdrop {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
 }
-

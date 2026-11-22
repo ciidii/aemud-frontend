@@ -78,6 +78,14 @@ export const routes: Routes = [
     ]
   },
   {
+    path: 'design-system',
+    loadComponent: () =>
+      import('./shared/pages/design-system-showcase/design-system-showcase.component').then(
+        m => m.DesignSystemShowcaseComponent
+      ),
+    title: 'Design System Lab — AEMUD',
+  },
+  {
     path: 'auth',
     loadChildren: () => import('./features/auth/AUTH_ROUTES').then(m => m.APP_ROUTES),
     title: 'Authentication',

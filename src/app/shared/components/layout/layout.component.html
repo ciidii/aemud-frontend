@@ -1,35 +1,53 @@
 <div class="app-root-container">
-  <!-- Mobile-Only Compact Action Bar -->
-  <header class="mobile-top-bar d-lg-none">
-    <button (click)="openMobileSidebar()"
-      class="mobile-menu-trigger-btn"
-      aria-label="Ouvrir le menu"
-      title="Menu">
-      <i class="bi bi-list"></i>
-    </button>
-    <a [routerLink]="['/members/list-members']" class="mobile-brand-link">
-      <span class="mobile-brand-text">AEMUD</span>
-    </a>
+  <!-- Mobile-Only Context Top Bar (< 992px) -->
+  <header class="mobile-top-bar">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button
+        type="button"
+        (click)="openMobileSidebar()"
+        class="mobile-menu-trigger-btn"
+        aria-label="Ouvrir le menu"
+        title="Menu"
+      >
+        <svg lucideMenu [size]="20" />
+      </button>
+      <a [routerLink]="['/members/list-members']" class="mobile-brand-link">
+        <span class="mobile-brand-text">AEMUD</span>
+      </a>
+    </div>
+
+    @if (activeMandat$ | async; as mandat) {
+      <button
+        type="button"
+        (click)="openMobileSidebar()"
+        class="mobile-mandat-pill"
+        [title]="'Mandat actif : ' + mandat.nom"
+      >
+        <svg lucideCalendarCheck2 [size]="14" />
+        <span class="truncate max-w-[130px]">{{ mandat.nom }}</span>
+      </button>
+    }
   </header>
 
-  <div [class.sidebar--collapsed]="!(isSidebarOpen$ | async)" class="app-container">
+  <div [class.sidebar--collapsed]="(isSidebarOpen$ | async) === false" class="app-container">
     <!-- Mobile Backdrop Overlay -->
     @if (isMobileOpen$ | async) {
       <div
         (click)="closeMobileSidebar()"
         class="mobile-backdrop"
-      aria-hidden="true"></div>
+        aria-hidden="true"
+      ></div>
     }
 
-    <!-- 100% Sidebar Cockpit -->
+    <!-- Sidebar Cockpit / Mobile Drawer -->
     <app-aside-bare></app-aside-bare>
 
     <!-- Full-Height Main Content -->
-    <main class="main-content">
+    <main id="main-content" class="main-content">
       <router-outlet></router-outlet>
     </main>
   </div>
+
+  <!-- Mobile Bottom Navigation Bar (< 992px) -->
+  <app-mobile-bottom-nav></app-mobile-bottom-nav>
 </div>
-
-
-

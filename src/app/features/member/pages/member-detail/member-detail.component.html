@@ -981,6 +981,7 @@
           *ngIf="fullMemberSchema"
           [schema]="fullMemberSchema"
           [initialValues]="prefilledMemberValues"
+          [showReviewStep]="false"
           [submitButtonText]="'Mettre à jour la fiche'"
           [isSubmitting]="isUpdatingMember"
           (formSubmit)="handleFullMemberSave($event)"

@@ -1,0 +1,588 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import {
+  LucideArrowLeft,
+  LucideMonitor,
+  LucideMoon,
+  LucidePalette,
+  LucidePlus,
+  LucideSearch,
+  LucideSend,
+  LucideSlidersHorizontal,
+  LucideSmartphone,
+  LucideSun,
+  LucideTablet,
+  LucideTrendingUp,
+  LucideUsers,
+  LucideWallet,
+} from '@lucide/angular';
+import { ThemeService } from '../../../core/services/theme.service';
+import { ToastService } from '../../../core/services/toast.service';
+import {
+  UiAvatarComponent,
+  UiBadgeComponent,
+  UiBreadcrumbItem,
+  UiButtonDirective,
+  UiCardComponent,
+  UiDialogService,
+  UiEmptyStateComponent,
+  UiErrorStateComponent,
+  UiFormFieldComponent,
+  UiKpiCardComponent,
+  UiPageHeaderComponent,
+  UiPageShellComponent,
+  UiSkeletonComponent,
+  UiToolbarComponent,
+} from '../../ui';
+import { DesignSystemDemoDialogComponent } from './design-system-demo-dialog.component';
+
+type PreviewViewport = 'desktop' | 'tablet' | 'mobile';
+type ShowcaseSection = 'all' | 'structure' | 'foundations' | 'atoms' | 'feedback' | 'patterns';
+
+@Component({
+  selector: 'app-design-system-showcase',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    RouterLink,
+    LucideArrowLeft,
+    LucidePalette,
+    LucideMonitor,
+    LucideTablet,
+    LucideSmartphone,
+    LucideSun,
+    LucideMoon,
+    LucidePlus,
+    LucideSearch,
+    LucideSlidersHorizontal,
+    LucideSend,
+    LucideTrendingUp,
+    LucideUsers,
+    LucideWallet,
+    UiPageShellComponent,
+    UiPageHeaderComponent,
+    UiToolbarComponent,
+    UiKpiCardComponent,
+    UiCardComponent,
+    UiButtonDirective,
+    UiBadgeComponent,
+    UiAvatarComponent,
+    UiFormFieldComponent,
+    UiSkeletonComponent,
+    UiEmptyStateComponent,
+    UiErrorStateComponent,
+  ],
+  template: `
+    <div class="min-h-dvh bg-canvas text-ink font-sans">
+      <!-- Top Studio Bar -->
+      <header class="sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-line">
+        <div class="max-w-[1400px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <a
+              routerLink="/members/list-members"
+              appUiButton
+              variant="ghost"
+              size="sm"
+              aria-label="Retour à l'application"
+              class="!px-2 sm:!px-3"
+            >
+              <svg lucideArrowLeft [size]="16" />
+              <span class="hidden sm:inline">Application</span>
+            </a>
+            <span class="h-5 w-px bg-line hidden sm:inline-block" aria-hidden="true"></span>
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center shrink-0">
+                <svg lucidePalette [size]="16" />
+              </span>
+              <div class="min-w-0">
+                <div class="font-display text-sm font-bold text-ink truncate">AEMUD Component Lab</div>
+                <div class="text-[11px] text-ink-muted hidden sm:block">Prévisualisation isolée avant intégration</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <!-- Viewport Preview Switcher (Desktop) -->
+            <div class="hidden md:inline-flex items-center rounded-md border border-line bg-subtle p-0.5" role="group" aria-label="Taille d'aperçu">
+              <button
+                type="button"
+                (click)="viewport.set('mobile')"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-semibold border-0 cursor-pointer transition-colors"
+                [class.bg-surface]="viewport() === 'mobile'"
+                [class.text-ink]="viewport() === 'mobile'"
+                [class.shadow-ds-sm]="viewport() === 'mobile'"
+                [class.bg-transparent]="viewport() !== 'mobile'"
+                [class.text-ink-muted]="viewport() !== 'mobile'"
+              >
+                <svg lucideSmartphone [size]="14" />
+                <span>375px</span>
+              </button>
+              <button
+                type="button"
+                (click)="viewport.set('tablet')"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-semibold border-0 cursor-pointer transition-colors"
+                [class.bg-surface]="viewport() === 'tablet'"
+                [class.text-ink]="viewport() === 'tablet'"
+                [class.shadow-ds-sm]="viewport() === 'tablet'"
+                [class.bg-transparent]="viewport() !== 'tablet'"
+                [class.text-ink-muted]="viewport() !== 'tablet'"
+              >
+                <svg lucideTablet [size]="14" />
+                <span>768px</span>
+              </button>
+              <button
+                type="button"
+                (click)="viewport.set('desktop')"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-semibold border-0 cursor-pointer transition-colors"
+                [class.bg-surface]="viewport() === 'desktop'"
+                [class.text-ink]="viewport() === 'desktop'"
+                [class.shadow-ds-sm]="viewport() === 'desktop'"
+                [class.bg-transparent]="viewport() !== 'desktop'"
+                [class.text-ink-muted]="viewport() !== 'desktop'"
+              >
+                <svg lucideMonitor [size]="14" />
+                <span>Desktop</span>
+              </button>
+            </div>
+
+            <!-- Theme Preview Toggle -->
+            <button
+              type="button"
+              appUiButton
+              variant="secondary"
+              size="sm"
+              (click)="themeService.toggleTheme()"
+              [attr.aria-label]="themeService.theme() === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'"
+            >
+              @if (themeService.theme() === 'dark') {
+                <svg lucideSun [size]="15" />
+                <span class="hidden sm:inline">Clair</span>
+              } @else {
+                <svg lucideMoon [size]="15" />
+                <span class="hidden sm:inline">Sombre</span>
+              }
+            </button>
+          </div>
+        </div>
+
+        <!-- Category Tabs -->
+        <div class="max-w-[1400px] mx-auto px-3 sm:px-6 pb-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          @for (tab of tabs; track tab.id) {
+            <button
+              type="button"
+              (click)="activeSection.set(tab.id)"
+              class="px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              [class.bg-brand]="activeSection() === tab.id"
+              [class.text-white]="activeSection() === tab.id"
+              [class.border-brand]="activeSection() === tab.id"
+              [class.bg-surface]="activeSection() !== tab.id"
+              [class.text-ink-muted]="activeSection() !== tab.id"
+              [class.border-line]="activeSection() !== tab.id"
+            >
+              {{ tab.label }}
+            </button>
+          }
+        </div>
+      </header>
+
+      <!-- Preview Canvas -->
+      <main class="py-4 sm:py-6 px-3 sm:px-6">
+        <div [class]="canvasClasses()">
+          @if (showSection('structure')) {
+            <section class="flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="font-display text-lg @md:text-xl font-bold text-ink m-0">
+                  Structure Commune de Page (Modèle Universel)
+                </h2>
+                <app-ui-badge variant="brand" size="sm">app-ui-page-shell</app-ui-badge>
+              </div>
+
+              <!-- Maquette vivante utilisant les vrais composants de structure -->
+              <div class="rounded-xl border border-dashed border-line-strong bg-subtle/30 p-3 @md:p-5">
+                <app-ui-page-shell>
+                  <!-- Zone 1 : Header uniforme -->
+                  <app-ui-page-header
+                    page-header
+                    [breadcrumbs]="demoBreadcrumbs"
+                    title="Annuaire des Membres"
+                    subtitle="Structure type partagée : Fil d'Ariane, Titre + Meta, KPIs, Barre d'outils, Contenu adaptatif et Pied de page."
+                  >
+                    <ng-container title-meta>
+                      <app-ui-badge variant="brand" [dot]="true">148 membres</app-ui-badge>
+                      <app-ui-badge variant="gold">Mandat 2025-2026</app-ui-badge>
+                    </ng-container>
+                    <div actions class="flex items-center gap-2 w-full @md:w-auto">
+                      <button type="button" appUiButton variant="secondary" size="sm">Exporter</button>
+                      <button type="button" appUiButton variant="primary" size="sm" class="flex-1 @md:flex-initial">
+                        <svg lucidePlus [size]="15" />
+                        <span>Nouveau Membre</span>
+                      </button>
+                    </div>
+                  </app-ui-page-header>
+
+                  <!-- Zone 2 : Bandeau KPI uniforme -->
+                  <div page-summary class="grid grid-cols-1 @sm:grid-cols-2 @xl:grid-cols-4 gap-3">
+                    <app-ui-kpi-card
+                      variant="highlight"
+                      label="Total Collecté"
+                      value="1 450 000"
+                      unit="FCFA"
+                      subtext="Mandat en cours"
+                      trend="+12%"
+                    >
+                      <span kpi-icon class="h-8 w-8 rounded-md bg-white/15 text-gold-300 inline-flex items-center justify-center">
+                        <svg lucideWallet [size]="16" />
+                      </span>
+                    </app-ui-kpi-card>
+
+                    <app-ui-kpi-card
+                      label="Membres Actifs"
+                      value="124"
+                      subtext="Sur 148 enregistrés"
+                      trend="83%"
+                      trendTone="positive"
+                    >
+                      <span kpi-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+                        <svg lucideUsers [size]="16" />
+                      </span>
+                    </app-ui-kpi-card>
+
+                    <app-ui-kpi-card
+                      label="En Retard"
+                      value="14"
+                      subtext="Relance SMS prête"
+                      trend="-3"
+                      trendTone="negative"
+                    />
+
+                    <app-ui-kpi-card
+                      label="Alumni & Mécènes"
+                      value="32"
+                      subtext="Recensement actif"
+                      trend="Stable"
+                    />
+                  </div>
+
+                  <!-- Zone 3 : Barre d'outils uniforme -->
+                  <app-ui-toolbar page-toolbar>
+                    <div search class="relative">
+                      <svg lucideSearch [size]="16" class="text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="search"
+                        placeholder="Rechercher un membre..."
+                        class="w-full h-10 pl-9 pr-3 rounded-md border border-line-strong bg-surface text-ink text-sm focus:outline-none focus:border-brand"
+                      />
+                    </div>
+                    <div filters class="flex items-center gap-1.5">
+                      <app-ui-badge variant="brand">Tous</app-ui-badge>
+                      <app-ui-badge variant="neutral">À jour</app-ui-badge>
+                      <app-ui-badge variant="neutral">En attente</app-ui-badge>
+                    </div>
+                    <button toolbar-actions type="button" appUiButton variant="secondary" size="sm">
+                      <svg lucideSlidersHorizontal [size]="14" />
+                      <span>Filtres (2)</span>
+                    </button>
+                  </app-ui-toolbar>
+
+                  <!-- Zone 4 : Corps adaptatif (Cartes sur mobile / Tableau sur desktop) -->
+                  <div class="grid grid-cols-1 @md:grid-cols-2 gap-3">
+                    <app-ui-card [interactive]="true" padding="sm">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <app-ui-avatar name="Fatou Diagne" size="sm" status="online" />
+                          <div class="min-w-0">
+                            <div class="font-display text-sm font-bold text-ink truncate">Fatou Diagne</div>
+                            <div class="text-xs text-ink-muted truncate">Master 2 Info • UCAD</div>
+                          </div>
+                        </div>
+                        <app-ui-badge variant="success" [dot]="true" size="sm">À jour</app-ui-badge>
+                      </div>
+                    </app-ui-card>
+
+                    <app-ui-card [interactive]="true" padding="sm">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <app-ui-avatar name="Ibrahima Fall" size="sm" status="busy" />
+                          <div class="min-w-0">
+                            <div class="font-display text-sm font-bold text-ink truncate">Ibrahima Fall</div>
+                            <div class="text-xs text-ink-muted truncate">Licence 3 Droit • UCAD</div>
+                          </div>
+                        </div>
+                        <app-ui-badge variant="warning" [dot]="true" size="sm">Partiel</app-ui-badge>
+                      </div>
+                    </app-ui-card>
+                  </div>
+
+                  <!-- Zone 5 : Pied de page uniforme -->
+                  <div page-footer class="flex flex-col @sm:flex-row items-center justify-between gap-2 pt-3 border-t border-line text-xs text-ink-muted">
+                    <span>Affichage 1–20 sur 148 éléments</span>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" appUiButton variant="secondary" size="sm">Précédent</button>
+                      <button type="button" appUiButton variant="secondary" size="sm">Suivant</button>
+                    </div>
+                  </div>
+                </app-ui-page-shell>
+              </div>
+            </section>
+          }
+
+          @if (showSection('foundations')) {
+            <section class="flex flex-col gap-3">
+              <div class="flex items-baseline justify-between gap-2">
+                <h2 class="font-display text-lg @md:text-xl font-bold text-ink m-0">1. Fondations : Couleurs</h2>
+                <span class="text-xs text-ink-muted">Light &amp; Dark</span>
+              </div>
+              <div class="grid grid-cols-2 @sm:grid-cols-3 @lg:grid-cols-6 gap-3">
+                <app-ui-card padding="sm">
+                  <div class="h-11 rounded-md bg-brand mb-2"></div>
+                  <div class="text-xs font-semibold text-ink truncate">Teal 600 (Action)</div>
+                  <div class="text-[11px] font-mono text-ink-muted">#1F7575</div>
+                </app-ui-card>
+                <app-ui-card padding="sm">
+                  <div class="h-11 rounded-md bg-teal-900 mb-2"></div>
+                  <div class="text-xs font-semibold text-ink truncate">Teal 900 (Cockpit)</div>
+                  <div class="text-[11px] font-mono text-ink-muted">#0C2E2E</div>
+                </app-ui-card>
+                <app-ui-card padding="sm">
+                  <div class="h-11 rounded-md bg-gold mb-2"></div>
+                  <div class="text-xs font-semibold text-ink truncate">Warm Gold 500</div>
+                  <div class="text-[11px] font-mono text-ink-muted">#D09C0A</div>
+                </app-ui-card>
+                <app-ui-card padding="sm">
+                  <div class="h-11 rounded-md bg-success-500 mb-2"></div>
+                  <div class="text-xs font-semibold text-ink truncate">Success</div>
+                  <div class="text-[11px] font-mono text-ink-muted">#16A34A</div>
+                </app-ui-card>
+                <app-ui-card padding="sm">
+                  <div class="h-11 rounded-md bg-warning-500 mb-2"></div>
+                  <div class="text-xs font-semibold text-ink truncate">Warning</div>
+                  <div class="text-[11px] font-mono text-ink-muted">#D97706</div>
+                </app-ui-card>
+                <app-ui-card padding="sm">
+                  <div class="h-11 rounded-md bg-danger-500 mb-2"></div>
+                  <div class="text-xs font-semibold text-ink truncate">Danger</div>
+                  <div class="text-[11px] font-mono text-ink-muted">#DC2626</div>
+                </app-ui-card>
+              </div>
+            </section>
+          }
+
+          @if (showSection('atoms')) {
+            <section class="grid grid-cols-1 @lg:grid-cols-2 gap-4">
+              <app-ui-card>
+                <h3 class="font-display text-base @md:text-lg font-bold text-ink m-0 mb-3">2. Boutons &amp; Champs</h3>
+                <div class="grid grid-cols-2 @sm:flex @sm:flex-wrap gap-2">
+                  <button type="button" appUiButton variant="primary">Principal</button>
+                  <button type="button" appUiButton variant="secondary">Secondaire</button>
+                  <button type="button" appUiButton variant="accent">Mandat / Or</button>
+                  <button type="button" appUiButton variant="ghost">Ghost</button>
+                  <button type="button" appUiButton variant="danger-soft">Danger Soft</button>
+                  <button type="button" appUiButton variant="danger">Supprimer</button>
+                </div>
+
+                <div class="mt-3">
+                  <button
+                    type="button"
+                    appUiButton
+                    variant="primary"
+                    [fullWidth]="true"
+                    class="@sm:w-auto"
+                    [loading]="isSimulatingLoad()"
+                    (click)="simulateLoad()"
+                  >
+                    {{ isSimulatingLoad() ? 'Chargement...' : 'Simuler Loading' }}
+                  </button>
+                </div>
+
+                <div class="mt-4 pt-4 border-t border-line grid grid-cols-1 @sm:grid-cols-2 gap-3">
+                  <app-ui-form-field label="Nom complet" htmlFor="lab-name" hint="Label fixe + validation claire" [required]="true">
+                    <input
+                      id="lab-name"
+                      type="text"
+                      placeholder="Ex. Moussa Diop"
+                      class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-ink text-[16px] focus:outline-none focus:border-brand"
+                    />
+                  </app-ui-form-field>
+                  <app-ui-form-field label="Montant" htmlFor="lab-amount" error="Minimum 500 FCFA" [required]="true">
+                    <input
+                      id="lab-amount"
+                      type="number"
+                      value="250"
+                      class="w-full h-11 px-3 rounded-md border border-danger-500 bg-surface text-ink font-mono text-[16px] focus:outline-none"
+                    />
+                  </app-ui-form-field>
+                </div>
+              </app-ui-card>
+
+              <app-ui-card>
+                <h3 class="font-display text-base @md:text-lg font-bold text-ink m-0 mb-3">3. Badges, Avatars &amp; Chiffres</h3>
+                <div class="flex flex-wrap items-center gap-2 mb-4">
+                  <app-ui-badge variant="brand" [dot]="true">Membre actif</app-ui-badge>
+                  <app-ui-badge variant="gold" [dot]="true">Mandat 2025-2026</app-ui-badge>
+                  <app-ui-badge variant="success">Payé</app-ui-badge>
+                  <app-ui-badge variant="warning">Partiel</app-ui-badge>
+                  <app-ui-badge variant="danger">En retard</app-ui-badge>
+                  <app-ui-badge variant="info">À venir</app-ui-badge>
+                  <app-ui-badge variant="neutral">Archivé</app-ui-badge>
+                </div>
+
+                <div class="flex flex-col @sm:flex-row @sm:items-center @sm:justify-between gap-3 p-3.5 rounded-md border border-line bg-subtle/40 mb-4">
+                  <div class="flex items-center gap-2.5">
+                    <app-ui-avatar name="Boubacar Diallo" size="sm" status="online" />
+                    <app-ui-avatar name="Aminata Ndiaye" size="md" status="online" />
+                    <app-ui-avatar name="Moussa Sow" size="lg" status="busy" />
+                  </div>
+                  <div class="@sm:text-right">
+                    <div class="text-xs text-ink-muted">Trésorerie (tabular-nums)</div>
+                    <div class="font-mono text-lg @sm:text-xl font-bold tabular-nums text-ink">1 450 000 FCFA</div>
+                  </div>
+                </div>
+
+                <div class="p-3 rounded-md bg-subtle flex items-center justify-between gap-2 text-sm">
+                  <span class="inline-flex items-center gap-2 text-ink min-w-0">
+                    <svg lucideTrendingUp [size]="16" class="text-success-500 shrink-0" />
+                    <span class="truncate">Taux de recouvrement</span>
+                  </span>
+                  <span class="font-mono font-bold tabular-nums text-success-700 dark:text-emerald-300 shrink-0">+14.2%</span>
+                </div>
+              </app-ui-card>
+            </section>
+          }
+
+          @if (showSection('feedback')) {
+            <section class="flex flex-col gap-4">
+              <app-ui-card>
+                <div class="flex flex-col @md:flex-row @md:items-center @md:justify-between gap-3">
+                  <div>
+                    <h3 class="font-display text-base @md:text-lg font-bold text-ink m-0">4. Notifications Toast (ngx-sonner) &amp; Dialog</h3>
+                    <p class="text-xs text-ink-muted mt-1 mb-0">Modale centrée sur desktop, Bottom Sheet tactile sur mobile.</p>
+                  </div>
+                  <div class="grid grid-cols-2 @sm:flex flex-wrap gap-2">
+                    <button type="button" appUiButton variant="primary" size="sm" (click)="openDemoDialog()">
+                      <svg lucidePlus [size]="14" />
+                      <span>Modale / Sheet</span>
+                    </button>
+                    <button type="button" appUiButton variant="secondary" size="sm" (click)="toast.success('Cotisation enregistrée avec succès')">
+                      Succès
+                    </button>
+                    <button type="button" appUiButton variant="secondary" size="sm" (click)="toast.warning('Mandat arrivant à échéance')">
+                      Alerte
+                    </button>
+                    <button type="button" appUiButton variant="secondary" size="sm" (click)="toast.error('Impossible de joindre le serveur')">
+                      Erreur
+                    </button>
+                  </div>
+                </div>
+              </app-ui-card>
+
+              <div class="grid grid-cols-1 @md:grid-cols-3 gap-4">
+                <app-ui-skeleton variant="kpi" />
+                <app-ui-empty-state
+                  title="Aucune cotisation"
+                  description="Aucun paiement enregistré pour cette période."
+                >
+                  <button actions type="button" appUiButton variant="primary" size="sm">
+                    Enregistrer un paiement
+                  </button>
+                </app-ui-empty-state>
+                <app-ui-error-state
+                  message="Le serveur n'a pas répondu dans les délais."
+                  (retry)="toast.info('Nouvelle tentative lancée...')"
+                />
+              </div>
+            </section>
+          }
+
+          @if (showSection('patterns')) {
+            <section class="grid grid-cols-1 @lg:grid-cols-3 gap-4">
+              <app-ui-card variant="highlight">
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-teal-200">Mandat en cours</span>
+                  <app-ui-badge variant="gold" size="sm">Actif</app-ui-badge>
+                </div>
+                <div class="font-display text-2xl font-bold text-white mb-1">2025 — 2026</div>
+                <p class="text-sm text-teal-100/80 m-0 mb-4">
+                  Prototype de carte KPI / Bannière avant intégration dans Finance &amp; Mandats.
+                </p>
+                <button type="button" appUiButton variant="accent" size="sm" class="w-full @sm:w-auto" (click)="toast.info('Aperçu validé')">
+                  <svg lucideSend [size]="14" />
+                  <span>Action rapide</span>
+                </button>
+              </app-ui-card>
+
+              <app-ui-card [interactive]="true" class="@lg:col-span-2">
+                <div class="flex flex-col @sm:flex-row @sm:items-center @sm:justify-between gap-2 mb-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <app-ui-avatar name="Fatou Diagne" size="md" status="online" />
+                    <div class="min-w-0">
+                      <div class="font-display font-bold text-base text-ink truncate">Fatou Diagne</div>
+                      <div class="text-xs text-ink-muted truncate">Master 2 Info • +221 77 123 45 67</div>
+                    </div>
+                  </div>
+                  <app-ui-badge variant="success" [dot]="true" class="self-start @sm:self-auto">À jour</app-ui-badge>
+                </div>
+                <div class="pt-3 border-t border-line flex items-center justify-between gap-2 text-xs text-ink-muted">
+                  <span class="truncate">Carte Membre Mobile (remplacement tableau)</span>
+                  <span class="font-mono font-semibold text-brand shrink-0">Détail →</span>
+                </div>
+              </app-ui-card>
+            </section>
+          }
+        </div>
+      </main>
+    </div>
+  `,
+})
+export class DesignSystemShowcaseComponent {
+  readonly themeService = inject(ThemeService);
+  readonly toast = inject(ToastService);
+  private readonly dialogService = inject(UiDialogService);
+
+  readonly isSimulatingLoad = signal(false);
+  readonly viewport = signal<PreviewViewport>('desktop');
+  readonly activeSection = signal<ShowcaseSection>('all');
+
+  readonly demoBreadcrumbs: UiBreadcrumbItem[] = [
+    { label: 'Tableau de bord', link: '/members/list-contribution' },
+    { label: 'Gestion' },
+    { label: 'Membres' },
+  ];
+
+  readonly tabs: { id: ShowcaseSection; label: string }[] = [
+    { id: 'all', label: 'Tout voir' },
+    { id: 'structure', label: 'Structure de Page' },
+    { id: 'foundations', label: 'Fondations' },
+    { id: 'atoms', label: 'Atomes & Forms' },
+    { id: 'feedback', label: 'États & Feedback' },
+    { id: 'patterns', label: 'Prototypes Métier' },
+  ];
+
+  protected readonly canvasClasses = computed(() => {
+    const base = '@container mx-auto flex flex-col gap-6 transition-all duration-200';
+    if (this.viewport() === 'mobile') {
+      return `${base} max-w-[375px] rounded-xl border-2 border-line-strong bg-canvas p-3.5 shadow-ds-lg`;
+    }
+    if (this.viewport() === 'tablet') {
+      return `${base} max-w-[768px] rounded-xl border border-line-strong bg-canvas p-5 shadow-ds-md`;
+    }
+    return `${base} max-w-[1360px]`;
+  });
+
+  showSection(section: Exclude<ShowcaseSection, 'all'>): boolean {
+    return this.activeSection() === 'all' || this.activeSection() === section;
+  }
+
+  simulateLoad(): void {
+    this.isSimulatingLoad.set(true);
+    setTimeout(() => this.isSimulatingLoad.set(false), 1400);
+  }
+
+  openDemoDialog(): void {
+    this.dialogService.open(DesignSystemDemoDialogComponent, {
+      size: 'md',
+      data: {
+        message:
+          'Redimensionnez la fenêtre sous 768px pour voir cette modale se transformer automatiquement en Bottom Sheet tactile !',
+      },
+    });
+  }
+}

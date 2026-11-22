@@ -1,0 +1,144 @@
+@layer legacy, theme, base, components, utilities;
+
+:root {
+  /* =========================================================
+     1. PRIMITIVES
+     ========================================================= */
+  --aemud-teal-50: #eff8f8;
+  --aemud-teal-100: #d5eeee;
+  --aemud-teal-200: #ade0e0;
+  --aemud-teal-300: #74c7c7;
+  --aemud-teal-400: #3da9a9;
+  --aemud-teal-500: #278f8f;
+  --aemud-teal-600: #1f7575;
+  --aemud-teal-700: #185d5d;
+  --aemud-teal-800: #124444;
+  --aemud-teal-900: #0c2e2e;
+  --aemud-teal-950: #071d1d;
+
+  --aemud-gold-50: #fdf8e8;
+  --aemud-gold-100: #faedc6;
+  --aemud-gold-300: #f0c954;
+  --aemud-gold-500: #d09c0a;
+  --aemud-gold-700: #966d05;
+  --aemud-gold-900: #5c4103;
+
+  --aemud-neutral-0: #ffffff;
+  --aemud-neutral-50: #f6f8f8;
+  --aemud-neutral-100: #edf2f2;
+  --aemud-neutral-200: #dce4e4;
+  --aemud-neutral-300: #c2cece;
+  --aemud-neutral-400: #8fa0a0;
+  --aemud-neutral-500: #667878;
+  --aemud-neutral-700: #394747;
+  --aemud-neutral-900: #121c1c;
+  --aemud-neutral-950: #0a1111;
+
+  --aemud-success-50: #ecfdf3;
+  --aemud-success-500: #16a34a;
+  --aemud-success-700: #15803d;
+
+  --aemud-warning-50: #fffbeb;
+  --aemud-warning-500: #d97706;
+  --aemud-warning-700: #b45309;
+
+  --aemud-danger-50: #fef2f2;
+  --aemud-danger-500: #dc2626;
+  --aemud-danger-700: #b91c1c;
+
+  --aemud-info-50: #f0f9ff;
+  --aemud-info-500: #0284c7;
+  --aemud-info-700: #0369a1;
+
+  /* Typographie */
+  --aemud-font-display: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --aemud-font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --aemud-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Rayons */
+  --aemud-radius-xs: 4px;
+  --aemud-radius-sm: 6px;
+  --aemud-radius-md: 10px;
+  --aemud-radius-lg: 14px;
+  --aemud-radius-xl: 20px;
+  --aemud-radius-full: 9999px;
+
+  /* =========================================================
+     2. TOKENS SÉMANTIQUES (LIGHT MODE PAR DÉFAUT)
+     ========================================================= */
+  --aemud-bg-canvas: var(--aemud-neutral-50);
+  --aemud-bg-surface: var(--aemud-neutral-0);
+  --aemud-bg-subtle: var(--aemud-neutral-100);
+  --aemud-bg-elevated: var(--aemud-neutral-0);
+  --aemud-bg-hover: var(--aemud-neutral-100);
+
+  --aemud-text-primary: var(--aemud-neutral-900);
+  --aemud-text-secondary: var(--aemud-neutral-500);
+  --aemud-text-muted: var(--aemud-neutral-400);
+  --aemud-text-on-primary: #ffffff;
+  --aemud-text-link: var(--aemud-teal-600);
+
+  --aemud-border-default: var(--aemud-neutral-200);
+  --aemud-border-strong: var(--aemud-neutral-300);
+  --aemud-border-focus: var(--aemud-teal-600);
+
+  --aemud-action-primary: var(--aemud-teal-600);
+  --aemud-action-primary-hover: var(--aemud-teal-700);
+  --aemud-action-primary-soft: var(--aemud-teal-50);
+  --aemud-action-accent: var(--aemud-gold-500);
+
+  --aemud-shadow-sm: 0 1px 2px rgba(12, 46, 46, 0.05);
+  --aemud-shadow-md: 0 8px 24px -4px rgba(12, 46, 46, 0.08), 0 2px 6px -1px rgba(12, 46, 46, 0.04);
+  --aemud-shadow-lg: 0 20px 40px -12px rgba(12, 46, 46, 0.18);
+  --aemud-focus-ring: 0 0 0 3px rgba(31, 117, 117, 0.25);
+
+  /* =========================================================
+     3. TOKENS DE COMPOSANTS
+     ========================================================= */
+  --aemud-sidebar-width: 260px;
+  --aemud-sidebar-collapsed-width: 72px;
+  --aemud-mobile-topbar-height: 56px;
+  --aemud-mobile-bottomnav-height: 64px;
+  --aemud-touch-target-min: 44px;
+}
+
+/* =========================================================
+   DARK MODE
+   ========================================================= */
+[data-theme="dark"] {
+  --aemud-bg-canvas: var(--aemud-neutral-950);
+  --aemud-bg-surface: #111c1c;
+  --aemud-bg-subtle: #162424;
+  --aemud-bg-elevated: #1b2b2b;
+  --aemud-bg-hover: rgba(255, 255, 255, 0.06);
+
+  --aemud-text-primary: #f1f5f5;
+  --aemud-text-secondary: #9baeae;
+  --aemud-text-muted: #6e8282;
+  --aemud-text-link: var(--aemud-teal-300);
+
+  --aemud-border-default: rgba(255, 255, 255, 0.09);
+  --aemud-border-strong: rgba(255, 255, 255, 0.16);
+  --aemud-border-focus: var(--aemud-teal-400);
+
+  --aemud-action-primary: #2ba3a3;
+  --aemud-action-primary-hover: #38b8b8;
+  --aemud-action-primary-soft: rgba(43, 163, 163, 0.15);
+
+  --aemud-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --aemud-shadow-md: 0 10px 28px -4px rgba(0, 0, 0, 0.45);
+  --aemud-shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+  --aemud-focus-ring: 0 0 0 3px rgba(61, 169, 169, 0.35);
+}
+
+/* =========================================================
+   ACCESSIBILITÉ : PRÉFÉRENCE DE MOUVEMENT RÉDUIT
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

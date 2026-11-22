@@ -41,6 +41,12 @@
           <span>Frais & Paramètres SG</span>
         </button>
       </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link d-flex align-items-center gap-2" id="appearance-tab" data-bs-toggle="tab" data-bs-target="#appearance-tab-pane" type="button" role="tab" aria-controls="appearance-tab-pane" aria-selected="false">
+          <i class="bi bi-palette-fill"></i>
+          <span>Apparence</span>
+        </button>
+      </li>
     </ul>
   </div>
 
@@ -60,6 +66,60 @@
     </div>
     <div class="tab-pane fade" id="settings-tab-pane" role="tabpanel" aria-labelledby="settings-tab" tabindex="0">
       <app-system-settings-admin></app-system-settings-admin>
+    </div>
+    <div class="tab-pane fade" id="appearance-tab-pane" role="tabpanel" aria-labelledby="appearance-tab" tabindex="0">
+      <div class="p-2">
+        <h3 class="font-display text-xl font-bold text-ink mb-1">Apparence de l'interface</h3>
+        <p class="text-sm text-ink-muted mb-5">Choisissez le thème visuel appliqué à votre espace (préférence enregistrée sur cet appareil).</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-[680px]">
+          <button
+            type="button"
+            (click)="themeService.setTheme('light')"
+            class="text-left p-4 rounded-lg border-2 transition-all bg-surface cursor-pointer"
+            [class.border-brand]="themeService.theme() === 'light'"
+            [class.border-line]="themeService.theme() !== 'light'"
+          >
+            <div class="flex items-center justify-between mb-3">
+              <span class="inline-flex items-center gap-2 font-display font-bold text-base text-ink">
+                <svg lucideSun [size]="18" class="text-gold" />
+                <span>Mode Clair</span>
+              </span>
+              @if (themeService.theme() === 'light') {
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-brand-soft text-brand">Actif</span>
+              }
+            </div>
+            <div class="rounded-md border border-[#dce4e4] bg-[#f6f8f8] p-3 flex flex-col gap-2">
+              <div class="h-2.5 w-20 rounded bg-[#1f7575]"></div>
+              <div class="h-2 w-full rounded bg-[#ffffff]"></div>
+              <div class="h-2 w-2/3 rounded bg-[#dce4e4]"></div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            (click)="themeService.setTheme('dark')"
+            class="text-left p-4 rounded-lg border-2 transition-all bg-surface cursor-pointer"
+            [class.border-brand]="themeService.theme() === 'dark'"
+            [class.border-line]="themeService.theme() !== 'dark'"
+          >
+            <div class="flex items-center justify-between mb-3">
+              <span class="inline-flex items-center gap-2 font-display font-bold text-base text-ink">
+                <svg lucideMoon [size]="18" class="text-teal-400" />
+                <span>Mode Sombre</span>
+              </span>
+              @if (themeService.theme() === 'dark') {
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-brand-soft text-brand">Actif</span>
+              }
+            </div>
+            <div class="rounded-md border border-[#243838] bg-[#0a1111] p-3 flex flex-col gap-2">
+              <div class="h-2.5 w-20 rounded bg-[#2ba3a3]"></div>
+              <div class="h-2 w-full rounded bg-[#111c1c]"></div>
+              <div class="h-2 w-2/3 rounded bg-[#1b2b2b]"></div>
+            </div>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </div>

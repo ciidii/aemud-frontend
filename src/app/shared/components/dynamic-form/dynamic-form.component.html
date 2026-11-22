@@ -1,22 +1,23 @@
 <div #stepperTop class="dynamic-form-container">
 
-  <!-- ================= 1. DESKTOP / TABLET STEPPER TRACK (>= 768px) ================= -->
-  @if (isStepper && visibleGroups.length > 1) {
-    <div class="d-none d-md-block stepper-desktop-card mb-4 rounded-4 bg-white border shadow-sm">
-      <div #desktopTrackScrollContainer class="stepper-desktop-track-scroll px-3 py-3">
-        <div class="stepper-track" [class.dense-track]="visibleGroups.length > 4">
-          @for (group of visibleGroups; track group; let idx = $index) {
-            <!-- Step Item -->
-            <div
+  <!-- ================= 1. NUMBERED STEPPER TRACK ================= -->
+  @if (isStepper && wizardSteps.length > 1) {
+    <div class="stepper-bar-card mb-4 rounded-4 bg-white border shadow-sm">
+      <div #desktopTrackScrollContainer class="stepper-track-scroll px-3 px-md-4 py-3">
+        <div class="stepper-track">
+          @for (step of wizardSteps; track step.id; let idx = $index) {
+            <button
+              type="button"
               class="step-item"
               [class.active]="idx === currentStepIndex"
               [class.completed]="idx < currentStepIndex"
               [class.upcoming]="idx > currentStepIndex"
               (click)="goToStep(idx)"
-              [title]="group.title"
-              >
-              <!-- Step Circle -->
-              <div class="step-circle flex-shrink-0">
+              [title]="step.title"
+              [attr.aria-label]="'Étape ' + (idx + 1) + ' : ' + step.title"
+              [attr.aria-current]="idx === currentStepIndex ? 'step' : null"
+            >
+              <div class="step-circle">
                 @if (idx < currentStepIndex) {
                   <i class="bi bi-check-lg"></i>
                 }
@@ -24,14 +25,8 @@
                   <span>{{ idx + 1 }}</span>
                 }
               </div>
-              <!-- Step Label -->
-              <div class="step-label min-w-0">
-                <span class="step-sub">Étape {{ idx + 1 }}</span>
-                <span class="step-main" [title]="group.title">{{ group.title }}</span>
-              </div>
-            </div>
-            <!-- Connector Line between steps -->
-            @if (idx < visibleGroups.length - 1) {
+            </button>
+            @if (idx < wizardSteps.length - 1) {
               <div
                 class="step-connector flex-shrink-0"
                 [class.filled]="idx < currentStepIndex"
@@ -43,88 +38,205 @@
     </div>
   }
 
-  <!-- ================= 2. MOBILE STEPPER CHIPS (< 768px) ================= -->
-  @if (isStepper && visibleGroups.length > 1) {
-    <div class="d-md-none stepper-mobile-cockpit mb-3 p-2 rounded-4 bg-white border shadow-sm">
-      <div #chipsScrollContainer class="mobile-chips-scroll-wrapper">
-        <div class="mobile-chips-track">
-          @for (group of visibleGroups; track group; let idx = $index) {
-            <button
-              type="button"
-              class="mobile-chip-btn"
-              [class.active]="idx === currentStepIndex"
-              [class.completed]="idx < currentStepIndex"
-              [class.upcoming]="idx > currentStepIndex"
-              (click)="goToStep(idx)"
-              >
-              <div class="chip-circle">
-                @if (idx < currentStepIndex) {
-                  <i class="bi bi-check-lg"></i>
-                }
-                @if (idx >= currentStepIndex) {
-                  <span>{{ idx + 1 }}</span>
-                }
-              </div>
-              <span class="chip-title">{{ group.title }}</span>
-            </button>
-          }
-        </div>
-      </div>
-    </div>
-  }
-
-  <!-- ================= 3. ACTIVE FORM STEP CARD ================= -->
-  @if (form && schema && currentGroup) {
+  <!-- ================= 3. ACTIVE STEP / FORM BODY ================= -->
+  @if (form && schema && currentStep) {
     <form [formGroup]="form" (ngSubmit)="onSubmit()" class="dynamic-form-wrapper">
       <div class="card shadow-sm border rounded-4 mb-4 form-step-card bg-white animate-fade-in">
-        <!-- Card Header: Only shown when stepper is NOT active (single-page or non-stepper mode) -->
-        @if (!isStepper || visibleGroups.length <= 1) {
-          <div class="card-header bg-white border-bottom py-3 px-3 px-md-4 rounded-top-4">
-            <div class="d-flex align-items-start justify-content-between gap-3">
-              <div class="d-flex align-items-start flex-grow-1 min-w-0">
-                <div class="step-indicator-bar me-3 mt-1 flex-shrink-0"></div>
-                <div class="flex-grow-1 min-w-0">
-                  <h4 class="card-title mb-1 fw-bold text-dark text-break">{{ currentGroup.title }}</h4>
-                  @if (currentGroup.description) {
-                    <p class="text-muted group-desc-text mb-0 text-break">
-                      {{ currentGroup.description }}
-                    </p>
-                  }
-                </div>
+
+        <!-- Card Header (Clean step anchor without noisy subtitle) -->
+        <div class="card-header bg-white border-bottom py-3 px-3 px-md-4 rounded-top-4">
+          <div class="d-flex align-items-center justify-content-between gap-3">
+            <div class="d-flex align-items-center flex-grow-1 min-w-0">
+              <div class="step-indicator-bar me-3 flex-shrink-0"></div>
+              <div class="d-flex align-items-center flex-wrap gap-2 min-w-0">
+                @if (isStepper && wizardSteps.length > 1) {
+                  <span class="section-step-pill">
+                    Étape {{ currentStepIndex + 1 }}/{{ wizardSteps.length }}
+                  </span>
+                }
+                <h4 class="card-title mb-0 fw-bold text-dark text-break">{{ currentStep.title }}</h4>
               </div>
+            </div>
+            @if (!currentStep.isReview && totalFieldsInCurrentStep > 0) {
               <span class="badge question-count-badge flex-shrink-0 d-none d-sm-inline-block text-nowrap">
-                {{ currentGroup.fields.length }} question{{ currentGroup.fields.length > 1 ? 's' : '' }}
+                {{ totalFieldsInCurrentStep }} champ{{ totalFieldsInCurrentStep > 1 ? 's' : '' }}
               </span>
-            </div>
-          </div>
-        }
-        <!-- Card Body (Grid of Fields) -->
-        <div class="card-body p-3 p-md-4">
-          <!-- Context description banner if present (when stepper is active) -->
-          @if (isStepper && visibleGroups.length > 1 && currentGroup.description) {
-            <div class="group-description-banner mb-3 p-3 rounded-3 bg-light border-0">
-              <p class="text-muted small mb-0">
-                <i class="bi bi-info-circle-fill text-teal me-1"></i> {{ currentGroup.description }}
-              </p>
-            </div>
-          }
-          <div class="row g-3">
-            @for (field of currentGroup.fields; track field) {
-              <div
-                [class]="field.type === 'TEXTAREA' || field.type === 'MULTI_SELECT' ? 'col-12' : 'col-md-6 col-12'"
-                >
-                <app-dynamic-field
-                  [field]="field"
-                  [formGroup]="form"
-                ></app-dynamic-field>
-              </div>
             }
           </div>
         </div>
+
+        <!-- Card Body -->
+        <div class="card-body p-3 p-md-4">
+
+          <!-- A. FORM STEP MODE (1..N logical sub-groups inside the step) -->
+          @if (!currentStep.isReview) {
+            <div class="step-sections-stack">
+              @for (group of currentStep.groups; track group.id; let gIdx = $index) {
+                <div class="sub-section-block" [class.mt-4]="gIdx > 0" [class.pt-4]="gIdx > 0" [class.border-top]="gIdx > 0">
+
+                  <!-- Special Segmented Profile Selector for PIVOT_STATUS (isStudent) -->
+                  @if (isPivotGroup(group)) {
+                    <div class="pivot-selector-panel p-3 p-md-4 rounded-4">
+                      <h5 class="sub-section-title mb-3">Statut du membre</h5>
+
+                      <div class="profile-selector-grid">
+                        <button
+                          type="button"
+                          class="profile-choice-card"
+                          [class.selected]="isStudentSelected()"
+                          (click)="setStudentProfile(true)"
+                        >
+                          <div class="choice-icon">
+                            <i class="bi bi-mortarboard-fill"></i>
+                          </div>
+                          <div class="choice-body">
+                            <span class="choice-title">Étudiant actif</span>
+                          </div>
+                          <div class="choice-check">
+                            @if (isStudentSelected()) {
+                              <i class="bi bi-check-circle-fill"></i>
+                            } @else {
+                              <i class="bi bi-circle"></i>
+                            }
+                          </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="profile-choice-card"
+                          [class.selected]="!isStudentSelected()"
+                          (click)="setStudentProfile(false)"
+                        >
+                          <div class="choice-icon">
+                            <i class="bi bi-briefcase-fill"></i>
+                          </div>
+                          <div class="choice-body">
+                            <span class="choice-title">Alumni / Diplômé</span>
+                          </div>
+                          <div class="choice-check">
+                            @if (!isStudentSelected()) {
+                              <i class="bi bi-check-circle-fill"></i>
+                            } @else {
+                              <i class="bi bi-circle"></i>
+                            }
+                          </div>
+                        </button>
+                      </div>
+                    </div>
+                  } @else {
+                    <!-- Standard Sub-section Header (title only, clean & minimal) -->
+                    @if (currentStep.groups.length > 1 || !isStepper) {
+                      <div class="sub-section-header mb-3">
+                        <h5 class="sub-section-title mb-0">{{ group.title }}</h5>
+                      </div>
+                    }
+
+                    <div class="row g-3">
+                      @for (field of group.fields; track field.key) {
+                        <div [class]="field.type === 'TEXTAREA' || field.type === 'MULTI_SELECT' ? 'col-12' : 'col-md-6 col-12'">
+                          <app-dynamic-field
+                            [field]="field"
+                            [formGroup]="form"
+                          ></app-dynamic-field>
+                        </div>
+                      }
+                    </div>
+                  }
+
+                </div>
+              }
+            </div>
+          }
+
+          <!-- B. REVIEW / SUMMARY STEP MODE -->
+          @if (currentStep.isReview) {
+            <div class="review-step-container">
+              <!-- Highlight Identity Banner -->
+              <div class="review-summary-hero p-3 p-md-4 rounded-4 mb-4">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                  <div>
+                    <span class="review-eyebrow">Synthèse du dossier</span>
+                    <h4 class="review-hero-name mb-0">{{ getReviewFullName() }}</h4>
+                  </div>
+                  <span class="review-profile-pill" [class.alumni]="!isStudentSelected()">
+                    <i class="bi me-2" [class.bi-mortarboard-fill]="isStudentSelected()" [class.bi-briefcase-fill]="!isStudentSelected()"></i>
+                    {{ isStudentSelected() ? 'Étudiant actif' : 'Alumni / Diplômé' }}
+                  </span>
+                </div>
+                <div class="review-hero-meta-grid">
+                  @for (meta of getReviewHighlightMeta(); track meta.label) {
+                    <div class="review-meta-item">
+                      <span class="meta-label">{{ meta.label }}</span>
+                      <span class="meta-value">{{ meta.value }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <!-- Detailed Breakdown by Step with quick Edit action -->
+              <div class="review-sections-stack d-flex flex-column gap-3">
+                @for (formStep of formSteps; track formStep.id; let sIdx = $index) {
+                  <div class="review-section-card rounded-4 border p-3 p-md-4">
+                    <div class="d-flex align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom">
+                      <div class="d-flex align-items-center gap-2 min-w-0">
+                        <span class="review-step-num">{{ sIdx + 1 }}</span>
+                        <h5 class="review-section-title mb-0 text-truncate">{{ formStep.title }}</h5>
+                      </div>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-edit-step flex-shrink-0"
+                        (click)="goToStep(sIdx)"
+                      >
+                        <i class="bi bi-pencil me-1"></i> Modifier
+                      </button>
+                    </div>
+
+                    <div class="d-flex flex-column gap-4">
+                      @for (group of getReviewGroupsForStep(formStep); track group.id) {
+                        <div class="review-subgroup">
+                          @if (getReviewGroupsForStep(formStep).length > 1) {
+                            <div class="review-subgroup-title mb-2">{{ group.title }}</div>
+                          }
+                          <div class="review-fields-grid">
+                            @for (field of group.fields; track field.key) {
+                              <div class="review-field-item" [class.full-span]="field.type === 'TEXTAREA' || field.type === 'MULTI_SELECT'">
+                                <span class="review-field-label">{{ field.label }}</span>
+                                @if (field.type === 'MULTI_SELECT') {
+                                  @let multiValues = getReviewMultiValues(field);
+                                  @if (multiValues.length > 0) {
+                                    <div class="review-chips-list">
+                                      @for (chip of multiValues; track chip) {
+                                        <span class="review-chip">{{ chip }}</span>
+                                      }
+                                    </div>
+                                  } @else {
+                                    <span class="review-field-empty">Aucun(e) sélectionné(e)</span>
+                                  }
+                                } @else {
+                                  @let scalarValue = getReviewScalarValue(field);
+                                  @if (scalarValue) {
+                                    <span class="review-field-value">{{ scalarValue }}</span>
+                                  } @else {
+                                    <span class="review-field-empty">Non renseigné</span>
+                                  }
+                                }
+                              </div>
+                            }
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+        </div>
       </div>
+
       <!-- ================= 4. STEPPER NAVIGATION FOOTER WITH PROGRESS LINE ================= -->
       <div class="stepper-footer-card rounded-4 bg-white border shadow-sm overflow-hidden mb-4">
-        <!-- Continuous Fluid Progress Line right above navigation controls -->
         <div class="progress footer-progress-track">
           <div
             class="progress-bar footer-progress-fill"
@@ -136,31 +248,31 @@
         </div>
         <div class="p-3 p-md-4">
           <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3">
-            <!-- Précédent Button -->
             <button
               type="button"
               class="btn btn-outline-secondary btn-step-nav w-100 w-sm-auto order-2 order-sm-1 text-nowrap"
               [disabled]="currentStepIndex === 0"
               (click)="previousStep()"
-              >
+            >
               <i class="bi bi-arrow-left me-2"></i> Précédent
             </button>
-            <!-- Progress Indicator & Percentage (Accessible on both mobile & desktop) -->
+
             <div class="d-flex align-items-center justify-content-center gap-2 order-sm-2 text-muted small-text flex-shrink-0 text-nowrap">
               <span class="step-counter-pill">
-                Étape <strong class="text-dark">{{ currentStepIndex + 1 }}</strong> sur <strong class="text-dark">{{ visibleGroups.length }}</strong>
+                Étape <strong class="text-dark mx-1">{{ currentStepIndex + 1 }}</strong> sur <strong class="text-dark mx-1">{{ wizardSteps.length }}</strong>
                 <span class="ms-2 footer-percent-tag">{{ progressPercentage }}%</span>
               </span>
             </div>
-            <!-- Suivant / Soumettre Button -->
+
             <div class="w-100 w-sm-auto order-1 order-sm-3">
               @if (!isLastStep) {
                 <button
                   type="button"
                   class="btn btn-teal text-white btn-step-nav w-100 w-sm-auto fw-semibold shadow-sm text-nowrap"
                   (click)="nextStep()"
-                  >
-                  Continuer <i class="bi bi-arrow-right ms-2"></i>
+                >
+                  {{ currentStepIndex === wizardSteps.length - 2 && showReviewStep ? 'Vérifier le dossier' : 'Continuer' }}
+                  <i class="bi bi-arrow-right ms-2"></i>
                 </button>
               }
               @if (isLastStep) {
@@ -168,7 +280,7 @@
                   type="submit"
                   class="btn btn-teal text-white btn-step-nav w-100 w-sm-auto fw-semibold shadow-sm text-nowrap"
                   [disabled]="isSubmitting"
-                  >
+                >
                   @if (isSubmitting) {
                     <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
                   }

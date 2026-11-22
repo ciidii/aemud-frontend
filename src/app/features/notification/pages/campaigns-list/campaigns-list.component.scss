@@ -21,7 +21,7 @@
   }
 
   p {
-    color: var(--color-text-secondary);
+    color: var(--aemud-text-secondary);
     margin-bottom: 1rem;
   }
 
@@ -33,16 +33,16 @@
   .placeholder-content {
     text-align: center;
     padding: 2rem;
-    color: var(--gray-500);
+    color: var(--aemud-text-secondary);
 
     i {
       font-size: 3rem;
       margin-bottom: 1rem;
-      color: var(--gray-400);
+      color: var(--aemud-text-muted);
     }
     p {
       font-size: 1.2rem;
-      color: var(--gray-600);
+      color: var(--aemud-text-secondary);
     }
   }
 }
