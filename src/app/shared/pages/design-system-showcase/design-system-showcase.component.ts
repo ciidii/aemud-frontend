@@ -24,6 +24,7 @@ import {
   UiBreadcrumbItem,
   UiButtonDirective,
   UiCardComponent,
+  UiDataTableComponent,
   UiDialogService,
   UiEmptyStateComponent,
   UiErrorStateComponent,
@@ -32,6 +33,8 @@ import {
   UiPageHeaderComponent,
   UiPageShellComponent,
   UiSkeletonComponent,
+  UiTableCellDirective,
+  UiTableColumn,
   UiToolbarComponent,
 } from '../../ui';
 import { DesignSystemDemoDialogComponent } from './design-system-demo-dialog.component';
@@ -62,6 +65,8 @@ type ShowcaseSection = 'all' | 'structure' | 'foundations' | 'atoms' | 'feedback
     UiPageHeaderComponent,
     UiToolbarComponent,
     UiKpiCardComponent,
+    UiDataTableComponent,
+    UiTableCellDirective,
     UiCardComponent,
     UiButtonDirective,
     UiBadgeComponent,
@@ -283,43 +288,33 @@ type ShowcaseSection = 'all' | 'structure' | 'foundations' | 'atoms' | 'feedback
                     </button>
                   </app-ui-toolbar>
 
-                  <!-- Zone 4 : Corps adaptatif (Cartes sur mobile / Tableau sur desktop) -->
-                  <div class="grid grid-cols-1 @md:grid-cols-2 gap-3">
-                    <app-ui-card [interactive]="true" padding="sm">
-                      <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                          <app-ui-avatar name="Fatou Diagne" size="sm" status="online" />
-                          <div class="min-w-0">
-                            <div class="font-display text-sm font-bold text-ink truncate">Fatou Diagne</div>
-                            <div class="text-xs text-ink-muted truncate">Master 2 Info • UCAD</div>
-                          </div>
+                  <!-- Zone 4 & 5 : Tableau unifié (Desktop Table + Cartes Mobile + Pagination) -->
+                  <app-ui-data-table
+                    [items]="demoRows"
+                    [columns]="demoColumns"
+                    [selectable]="true"
+                    [selectedIds]="demoSelectedIds()"
+                    [pagination]="{ pageIndex: 1, pageSize: 10, totalItems: 148, totalPages: 15 }"
+                    itemLabel="membres"
+                    (toggleRowSelect)="toggleDemoRow($event)"
+                    (toggleSelectAll)="toggleAllDemoRows()"
+                    (clearSelection)="demoSelectedIds.set([])"
+                  >
+                    <ng-template appTableCell="name" let-row>
+                      <div class="flex items-center gap-2.5">
+                        <app-ui-avatar [name]="row.name" size="sm" />
+                        <div class="min-w-0">
+                          <div class="font-display text-sm font-bold text-ink truncate">{{ row.name }}</div>
+                          <div class="text-xs text-ink-muted truncate">{{ row.faculty }}</div>
                         </div>
-                        <app-ui-badge variant="success" [dot]="true" size="sm">À jour</app-ui-badge>
                       </div>
-                    </app-ui-card>
-
-                    <app-ui-card [interactive]="true" padding="sm">
-                      <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                          <app-ui-avatar name="Ibrahima Fall" size="sm" status="busy" />
-                          <div class="min-w-0">
-                            <div class="font-display text-sm font-bold text-ink truncate">Ibrahima Fall</div>
-                            <div class="text-xs text-ink-muted truncate">Licence 3 Droit • UCAD</div>
-                          </div>
-                        </div>
-                        <app-ui-badge variant="warning" [dot]="true" size="sm">Partiel</app-ui-badge>
-                      </div>
-                    </app-ui-card>
-                  </div>
-
-                  <!-- Zone 5 : Pied de page uniforme -->
-                  <div page-footer class="flex flex-col @sm:flex-row items-center justify-between gap-2 pt-3 border-t border-line text-xs text-ink-muted">
-                    <span>Affichage 1–20 sur 148 éléments</span>
-                    <div class="flex items-center gap-1.5">
-                      <button type="button" appUiButton variant="secondary" size="sm">Précédent</button>
-                      <button type="button" appUiButton variant="secondary" size="sm">Suivant</button>
-                    </div>
-                  </div>
+                    </ng-template>
+                    <ng-template appTableCell="status" let-row>
+                      <app-ui-badge [variant]="row.status === 'À jour' ? 'success' : 'warning'" [dot]="true" size="sm">
+                        {{ row.status }}
+                      </app-ui-badge>
+                    </ng-template>
+                  </app-ui-data-table>
                 </app-ui-page-shell>
               </div>
             </section>
@@ -540,6 +535,29 @@ export class DesignSystemShowcaseComponent {
   readonly isSimulatingLoad = signal(false);
   readonly viewport = signal<PreviewViewport>('desktop');
   readonly activeSection = signal<ShowcaseSection>('all');
+  readonly demoSelectedIds = signal<string[]>([]);
+
+  readonly demoColumns: UiTableColumn[] = [
+    { key: 'name', label: 'Membre', sortable: true },
+    { key: 'phone', label: 'Téléphone' },
+    { key: 'status', label: 'Statut' },
+  ];
+
+  readonly demoRows = [
+    { id: '1', name: 'Fatou Diagne', faculty: 'Master 2 Info • UCAD', phone: '+221 77 123 45 67', status: 'À jour' },
+    { id: '2', name: 'Ibrahima Fall', faculty: 'Licence 3 Droit • UCAD', phone: '+221 78 456 12 89', status: 'Partiel' },
+  ];
+
+  toggleDemoRow(id: string): void {
+    this.demoSelectedIds.update(ids =>
+      ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]
+    );
+  }
+
+  toggleAllDemoRows(): void {
+    const all = this.demoRows.map(r => r.id);
+    this.demoSelectedIds.update(ids => (ids.length === all.length ? [] : all));
+  }
 
   readonly demoBreadcrumbs: UiBreadcrumbItem[] = [
     { label: 'Tableau de bord', link: '/members/list-contribution' },

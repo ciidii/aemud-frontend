@@ -1,74 +1,154 @@
-import {ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit} from '@angular/core';
-import {TableHeaderComponent} from "./table-header/table-header.component";
-import {TableBodyComponent} from "./table-body/table-body.component";
-import {TableFooterComponent} from "./table-footer/table-footer.component";
-import {MemberStateService} from "../../services/member.state.service";
-import {MemberHttpService} from "../../services/member.http.service";
-import {combineLatest, firstValueFrom, forkJoin, map, Observable, Subject, take, takeUntil} from "rxjs";
-import {AsyncPipe} from "@angular/common";
-import {ExportModalComponent} from './export-modal/export-modal.component';
-import {TableFiltersComponent} from "./table-filters/table-filters.component";
-import {FilterPanelComponent} from "./filter-panel/filter-panel.component";
+import { AsyncPipe, UpperCasePipe } from '@angular/common';
 import {
-  ConfirmDeleteModalComponent
-} from "../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component";
-import {MemberDataResponse} from "../../../../core/models/member-data.model";
-import {AppStateService} from "../../../../core/services/app-state.service";
-import {ActivatedRoute, Router} from "@angular/router";
-import {PhaseHttpService} from "../../../configuration/periode-mandat/services/phase-http.service";
-import {SearchParams} from "../../../../core/models/SearchParams";
-import {SendMessageModalComponent} from "./send-message-modal/send-message-modal.component";
-import {ToastrService} from "ngx-toastr";
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  inject,
+  OnDestroy,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  LucideAward,
+  LucideBuilding,
+  LucideDownload,
+  LucideEllipsisVertical,
+  LucideEye,
+  LucideGitBranch,
+  LucideMail,
+  LucideMessageCircle,
+  LucidePencil,
+  LucidePhone,
+  LucideShieldCheck,
+  LucideTrash,
+  LucideUserPlus,
+  LucideUsers,
+} from '@lucide/angular';
+import { combineLatest, firstValueFrom, forkJoin, map, Observable, Subject, take, takeUntil } from 'rxjs';
+import { MemberDataResponse } from '../../../../core/models/member-data.model';
+import { SearchParams } from '../../../../core/models/SearchParams';
+import { AppStateService } from '../../../../core/services/app-state.service';
+import { ToastService } from '../../../../core/services/toast.service';
+import {
+  ConfirmDeleteModalComponent,
+} from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import {
+  UiAvatarComponent,
+  UiBadgeComponent,
+  UiBadgeVariant,
+  UiBreadcrumbItem,
+  UiButtonDirective,
+  UiDataTableComponent,
+  UiPageHeaderComponent,
+  UiPageShellComponent,
+  UiTableCellDirective,
+  UiTableColumn,
+  UiTableMobileCardDirective,
+} from '../../../../shared/ui';
+import { MemberHttpService } from '../../services/member.http.service';
+import { MemberStateService, PaginationInfo, SortDirection } from '../../services/member.state.service';
+import { ExportModalComponent } from './export-modal/export-modal.component';
+import { FilterPanelComponent } from './filter-panel/filter-panel.component';
+import { SendMessageModalComponent } from './send-message-modal/send-message-modal.component';
+import { TableFiltersComponent } from './table-filters/table-filters.component';
 
 @Component({
-    selector: 'app-member-list',
-    imports: [
-    TableHeaderComponent,
-    TableBodyComponent,
-    TableFooterComponent,
+  selector: 'app-member-list',
+  imports: [
+    RouterLink,
     AsyncPipe,
+    UpperCasePipe,
     ExportModalComponent,
     SendMessageModalComponent,
     FilterPanelComponent,
     TableFiltersComponent,
-    ConfirmDeleteModalComponent
-],
-    templateUrl: './member-list.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrl: './member-list.component.scss'
+    ConfirmDeleteModalComponent,
+    UiPageShellComponent,
+    UiPageHeaderComponent,
+    UiDataTableComponent,
+    UiTableCellDirective,
+    UiTableMobileCardDirective,
+    UiAvatarComponent,
+    UiBadgeComponent,
+    UiButtonDirective,
+    LucideDownload,
+    LucideUserPlus,
+    LucideMessageCircle,
+    LucideUsers,
+    LucideMail,
+    LucidePhone,
+    LucideBuilding,
+    LucideAward,
+    LucideShieldCheck,
+    LucideGitBranch,
+    LucideEllipsisVertical,
+    LucideEye,
+    LucidePencil,
+    LucideTrash,
+  ],
+  templateUrl: './member-list.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './member-list.component.scss',
 })
 export class MemberListComponent implements OnInit, OnDestroy {
   members$: Observable<MemberDataResponse[]>;
   loading$: Observable<boolean>;
+  totalItems$: Observable<number>;
+  selectedMemberIds$: Observable<string[]>;
   selectedMembersCount$: Observable<number>;
   hasSelection$: Observable<boolean>;
-  isExportModalOpen = false;
-  isSendMessageModalOpen = false;
-  isFilterPanelOpen = false;
-  isDeleteModalOpen = false;
-  memberToDelete: MemberDataResponse | null = null;
-  recipientNumbers: string[] = [];
-  isSmsSelectMode = false;
+  sortColumn$: Observable<string>;
+  sortDirection$: Observable<SortDirection>;
+  paginationInfo$: Observable<PaginationInfo>;
   searchParamsForExport$: Observable<Partial<SearchParams>>;
+
+  readonly isExportModalOpen = signal(false);
+  readonly isSendMessageModalOpen = signal(false);
+  readonly isFilterPanelOpen = signal(false);
+  readonly isDeleteModalOpen = signal(false);
+  readonly memberToDelete = signal<MemberDataResponse | null>(null);
+  readonly recipientNumbers = signal<string[]>([]);
+  readonly isSmsSelectMode = signal(false);
+  readonly activeDropdownMemberId = signal<string | null>(null);
+
+  readonly breadcrumbs: UiBreadcrumbItem[] = [
+    { label: 'Tableau de bord', link: '/members/list-contribution' },
+    { label: 'Gestion' },
+    { label: 'Membres' },
+  ];
+
+  readonly columns: UiTableColumn[] = [
+    { key: 'member', label: 'Membre', sortable: true },
+    { key: 'contact', label: 'Contact' },
+    { key: 'status', label: 'Statut' },
+    { key: 'cursus', label: 'Cursus / Métier' },
+    { key: 'engagement', label: 'Engagement' },
+    { key: 'actions', label: 'Actions', align: 'right' },
+  ];
 
   private memberStateService = inject(MemberStateService);
   private memberHttpService = inject(MemberHttpService);
   private appStateService = inject(AppStateService);
-  private phaseService = inject(PhaseHttpService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private toastr = inject(ToastrService);
+  private toast = inject(ToastService);
   private destroy$ = new Subject<void>();
 
   constructor() {
     this.members$ = this.memberStateService.paginatedMembers$;
     this.loading$ = this.memberStateService.loading$;
+    this.totalItems$ = this.memberStateService.totalItems$;
+    this.selectedMemberIds$ = this.memberStateService.selectedMemberIds$;
     this.selectedMembersCount$ = this.memberStateService.selectedMembersCount$;
     this.hasSelection$ = this.memberStateService.hasSelection$;
+    this.sortColumn$ = this.memberStateService.sortColumn$;
+    this.sortDirection$ = this.memberStateService.sortDirection$;
+    this.paginationInfo$ = this.memberStateService.paginationInfo$;
 
     this.searchParamsForExport$ = combineLatest([
       this.memberStateService.selectedMemberIds$,
-      this.memberStateService.searchMemberParamsObject$
+      this.memberStateService.searchMemberParamsObject$,
     ]).pipe(
       map(([selectedIds, currentFilters]) => {
         if (selectedIds.length > 0) {
@@ -80,10 +160,10 @@ export class MemberListComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    // 1. Initialiser l'état depuis l'URL (Deep Linking / Bookmarking)
     this.route.queryParamMap.pipe(take(1)).subscribe(params => {
-      this.isSmsSelectMode = params.get('smsSelect') === 'true';
-      if (this.isSmsSelectMode) {
+      const smsMode = params.get('smsSelect') === 'true';
+      this.isSmsSelectMode.set(smsMode);
+      if (smsMode) {
         this.memberStateService.clearSelection();
       }
 
@@ -98,30 +178,28 @@ export class MemberListComponent implements OnInit, OnDestroy {
           status: status || null,
           keyword: keyword || null,
           paymentStatus: paymentStatus || '',
-          page: !isNaN(page) && page > 0 ? page : 1
+          page: !isNaN(page) && page > 0 ? page : 1,
         });
       }
     });
 
-    // 2. Synchroniser les changements de paramètres dans l'URL du navigateur
-    this.memberStateService.searchMemberParamsObject$.pipe(
-      takeUntil(this.destroy$)
-    ).subscribe(params => {
-      const queryParams: any = {};
-      if (params.keyword) queryParams.keyword = params.keyword;
-      if (params.status) queryParams.status = params.status;
-      if (params.paymentStatus) queryParams.paymentStatus = params.paymentStatus;
-      if (params.page && params.page > 1) queryParams.page = params.page;
-      if (this.isSmsSelectMode) queryParams.smsSelect = 'true';
+    this.memberStateService.searchMemberParamsObject$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(params => {
+        const queryParams: Record<string, string | number> = {};
+        if (params.keyword) queryParams['keyword'] = params.keyword;
+        if (params.status) queryParams['status'] = params.status;
+        if (params.paymentStatus) queryParams['paymentStatus'] = params.paymentStatus;
+        if (params.page && params.page > 1) queryParams['page'] = params.page;
+        if (this.isSmsSelectMode()) queryParams['smsSelect'] = 'true';
 
-      this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams,
-        replaceUrl: true
+        this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams,
+          replaceUrl: true,
+        });
       });
-    });
 
-    // 3. Charger le mandat initial et déclencher la récupération des membres
     this.appStateService.loadInitialMandat().subscribe();
     this.memberStateService.fetchMembers().subscribe();
   }
@@ -131,24 +209,91 @@ export class MemberListComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    this.activeDropdownMemberId.set(null);
+  }
+
+  toggleDropdown(memberId: string, event: Event): void {
+    event.stopPropagation();
+    this.activeDropdownMemberId.update(current => (current === memberId ? null : memberId));
+  }
+
+  navigateToMember(member: MemberDataResponse): void {
+    this.router.navigate(['/members/details', member.id]);
+  }
+
+  onAddMember(): void {
+    this.router.navigateByUrl('/members/register-form');
+  }
+
+  onEditMember(memberId: string, event: Event): void {
+    event.stopPropagation();
+    this.activeDropdownMemberId.set(null);
+    this.router.navigate(['/members/details', memberId]);
+  }
+
+  onSendSmsToMember(member: MemberDataResponse, event: Event): void {
+    event.stopPropagation();
+    this.activeDropdownMemberId.set(null);
+    if (member.contactInfo?.numberPhone) {
+      const cleanPhone = this.normalizePhoneNumber(member.contactInfo.numberPhone);
+      this.router.navigate(['/notifications/sms'], {
+        state: { recipients: [cleanPhone] },
+      });
+    }
+  }
+
+  onSort(columnKey: string): void {
+    const sortField = columnKey === 'member' ? 'personalInfo.firstname' : columnKey;
+    this.memberStateService.updateSort(sortField);
+  }
+
+  onToggleSelectAll(): void {
+    this.members$.pipe(take(1)).subscribe(list => {
+      if (!list || list.length === 0) return;
+      this.selectedMemberIds$.pipe(take(1)).subscribe(selectedIds => {
+        const allIds = list.map(m => m.id);
+        const allSelected = allIds.every(id => selectedIds.includes(id));
+        this.memberStateService.toggleSelectAll(allIds, allSelected);
+      });
+    });
+  }
+
+  onToggleRowSelect(memberId: string): void {
+    this.memberStateService.toggleMemberSelection(memberId);
+  }
+
+  onClearSelection(): void {
+    this.memberStateService.clearSelection();
+  }
+
+  onPageChange(page: number): void {
+    this.memberStateService.goToPage(page);
+  }
+
+  onPageSizeChange(size: number): void {
+    this.memberStateService.setPageSize(size);
+  }
+
   toggleExportModal(): void {
-    this.isExportModalOpen = !this.isExportModalOpen;
+    this.isExportModalOpen.update(v => !v);
   }
 
   toggleSendMessageModal(): void {
-    if (this.isSmsSelectMode) {
+    if (this.isSmsSelectMode()) {
       this.useSelectionForSms();
       return;
     }
 
-    if (this.isSendMessageModalOpen) {
-      this.isSendMessageModalOpen = false;
+    if (this.isSendMessageModalOpen()) {
+      this.isSendMessageModalOpen.set(false);
       return;
     }
 
     this.buildRecipientNumbers().then(numbers => {
-      this.recipientNumbers = numbers;
-      this.isSendMessageModalOpen = true;
+      this.recipientNumbers.set(numbers);
+      this.isSendMessageModalOpen.set(true);
     });
   }
 
@@ -170,7 +315,7 @@ export class MemberListComponent implements OnInit, OnDestroy {
   useSelectionForSms(): void {
     this.buildRecipientNumbers().then(numbers => {
       this.router.navigate(['/notifications/sms'], {
-        state: {recipients: numbers}
+        state: { recipients: numbers },
       });
     });
   }
@@ -181,33 +326,36 @@ export class MemberListComponent implements OnInit, OnDestroy {
   }
 
   toggleFilterPanel(): void {
-    this.isFilterPanelOpen = !this.isFilterPanelOpen;
+    this.isFilterPanelOpen.update(v => !v);
   }
 
   toggleDeleteModal(): void {
-    this.memberToDelete = null;
-    this.isDeleteModalOpen = !this.isDeleteModalOpen;
+    this.memberToDelete.set(null);
+    this.isDeleteModalOpen.update(v => !v);
   }
 
-  handleSingleDelete(member: MemberDataResponse): void {
-    this.memberToDelete = member;
-    this.isDeleteModalOpen = true;
+  handleSingleDelete(member: MemberDataResponse, event: Event): void {
+    event.stopPropagation();
+    this.activeDropdownMemberId.set(null);
+    this.memberToDelete.set(member);
+    this.isDeleteModalOpen.set(true);
   }
 
   async onDeleteConfirmed(): Promise<void> {
-    if (this.memberToDelete) {
-      this.memberHttpService.deleteMember(this.memberToDelete.id).subscribe({
+    const targetMember = this.memberToDelete();
+    if (targetMember) {
+      this.memberHttpService.deleteMember(targetMember.id).subscribe({
         next: () => {
-          this.toastr.success('Membre supprimé avec succès.');
-          this.memberToDelete = null;
-          this.isDeleteModalOpen = false;
+          this.toast.success('Membre supprimé avec succès.');
+          this.memberToDelete.set(null);
+          this.isDeleteModalOpen.set(false);
           this.memberStateService.fetchMembers().subscribe();
         },
         error: () => {
-          this.toastr.error('Impossible de supprimer ce membre.');
-          this.memberToDelete = null;
-          this.isDeleteModalOpen = false;
-        }
+          this.toast.error('Impossible de supprimer ce membre.');
+          this.memberToDelete.set(null);
+          this.isDeleteModalOpen.set(false);
+        },
       });
     } else {
       const selectedIds = await firstValueFrom(this.memberStateService.selectedMemberIds$);
@@ -215,16 +363,16 @@ export class MemberListComponent implements OnInit, OnDestroy {
         const deleteObservables = selectedIds.map(id => this.memberHttpService.deleteMember(id));
         forkJoin(deleteObservables).subscribe({
           next: () => {
-            this.toastr.success(`${selectedIds.length} membre(s) supprimé(s) avec succès.`);
+            this.toast.success(`${selectedIds.length} membre(s) supprimé(s) avec succès.`);
             this.memberStateService.clearSelection();
-            this.isDeleteModalOpen = false;
+            this.isDeleteModalOpen.set(false);
             this.memberStateService.fetchMembers().subscribe();
           },
           error: () => {
-            this.toastr.error('Une erreur est survenue lors de la suppression groupée.');
-            this.isDeleteModalOpen = false;
+            this.toast.error('Une erreur est survenue lors de la suppression groupée.');
+            this.isDeleteModalOpen.set(false);
             this.memberStateService.fetchMembers().subscribe();
-          }
+          },
         });
       } else {
         this.toggleDeleteModal();
@@ -232,8 +380,8 @@ export class MemberListComponent implements OnInit, OnDestroy {
     }
   }
 
-  applyFilters(filters: any): void {
-    this.memberStateService.updateSearchParams({...filters, page: 1});
+  applyFilters(filters: Partial<SearchParams>): void {
+    this.memberStateService.updateSearchParams({ ...filters, page: 1 });
     this.memberStateService.fetchMembers().subscribe();
   }
 
@@ -248,8 +396,33 @@ export class MemberListComponent implements OnInit, OnDestroy {
       commission: [],
       bourse: [],
       mandatIds: [],
-      phaseIds: []
+      phaseIds: [],
     });
     this.memberStateService.fetchMembers().subscribe();
+  }
+
+  getFullName(member: MemberDataResponse): string {
+    const first = member.personalInfo?.firstname ?? '';
+    const last = member.personalInfo?.name ?? '';
+    return `${first} ${last}`.trim() || 'Membre';
+  }
+
+  getStatusBadge(member: MemberDataResponse): { label: string; variant: UiBadgeVariant } {
+    if (member.status === 'ALUMNI') {
+      return { label: 'Alumni / Diplômé', variant: 'info' };
+    }
+    if (member.status === 'INACTIVE') {
+      return { label: 'Inactif', variant: 'neutral' };
+    }
+    return { label: 'Étudiant Actif', variant: 'success' };
+  }
+
+  getWhatsAppUrl(phone?: string): string {
+    if (!phone) return '#';
+    let clean = phone.replace(/[^0-9]/g, '');
+    if (clean.length === 9 && !clean.startsWith('221')) {
+      clean = '221' + clean;
+    }
+    return `https://wa.me/${clean}`;
   }
 }

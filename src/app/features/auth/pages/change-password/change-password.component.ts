@@ -1,25 +1,32 @@
-import {ChangeDetectionStrategy, Component, inject, OnInit} from '@angular/core';
-import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
-import {Router} from "@angular/router";
-import {AuthHttpService} from "../../services/auth-http.service";
-import {finalize} from "rxjs";
-import {passwordMatchValidator} from "../first-connection-password/first-connection-password.component";
-import {FormErrorService} from "../../../../core/services/form-error.service";
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
+import { FormErrorService } from '../../../../core/services/form-error.service';
+import { NotificationService } from '../../../../core/services/notification.service';
 import {
-  ValidationMessageComponent
-} from "../../../../shared/components/validation-message/validation-message.component";
-import {NotificationService} from "../../../../core/services/notification.service";
+  ValidationMessageComponent,
+} from '../../../../shared/components/validation-message/validation-message.component';
+import { UiButtonDirective, UiCardComponent, UiFormFieldComponent } from '../../../../shared/ui';
+import { AuthHttpService } from '../../services/auth-http.service';
+import { passwordMatchValidator } from '../first-connection-password/first-connection-password.component';
 
 @Component({
-    selector: 'app-change-password',
-    templateUrl: './change-password.component.html',
-    styleUrls: ['./change-password.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ReactiveFormsModule, ValidationMessageComponent]
+  selector: 'app-change-password',
+  templateUrl: './change-password.component.html',
+  styleUrls: ['./change-password.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    ValidationMessageComponent,
+    UiCardComponent,
+    UiFormFieldComponent,
+    UiButtonDirective,
+  ],
 })
 export class ChangePasswordComponent implements OnInit {
   formGroup!: FormGroup;
-  isLoading = false;
+  readonly isLoading = signal(false);
 
   private formBuilder = inject(FormBuilder);
   private router = inject(Router);
@@ -28,11 +35,14 @@ export class ChangePasswordComponent implements OnInit {
   private notificationService = inject(NotificationService);
 
   ngOnInit(): void {
-    this.formGroup = this.formBuilder.group({
-      oldPassword: ['', [Validators.required]],
-      newPassword: ['', [Validators.required, Validators.minLength(8)]],
-      confirmPassword: ['', [Validators.required]]
-    }, { validators: passwordMatchValidator('newPassword', 'confirmPassword') });
+    this.formGroup = this.formBuilder.group(
+      {
+        oldPassword: ['', [Validators.required]],
+        newPassword: ['', [Validators.required, Validators.minLength(8)]],
+        confirmPassword: ['', [Validators.required]],
+      },
+      { validators: passwordMatchValidator('newPassword', 'confirmPassword') }
+    );
   }
 
   handleChangePassword(): void {
@@ -40,20 +50,19 @@ export class ChangePasswordComponent implements OnInit {
       this.formGroup.markAllAsTouched();
       return;
     }
-    this.isLoading = true;
+    this.isLoading.set(true);
 
-    this.authService.firstConnectionPasswordChange(this.formGroup.value)
-      .pipe(
-        finalize(() => this.isLoading = false)
-      )
+    this.authService
+      .firstConnectionPasswordChange(this.formGroup.value)
+      .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
         next: () => {
-          this.notificationService.showSuccess("Mot de passe changé avec succès !");
+          this.notificationService.showSuccess('Mot de passe changé avec succès !');
           this.router.navigateByUrl('/auth/login');
         },
-        error: (err) => {
+        error: err => {
           this.formErrorService.handleServerErrors(err, this.formGroup);
-        }
+        },
       });
   }
 }

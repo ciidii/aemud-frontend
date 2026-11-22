@@ -45,7 +45,7 @@
       font-size: 1.35rem;
     }
 
-    &:hover:not(:disabled):not(:focus) {
+    &:hover:not(:disabled, :focus) {
       border-color: #94a3b8;
     }
 
@@ -62,6 +62,18 @@
       &:focus {
         box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.12);
       }
+    }
+
+    &.is-valid {
+      border-color: #16a34a;
+
+      &:focus {
+        box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.12);
+      }
+    }
+
+    &.is-pending {
+      border-color: $color-teal;
     }
   }
 
@@ -239,7 +251,7 @@
     }
   }
 
-  // --- Error Message ---
+  // --- Error & Availability Messages ---
   .field-error-message {
     color: #dc2626;
     font-size: 1.25rem;
@@ -248,15 +260,32 @@
     align-items: center;
   }
 
-  .animate-fade-in {
-    animation: fadeIn 0.2s ease-in-out;
+  .field-pending-message {
+    color: #0f766e;
+    font-size: 1.25rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
   }
 
-  @keyframes fadeIn {
+  .field-available-message {
+    color: #15803d;
+    font-size: 1.25rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+  }
+
+  .animate-fade-in {
+    animation: fade-in 0.2s ease-in-out;
+  }
+
+  @keyframes fade-in {
     from {
       opacity: 0;
       transform: translateY(-2px);
     }
+
     to {
       opacity: 1;
       transform: translateY(0);

@@ -55,7 +55,7 @@ Phase 0 (Assainissement) ──> Phase 1 (Socle Tokens & Outils) ──> Phase 2
 ## Phase 3 — Migration des Écrans Prioritaires (Mobile-First)
 *Appliquer le Design System sur les parcours les plus utilisés.*
 
-1. **Auth & Grand Recensement** (`auth/*`, `census-page`) : fort impact visuel immédiat, vitrine externe.
+1. [x] **Auth** (`auth-layout`, `image-panel`, `login`, `password-forgotten`, `first-connection-password`, `change-password`, `signup`, `unauthorized`) : split screen desktop + hero mobile natif, thème Light/Dark, `appUiButton` + `app-ui-card` + `app-ui-form-field`.
 2. **Membres** (`member-list`, `member-detail`, `member-add`) : tableau -> cartes mobiles, calendrier de cotisations tactile, modales -> bottom sheets.
 3. **Finances & Contributions** (`finance-dashboard`, `finance-desk`, `donations-list`, `receipt-modal`) : cartes KPI Bento Grid, graphiques modernes, reçu imprimable.
 

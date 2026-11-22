@@ -1,41 +1,55 @@
-import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
-import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
-import {Router, RouterLink} from "@angular/router";
-import {UserService} from "../../../user/services/user.service";
-import {finalize} from "rxjs";
-import {FormErrorService} from "../../../../core/services/form-error.service";
-import {passwordMatchValidator} from "../first-connection-password/first-connection-password.component";
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { LucideCheck } from '@lucide/angular';
+import { finalize } from 'rxjs';
+import { FormErrorService } from '../../../../core/services/form-error.service';
+import { NotificationService } from '../../../../core/services/notification.service';
 import {
-  ValidationMessageComponent
-} from "../../../../shared/components/validation-message/validation-message.component";
-import {NotificationService} from "../../../../core/services/notification.service";
+  ValidationMessageComponent,
+} from '../../../../shared/components/validation-message/validation-message.component';
+import { UiBadgeComponent, UiButtonDirective, UiCardComponent, UiFormFieldComponent } from '../../../../shared/ui';
+import { UserService } from '../../../user/services/user.service';
+import { passwordMatchValidator } from '../first-connection-password/first-connection-password.component';
 
 @Component({
-    selector: 'app-password-forgotten',
-    imports: [ReactiveFormsModule, RouterLink, ValidationMessageComponent],
-    templateUrl: './password-forgotten.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrls: ['./password-forgotten.component.scss']
+  selector: 'app-password-forgotten',
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ValidationMessageComponent,
+    UiCardComponent,
+    UiFormFieldComponent,
+    UiButtonDirective,
+    UiBadgeComponent,
+    LucideCheck,
+  ],
+  templateUrl: './password-forgotten.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./password-forgotten.component.scss'],
 })
 export class PasswordForgottenComponent {
   formGroup: FormGroup;
   currentStep: 'email' | 'code' | 'password' = 'email';
   completedSteps = new Set<'email' | 'code' | 'password'>();
-  isLoading = false;
+  readonly isLoading = signal(false);
 
   private userService = inject(UserService);
   private notificationService = inject(NotificationService);
   private formErrorService = inject(FormErrorService);
-  private fb = inject(FormBuilder)
-  private router = inject(Router)
+  private fb = inject(FormBuilder);
+  private router = inject(Router);
 
   constructor() {
-    this.formGroup = this.fb.group({
-      email: ['', [Validators.required, Validators.email]],
-      code: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(6)]],
-      password: ['', [Validators.required, Validators.minLength(8)]],
-      confirmPassword: ['', [Validators.required]]
-    }, { validators: passwordMatchValidator('password', 'confirmPassword') });
+    this.formGroup = this.fb.group(
+      {
+        email: ['', [Validators.required, Validators.email]],
+        code: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(6)]],
+        password: ['', [Validators.required, Validators.minLength(8)]],
+        confirmPassword: ['', [Validators.required]],
+      },
+      { validators: passwordMatchValidator('password', 'confirmPassword') }
+    );
 
     this.updateValidatorsForCurrentStep();
   }
@@ -57,48 +71,59 @@ export class PasswordForgottenComponent {
       return;
     }
 
-    this.isLoading = true;
-    const finaliseRequest = () => this.isLoading = false;
+    this.isLoading.set(true);
+    const finaliseRequest = () => this.isLoading.set(false);
 
     switch (this.currentStep) {
       case 'email':
-        this.userService.checkForgottenPasswordEmail(this.formGroup.controls['email'].value).pipe(
-          finalize(finaliseRequest)
-        ).subscribe({
-          next: () => {
-            this.completedSteps.add('email');
-            this.currentStep = 'code';
-            this.notificationService.showSuccess('Un code de réinitialisation a été envoyé.');
-            this.updateValidatorsForCurrentStep();
-          },
-          error: (err) => this.formErrorService.handleServerErrors(err, this.formGroup)
-        });
+        this.userService
+          .checkForgottenPasswordEmail(this.formGroup.controls['email'].value)
+          .pipe(finalize(finaliseRequest))
+          .subscribe({
+            next: () => {
+              this.completedSteps.add('email');
+              this.currentStep = 'code';
+              this.notificationService.showSuccess('Un code de réinitialisation a été envoyé.');
+              this.updateValidatorsForCurrentStep();
+            },
+            error: err => this.formErrorService.handleServerErrors(err, this.formGroup),
+          });
         break;
 
       case 'code':
-        this.userService.checkForgottenPasswordToken(this.formGroup.controls['email'].value, this.formGroup.controls['code'].value).pipe(
-          finalize(finaliseRequest)
-        ).subscribe({
-          next: () => {
-            this.completedSteps.add('code');
-            this.currentStep = 'password';
-            this.notificationService.showSuccess('Code vérifié. Définissez votre nouveau mot de passe.');
-            this.updateValidatorsForCurrentStep();
-          },
-          error: (err) => this.formErrorService.handleServerErrors(err, this.formGroup)
-        });
+        this.userService
+          .checkForgottenPasswordToken(
+            this.formGroup.controls['email'].value,
+            this.formGroup.controls['code'].value
+          )
+          .pipe(finalize(finaliseRequest))
+          .subscribe({
+            next: () => {
+              this.completedSteps.add('code');
+              this.currentStep = 'password';
+              this.notificationService.showSuccess('Code vérifié. Définissez votre nouveau mot de passe.');
+              this.updateValidatorsForCurrentStep();
+            },
+            error: err => this.formErrorService.handleServerErrors(err, this.formGroup),
+          });
         break;
 
       case 'password':
-        this.userService.resetForgottenPassword(this.formGroup.controls['password'].value, this.formGroup.controls['confirmPassword'].value, this.formGroup.controls['email'].value, this.formGroup.controls['code'].value).pipe(
-          finalize(finaliseRequest)
-        ).subscribe({
-          next: () => {
-            this.notificationService.showSuccess('Mot de passe réinitialisé avec succès ! Redirection...');
-            setTimeout(() => this.router.navigate(['/auth', 'login']), 2000);
-          },
-          error: (err) => this.formErrorService.handleServerErrors(err, this.formGroup)
-        });
+        this.userService
+          .resetForgottenPassword(
+            this.formGroup.controls['password'].value,
+            this.formGroup.controls['confirmPassword'].value,
+            this.formGroup.controls['email'].value,
+            this.formGroup.controls['code'].value
+          )
+          .pipe(finalize(finaliseRequest))
+          .subscribe({
+            next: () => {
+              this.notificationService.showSuccess('Mot de passe réinitialisé avec succès ! Redirection...');
+              setTimeout(() => this.router.navigate(['/auth', 'login']), 2000);
+            },
+            error: err => this.formErrorService.handleServerErrors(err, this.formGroup),
+          });
         break;
     }
   }
@@ -126,4 +151,3 @@ export class PasswordForgottenComponent {
     this.formGroup.updateValueAndValidity();
   }
 }
-

@@ -3,6 +3,8 @@ export * from './badge/ui-badge.component';
 export * from './button/ui-button.directive';
 export * from './card/ui-card.component';
 export * from './card/ui-page-header.component';
+export * from './data-table/ui-data-table.component';
+export * from './data-table/ui-data-table.directives';
 export * from './dialog/ui-dialog-shell.component';
 export * from './dialog/ui-dialog.service';
 export * from './form-field/ui-form-field.component';

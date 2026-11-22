@@ -6,7 +6,7 @@ import {ImagePanelComponent} from '../image-panel/image-panel.component';
     selector: 'app-auth-layout',
     templateUrl: './auth-layout.component.html',
     styleUrls: ['./auth-layout.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [RouterOutlet, ImagePanelComponent]
 })
 export class AuthLayoutComponent {}

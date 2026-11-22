@@ -1,37 +1,81 @@
-<div class="login-form-content">
-  <img alt="AEMUD Logo" class="logo" src="assets/background/logo_aemud_Plan_de_travail_1.png">
-  <h2 class="form-title">Content de vous revoir !</h2>
-  <p class="form-subtitle">Connectez-vous pour accéder à votre espace.</p>
+<div class="flex flex-col gap-5">
+  <div class="hidden lg:flex items-center gap-3">
+    <img
+      alt="AEMUD Logo"
+      class="h-12 w-12 object-contain"
+      src="assets/background/logo_aemud_Plan_de_travail_1.png"
+    />
+  </div>
 
-  <div class="card shadow-lg">
-    <div class="card-body p-4">
-      <form (ngSubmit)="handleLogin()" [formGroup]="formGroup">
-        <div>
-          <label class="form-label">Nom d'utilisateur</label>
-          <input class="form-control" formControlName="username">
-          <app-validation-message [control]="formGroup.get('username')"></app-validation-message>
-        </div>
-        <div class="mt-3">
-          <label class="form-label">Mot de passe</label>
-          <input class="form-control" formControlName="password" type="password">
-          <app-validation-message [control]="formGroup.get('password')"></app-validation-message>
-        </div>
-        <div class="mt-2 text-end">
-          <a [routerLink]="['/auth', 'password-forgotten']">Mot de passe oublié ?</a>
-        </div>
-        <div>
-          <button [disabled]="formGroup.invalid || (loading$ | async)"
-            class="btn-connexion mt-3 w-100 btn btn-primary btn-lg"
-            type="submit">
-            @if (loading$ | async) {
-              <span aria-hidden="true" class="spinner-border spinner-border-sm"
-              role="status"></span>
+  <div>
+    <h2 class="font-display text-2xl font-bold text-ink tracking-tight m-0">
+      Content de vous revoir
+    </h2>
+    <p class="text-sm text-ink-muted mt-1.5 mb-0">
+      Connectez-vous pour accéder à votre espace de gestion AEMUD.
+    </p>
+  </div>
+
+  <app-ui-card padding="lg">
+    <form (ngSubmit)="handleLogin()" [formGroup]="formGroup" class="flex flex-col gap-4">
+      <app-ui-form-field label="Nom d'utilisateur" htmlFor="login-username" [required]="true">
+        <input
+          id="login-username"
+          type="text"
+          formControlName="username"
+          autocomplete="username"
+          placeholder="Entrez votre identifiant"
+          class="w-full h-11 px-3.5 rounded-md border border-line-strong bg-surface text-ink text-[16px] placeholder:text-ink-subtle focus:outline-none focus:border-brand transition-colors"
+        />
+        <app-validation-message [control]="formGroup.get('username')"></app-validation-message>
+      </app-ui-form-field>
+
+      <app-ui-form-field label="Mot de passe" htmlFor="login-password" [required]="true">
+        <div class="relative">
+          <input
+            id="login-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+            placeholder="••••••••"
+            class="w-full h-11 pl-3.5 pr-11 rounded-md border border-line-strong bg-surface text-ink text-[16px] placeholder:text-ink-subtle focus:outline-none focus:border-brand transition-colors"
+          />
+          <button
+            type="button"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+            class="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 w-9 inline-flex items-center justify-center rounded-md border-0 bg-transparent text-ink-muted hover:text-ink hover:bg-subtle cursor-pointer transition-colors"
+          >
+            @if (showPassword()) {
+              <svg lucideEyeOff [size]="18" />
+            } @else {
+              <svg lucideEye [size]="18" />
             }
-            Connexion
           </button>
         </div>
-      </form>
-    </div>
-  </div>
-</div>
+        <app-validation-message [control]="formGroup.get('password')"></app-validation-message>
+      </app-ui-form-field>
 
+      <div class="flex justify-end">
+        <a
+          [routerLink]="['/auth', 'password-forgotten']"
+          class="text-xs font-semibold text-brand no-underline hover:underline"
+        >
+          Mot de passe oublié ?
+        </a>
+      </div>
+
+      <button
+        type="submit"
+        appUiButton
+        variant="primary"
+        size="lg"
+        [fullWidth]="true"
+        [loading]="(loading$ | async) === true"
+        [disabled]="formGroup.invalid || (loading$ | async)"
+      >
+        Connexion
+      </button>
+    </form>
+  </app-ui-card>
+</div>

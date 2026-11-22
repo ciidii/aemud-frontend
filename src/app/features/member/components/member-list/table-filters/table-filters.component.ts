@@ -1,61 +1,82 @@
-import {ChangeDetectionStrategy, Component, EventEmitter, inject, OnDestroy, OnInit, Output} from '@angular/core';
-import {FormsModule} from "@angular/forms";
-
-import {MemberStateService} from "../../../services/member.state.service";
-import {debounceTime, distinctUntilChanged, Subject, takeUntil} from "rxjs";
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  inject,
+  OnDestroy,
+  OnInit,
+  output,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import {
+  LucideRotateCcw,
+  LucideSearch,
+  LucideSlidersHorizontal,
+  LucideX,
+} from '@lucide/angular';
+import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
+import { SearchParams } from '../../../../../core/models/SearchParams';
+import { UiButtonDirective, UiToolbarComponent } from '../../../../../shared/ui';
+import { MemberStateService } from '../../../services/member.state.service';
 
 export interface FilterChip {
   key: string;
   label: string;
-  value: any;
+  value: unknown;
 }
 
 @Component({
-    selector: 'app-table-filters',
-    imports: [
-    FormsModule
-],
-    templateUrl: './table-filters.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrl: './table-filters.component.scss'
+  selector: 'app-table-filters',
+  imports: [
+    FormsModule,
+    UiToolbarComponent,
+    UiButtonDirective,
+    LucideSearch,
+    LucideX,
+    LucideSlidersHorizontal,
+    LucideRotateCcw,
+  ],
+  templateUrl: './table-filters.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './table-filters.component.scss',
 })
 export class TableFiltersComponent implements OnInit, OnDestroy {
-  @Output() openFilterPanel = new EventEmitter<void>();
+  readonly openFilterPanel = output<void>();
 
   filtersActive = false;
   activeFilterCount = 0;
   activeChips: FilterChip[] = [];
   searchTerm = '';
   selectedMemberStatus: string | null = null;
-  selectedPaymentStatus: string = '';
+  selectedPaymentStatus = '';
   selectedRegistrationStatus: string | null = null;
 
   private memberStateService = inject(MemberStateService);
+  private cdr = inject(ChangeDetectorRef);
   private destroy$ = new Subject<void>();
   private searchSubject = new Subject<string>();
 
   ngOnInit(): void {
-    this.searchSubject.pipe(
-      debounceTime(350),
-      distinctUntilChanged(),
-      takeUntil(this.destroy$)
-    ).subscribe(term => {
-      this.memberStateService.updateSearchParams({
-        keyword: term ? term.trim() : null,
-        page: 1
+    this.searchSubject
+      .pipe(debounceTime(350), distinctUntilChanged(), takeUntil(this.destroy$))
+      .subscribe(term => {
+        this.memberStateService.updateSearchParams({
+          keyword: term ? term.trim() : null,
+          page: 1,
+        });
+        this.memberStateService.fetchMembers().subscribe();
       });
-      this.memberStateService.fetchMembers().subscribe();
-    });
 
-    this.memberStateService.searchMemberParamsObject$.pipe(
-      takeUntil(this.destroy$)
-    ).subscribe(params => {
-      this.searchTerm = params.keyword || '';
-      this.selectedMemberStatus = params.status ?? null;
-      this.selectedPaymentStatus = params.paymentStatus || '';
-      this.selectedRegistrationStatus = params.registrationStatus ?? null;
-      this.calculateActiveFiltersAndChips(params);
-    });
+    this.memberStateService.searchMemberParamsObject$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(params => {
+        this.searchTerm = params.keyword || '';
+        this.selectedMemberStatus = params.status ?? null;
+        this.selectedPaymentStatus = params.paymentStatus || '';
+        this.selectedRegistrationStatus = params.registrationStatus ?? null;
+        this.calculateActiveFiltersAndChips(params);
+        this.cdr.markForCheck();
+      });
   }
 
   ngOnDestroy(): void {
@@ -68,7 +89,10 @@ export class TableFiltersComponent implements OnInit, OnDestroy {
   }
 
   applySearchTerm(): void {
-    this.memberStateService.updateSearchParams({keyword: this.searchTerm ? this.searchTerm.trim() : null, page: 1});
+    this.memberStateService.updateSearchParams({
+      keyword: this.searchTerm ? this.searchTerm.trim() : null,
+      page: 1,
+    });
     this.memberStateService.fetchMembers().subscribe();
   }
 
@@ -91,7 +115,7 @@ export class TableFiltersComponent implements OnInit, OnDestroy {
       mandatIds: [],
       phaseIds: [],
       registrationStatus: null,
-      page: 1
+      page: 1,
     });
     this.memberStateService.fetchMembers().subscribe();
   }
@@ -103,7 +127,7 @@ export class TableFiltersComponent implements OnInit, OnDestroy {
   }
 
   removeChip(chip: FilterChip): void {
-    const update: any = { page: 1 };
+    const update: Partial<SearchParams> = { page: 1 };
     if (chip.key === 'keyword') {
       update.keyword = null;
       this.searchTerm = '';
@@ -135,12 +159,12 @@ export class TableFiltersComponent implements OnInit, OnDestroy {
       commission: [],
       paymentStatus: '',
       bourse: [],
-      registrationStatus: null
+      registrationStatus: null,
     });
     this.memberStateService.fetchMembers().subscribe();
   }
 
-  private calculateActiveFiltersAndChips(params: any): void {
+  private calculateActiveFiltersAndChips(params: Partial<SearchParams>): void {
     const chips: FilterChip[] = [];
 
     if (params.keyword && params.keyword.trim() !== '') {
@@ -148,9 +172,14 @@ export class TableFiltersComponent implements OnInit, OnDestroy {
     }
 
     if (params.status) {
-      const statusLabel = params.status === 'ACTIVE' ? 'Étudiants Actifs' :
-                          params.status === 'ALUMNI' ? 'Alumni / Diplômés' :
-                          params.status === 'INACTIVE' ? 'Inactifs' : params.status;
+      const statusLabel =
+        params.status === 'ACTIVE'
+          ? 'Étudiants Actifs'
+          : params.status === 'ALUMNI'
+            ? 'Alumni / Diplômés'
+            : params.status === 'INACTIVE'
+              ? 'Inactifs'
+              : params.status;
       chips.push({ key: 'status', label: `Statut : ${statusLabel}`, value: params.status });
     }
 
@@ -160,9 +189,14 @@ export class TableFiltersComponent implements OnInit, OnDestroy {
     }
 
     if (params.registrationStatus) {
-      const regLabel = params.registrationStatus === 'COMPLETED' ? 'Dossier : Complété' :
-                       params.registrationStatus === 'UNCOMPLETED' ? 'Dossier : Incomplet' :
-                       params.registrationStatus === 'EXPIRED' ? 'Dossier : Expiré' : `Inscription : ${params.registrationStatus}`;
+      const regLabel =
+        params.registrationStatus === 'COMPLETED'
+          ? 'Dossier : Complété'
+          : params.registrationStatus === 'UNCOMPLETED'
+            ? 'Dossier : Incomplet'
+            : params.registrationStatus === 'EXPIRED'
+              ? 'Dossier : Expiré'
+              : `Inscription : ${params.registrationStatus}`;
       chips.push({ key: 'registrationStatus', label: regLabel, value: params.registrationStatus });
     }
 
@@ -171,7 +205,11 @@ export class TableFiltersComponent implements OnInit, OnDestroy {
     }
 
     if (params.commission && params.commission.length > 0) {
-      chips.push({ key: 'commission', label: `Commissions (${params.commission.length})`, value: params.commission });
+      chips.push({
+        key: 'commission',
+        label: `Commissions (${params.commission.length})`,
+        value: params.commission,
+      });
     }
 
     if (params.bourse && params.bourse.length > 0) {

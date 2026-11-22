@@ -1,78 +1,467 @@
-<div class="member-list-page">
-  <div class="list-header">
-    @if (isSmsSelectMode) {
-      <div class="sms-mode-banner" role="alert">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-          <div class="d-flex align-items-center gap-2">
-            <i class="bi bi-chat-dots-fill banner-icon"></i>
-            <div>
-              <strong>Mode sélection SMS activé</strong>
-              <div class="small text-muted">Sélectionnez les membres à contacter, puis cliquez sur "Valider pour la campagne SMS".</div>
-            </div>
+<app-ui-page-shell size="default">
+  <!-- Zone 1 : En-tête unifié -->
+  <app-ui-page-header
+    page-header
+    [breadcrumbs]="breadcrumbs"
+    title="Répertoire des Membres"
+    subtitle="Gestion centralisée des adhérents, étudiants actifs et anciens de l'AEMUD."
+  >
+    <ng-container title-meta>
+      @if ((totalItems$ | async); as total) {
+        <app-ui-badge variant="brand" [dot]="true">
+          {{ total }} membre{{ total > 1 ? 's' : '' }}
+        </app-ui-badge>
+      } @else if ((totalItems$ | async) === 0) {
+        <app-ui-badge variant="neutral" [dot]="true">0 membre</app-ui-badge>
+      }
+    </ng-container>
+
+    <div actions class="flex items-center gap-2 w-full @md:w-auto">
+      <button
+        type="button"
+        appUiButton
+        variant="secondary"
+        size="sm"
+        (click)="toggleExportModal()"
+        title="Exporter la sélection ou l'ensemble des membres"
+      >
+        <svg lucideDownload [size]="15" />
+        <span>Exporter</span>
+      </button>
+      <button
+        type="button"
+        appUiButton
+        variant="primary"
+        size="sm"
+        class="flex-1 @md:flex-initial"
+        (click)="onAddMember()"
+        title="Inscrire un nouveau membre"
+      >
+        <svg lucideUserPlus [size]="15" />
+        <span>Nouveau Membre</span>
+      </button>
+    </div>
+  </app-ui-page-header>
+
+  <!-- Bannière Mode Sélection SMS -->
+  @if (isSmsSelectMode()) {
+    <div
+      page-summary
+      role="alert"
+      class="rounded-lg border border-teal-200 dark:border-teal-700/40 bg-brand-soft p-3.5 flex flex-col @md:flex-row @md:items-center @md:justify-between gap-3"
+    >
+      <div class="flex items-start gap-2.5">
+        <span class="h-8 w-8 rounded-md bg-brand text-white inline-flex items-center justify-center shrink-0">
+          <svg lucideMessageCircle [size]="16" />
+        </span>
+        <div>
+          <div class="font-display text-sm font-bold text-ink">Mode sélection SMS activé</div>
+          <p class="text-xs text-ink-muted m-0">
+            Sélectionnez les membres à contacter, puis validez pour la campagne SMS.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button
+          type="button"
+          appUiButton
+          variant="primary"
+          size="sm"
+          [disabled]="(hasSelection$ | async) === false"
+          (click)="useSelectionForSms()"
+        >
+          <svg lucideUsers [size]="14" />
+          <span>Utiliser ({{ selectedMembersCount$ | async }})</span>
+        </button>
+        <a routerLink="/notifications/sms" appUiButton variant="secondary" size="sm">
+          Quitter le mode SMS
+        </a>
+      </div>
+    </div>
+  }
+
+  <!-- Zone 3 : Barre d'outils et filtres -->
+  <app-table-filters
+    page-toolbar
+    (openFilterPanel)="toggleFilterPanel()"
+  />
+
+  <!-- Zone 4 & 5 : Tableau unifié (Desktop Table + Cartes Mobile + Sélection groupée + Pagination) -->
+  <app-ui-data-table
+    [items]="members$ | async"
+    [columns]="columns"
+    [loading]="loading$ | async"
+    [selectable]="true"
+    [selectedIds]="(selectedMemberIds$ | async) ?? []"
+    [sortColumn]="(sortColumn$ | async) === 'personalInfo.firstname' ? 'member' : (sortColumn$ | async)"
+    [sortDirection]="sortDirection$ | async"
+    [pagination]="paginationInfo$ | async"
+    itemLabel="membres"
+    emptyTitle="Aucun membre trouvé"
+    emptyDescription="Aucun adhérent ne correspond à vos critères de recherche ou aux filtres actifs."
+    (rowClick)="navigateToMember($event)"
+    (sortChange)="onSort($event)"
+    (toggleSelectAll)="onToggleSelectAll()"
+    (toggleRowSelect)="onToggleRowSelect($event)"
+    (clearSelection)="onClearSelection()"
+    (pageChange)="onPageChange($event)"
+    (pageSizeChange)="onPageSizeChange($event)"
+  >
+    <!-- Cellule : Membre -->
+    <ng-template appTableCell="member" let-member>
+      <div class="flex items-center gap-3 min-w-0">
+        <app-ui-avatar [name]="getFullName(member)" size="md" />
+        <div class="min-w-0">
+          <div class="font-display font-semibold text-ink truncate">
+            {{ member.personalInfo.firstname }} {{ member.personalInfo.name | uppercase }}
           </div>
-          <div class="d-flex align-items-center gap-2">
-            <button type="button"
-              class="btn btn-teal-primary btn-sm"
-              [disabled]="!(hasSelection$ | async)"
-              (click)="useSelectionForSms()">
-              <i class="bi bi-people-fill"></i> Utiliser la sélection ({{ selectedMembersCount$ | async }})
-            </button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" routerLink="/notifications/sms">
-              Quitter le mode SMS
-            </button>
+          <div class="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+            @if (member.memberNumber) {
+              <span class="font-mono font-semibold text-brand">{{ member.memberNumber }}</span>
+            }
+            @if (member.contactInfo?.email) {
+              <span class="inline-flex items-center gap-1 truncate max-w-[200px]">
+                <svg lucideMail [size]="11" class="shrink-0" />
+                <span class="truncate">{{ member.contactInfo.email }}</span>
+              </span>
+            }
           </div>
         </div>
       </div>
-    }
+    </ng-template>
 
-    <app-table-header (exportTriggered)="toggleExportModal()"></app-table-header>
-    <app-table-filters (openFilterPanel)="toggleFilterPanel()"></app-table-filters>
-  </div>
+    <!-- Cellule : Contact -->
+    <ng-template appTableCell="contact" let-member>
+      @if (member.contactInfo?.numberPhone) {
+        <div class="inline-flex items-center gap-2 whitespace-nowrap">
+          <span class="font-mono text-xs text-ink">{{ member.contactInfo.numberPhone }}</span>
+          <a
+            [href]="getWhatsAppUrl(member.contactInfo.numberPhone)"
+            target="_blank"
+            rel="noopener noreferrer"
+            (click)="$event.stopPropagation()"
+            class="h-7 w-7 rounded-full bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-emerald-300 inline-flex items-center justify-center hover:scale-105 transition-transform"
+            title="Contacter sur WhatsApp"
+            aria-label="Contacter sur WhatsApp"
+          >
+            <svg lucideMessageCircle [size]="14" />
+          </a>
+        </div>
+      } @else {
+        <span class="text-xs text-ink-subtle italic">Non renseigné</span>
+      }
+    </ng-template>
 
-  <div class="list-body">
-    <app-table-body
-      [loading]="loading$ | async"
-      [members]="members$ | async"
-      (singleDelete)="handleSingleDelete($event)">
-    </app-table-body>
-  </div>
+    <!-- Cellule : Statut -->
+    <ng-template appTableCell="status" let-member>
+      @let badge = getStatusBadge(member);
+      <app-ui-badge [variant]="badge.variant" [dot]="true" size="sm">
+        {{ badge.label }}
+      </app-ui-badge>
+    </ng-template>
 
-  <div class="list-footer">
-    <app-table-footer
-      (deleteTriggered)="toggleDeleteModal()"
-      (exportTriggered)="toggleExportModal()"
-      (sendMessageTriggered)="toggleSendMessageModal()"
-      [isSmsSelectMode]="isSmsSelectMode"
-      (useSelectionForSms)="useSelectionForSms()">
-    </app-table-footer>
-  </div>
-</div>
+    <!-- Cellule : Cursus -->
+    <ng-template appTableCell="cursus" let-member>
+      @if (member.academicInfo?.institutionName || member.academicInfo?.studiesDomain) {
+        <div class="text-xs font-medium text-ink">
+          {{ member.academicInfo.institutionName }}
+          @if (member.academicInfo?.studiesLevel) {
+            <span class="text-ink-muted">({{ member.academicInfo.studiesLevel }})</span>
+          }
+        </div>
+        @if (member.academicInfo?.studiesDomain) {
+          <div class="text-[11px] text-ink-muted truncate max-w-[200px]">
+            {{ member.academicInfo.studiesDomain }}
+          </div>
+        }
+      } @else {
+        <span class="text-xs text-ink-subtle italic">Non spécifié</span>
+      }
+    </ng-template>
 
-@if (isExportModalOpen) {
+    <!-- Cellule : Engagement -->
+    <ng-template appTableCell="engagement" let-member>
+      <div class="flex flex-wrap items-center gap-1 max-w-[220px]">
+        @if (member.bourse?.libelle) {
+          <app-ui-badge variant="gold" size="sm">{{ member.bourse.libelle }}</app-ui-badge>
+        }
+        @for (club of (member.clubs || []); track club.id) {
+          <app-ui-badge variant="brand" size="sm">{{ club.name }}</app-ui-badge>
+        }
+        @for (com of (member.commissions || []); track com.id) {
+          <app-ui-badge variant="neutral" size="sm">{{ com.name }}</app-ui-badge>
+        }
+        @if (!member.bourse?.libelle && (!member.clubs || member.clubs.length === 0) && (!member.commissions || member.commissions.length === 0)) {
+          <span class="text-xs text-ink-subtle italic">Aucun</span>
+        }
+      </div>
+    </ng-template>
+
+    <!-- Cellule : Actions -->
+    <ng-template appTableCell="actions" let-member>
+      <div class="relative inline-block text-left">
+        <button
+          type="button"
+          appUiButton
+          variant="ghost"
+          size="icon"
+          (click)="toggleDropdown(member.id, $event)"
+          title="Actions"
+          aria-label="Menu actions"
+        >
+          <svg lucideEllipsisVertical [size]="16" />
+        </button>
+
+        @if (activeDropdownMemberId() === member.id) {
+          <div class="absolute right-0 mt-1 w-48 rounded-lg border border-line bg-elevated shadow-ds-lg py-1 z-30">
+            <button
+              type="button"
+              (click)="navigateToMember(member)"
+              class="w-full px-3 py-2 text-left text-xs font-medium text-ink bg-transparent border-0 hover:bg-subtle flex items-center gap-2 cursor-pointer"
+            >
+              <svg lucideEye [size]="14" class="text-brand" />
+              <span>Voir la fiche complète</span>
+            </button>
+            <button
+              type="button"
+              (click)="onEditMember(member.id, $event)"
+              class="w-full px-3 py-2 text-left text-xs font-medium text-ink bg-transparent border-0 hover:bg-subtle flex items-center gap-2 cursor-pointer"
+            >
+              <svg lucidePencil [size]="14" class="text-info-500" />
+              <span>Modifier les infos</span>
+            </button>
+            <button
+              type="button"
+              (click)="onSendSmsToMember(member, $event)"
+              class="w-full px-3 py-2 text-left text-xs font-medium text-ink bg-transparent border-0 hover:bg-subtle flex items-center gap-2 cursor-pointer"
+            >
+              <svg lucideMessageCircle [size]="14" class="text-success-500" />
+              <span>Envoyer un SMS</span>
+            </button>
+            <div class="my-1 border-t border-line"></div>
+            <button
+              type="button"
+              (click)="handleSingleDelete(member, $event)"
+              class="w-full px-3 py-2 text-left text-xs font-medium text-danger-700 dark:text-red-300 bg-transparent border-0 hover:bg-danger-50 dark:hover:bg-danger-500/15 flex items-center gap-2 cursor-pointer"
+            >
+              <svg lucideTrash [size]="14" />
+              <span>Archiver / Supprimer</span>
+            </button>
+          </div>
+        }
+      </div>
+    </ng-template>
+
+    <!-- Carte Mobile personnalisée -->
+    <ng-template appTableMobileCard let-member let-selected="selected">
+      @let badge = getStatusBadge(member);
+      <div class="flex flex-col gap-2.5" [class.opacity-95]="selected">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <input
+              type="checkbox"
+              class="h-4 w-4 rounded border-line-strong accent-teal-600 shrink-0"
+              [checked]="selected"
+              (click)="$event.stopPropagation()"
+              (change)="onToggleRowSelect(member.id)"
+              [attr.aria-label]="'Sélectionner ' + getFullName(member)"
+            />
+            <app-ui-avatar [name]="getFullName(member)" size="md" />
+            <div class="min-w-0">
+              <div class="font-display text-sm font-bold text-ink truncate">
+                {{ member.personalInfo.firstname }} {{ member.personalInfo.name | uppercase }}
+              </div>
+              @if (member.memberNumber) {
+                <div class="font-mono text-[11px] font-semibold text-brand">{{ member.memberNumber }}</div>
+              }
+              @if (member.contactInfo?.email) {
+                <div class="text-[11px] text-ink-muted truncate">{{ member.contactInfo.email }}</div>
+              }
+            </div>
+          </div>
+
+          <div class="relative shrink-0">
+            <button
+              type="button"
+              appUiButton
+              variant="ghost"
+              size="icon"
+              (click)="toggleDropdown(member.id, $event)"
+              aria-label="Menu options"
+            >
+              <svg lucideEllipsisVertical [size]="16" />
+            </button>
+            @if (activeDropdownMemberId() === member.id) {
+              <div class="absolute right-0 mt-1 w-44 rounded-lg border border-line bg-elevated shadow-ds-lg py-1 z-30">
+                <button
+                  type="button"
+                  (click)="navigateToMember(member)"
+                  class="w-full px-3 py-2 text-left text-xs font-medium text-ink bg-transparent border-0 hover:bg-subtle flex items-center gap-2"
+                >
+                  <svg lucideEye [size]="14" class="text-brand" />
+                  <span>Voir la fiche</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="onEditMember(member.id, $event)"
+                  class="w-full px-3 py-2 text-left text-xs font-medium text-ink bg-transparent border-0 hover:bg-subtle flex items-center gap-2"
+                >
+                  <svg lucidePencil [size]="14" class="text-info-500" />
+                  <span>Modifier</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="onSendSmsToMember(member, $event)"
+                  class="w-full px-3 py-2 text-left text-xs font-medium text-ink bg-transparent border-0 hover:bg-subtle flex items-center gap-2"
+                >
+                  <svg lucideMessageCircle [size]="14" class="text-success-500" />
+                  <span>SMS</span>
+                </button>
+                <div class="my-1 border-t border-line"></div>
+                <button
+                  type="button"
+                  (click)="handleSingleDelete(member, $event)"
+                  class="w-full px-3 py-2 text-left text-xs font-medium text-danger-700 dark:text-red-300 bg-transparent border-0 hover:bg-danger-50 flex items-center gap-2"
+                >
+                  <svg lucideTrash [size]="14" />
+                  <span>Supprimer</span>
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
+          <app-ui-badge [variant]="badge.variant" [dot]="true" size="sm">
+            {{ badge.label }}
+          </app-ui-badge>
+
+          @if (member.contactInfo?.numberPhone) {
+            <div class="inline-flex items-center gap-1.5">
+              <span class="font-mono text-xs text-ink-muted">{{ member.contactInfo.numberPhone }}</span>
+              <a
+                [href]="getWhatsAppUrl(member.contactInfo.numberPhone)"
+                target="_blank"
+                rel="noopener noreferrer"
+                (click)="$event.stopPropagation()"
+                class="h-8 w-8 rounded-full bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-emerald-300 inline-flex items-center justify-center"
+                title="WhatsApp"
+                aria-label="WhatsApp"
+              >
+                <svg lucideMessageCircle [size]="14" />
+              </a>
+              <a
+                [href]="'tel:' + member.contactInfo.numberPhone"
+                (click)="$event.stopPropagation()"
+                class="h-8 w-8 rounded-full bg-brand-soft text-brand inline-flex items-center justify-center"
+                title="Appeler"
+                aria-label="Appeler"
+              >
+                <svg lucidePhone [size]="14" />
+              </a>
+            </div>
+          }
+        </div>
+
+        @if (member.academicInfo && (member.academicInfo.institutionName || member.academicInfo.studiesDomain)) {
+          <div class="flex items-center gap-2 text-xs text-ink-muted bg-subtle/60 rounded px-2.5 py-1.5">
+            <svg lucideBuilding [size]="13" class="shrink-0 text-brand" />
+            <span class="truncate">
+              {{ member.academicInfo.institutionName }}
+              @if (member.academicInfo.studiesDomain) {
+                — {{ member.academicInfo.studiesDomain }}
+              }
+              @if (member.academicInfo.studiesLevel) {
+                ({{ member.academicInfo.studiesLevel }})
+              }
+            </span>
+          </div>
+        }
+
+        @if (member.bourse?.libelle || (member.clubs && member.clubs.length > 0) || (member.commissions && member.commissions.length > 0)) {
+          <div class="flex flex-wrap items-center gap-1">
+            @if (member.bourse?.libelle) {
+              <app-ui-badge variant="gold" size="sm">
+                <svg lucideAward [size]="11" />
+                {{ member.bourse.libelle }}
+              </app-ui-badge>
+            }
+            @for (club of (member.clubs || []); track club.id) {
+              <app-ui-badge variant="brand" size="sm">
+                <svg lucideShieldCheck [size]="11" />
+                {{ club.name }}
+              </app-ui-badge>
+            }
+            @for (com of (member.commissions || []); track com.id) {
+              <app-ui-badge variant="neutral" size="sm">
+                <svg lucideGitBranch [size]="11" />
+                {{ com.name }}
+              </app-ui-badge>
+            }
+          </div>
+        }
+      </div>
+    </ng-template>
+
+    <!-- Actions groupées dans la barre flottante -->
+    <ng-container bulk-actions>
+      @if (!isSmsSelectMode()) {
+        <button type="button" appUiButton variant="accent" size="sm" (click)="toggleSendMessageModal()">
+          <svg lucideMessageCircle [size]="14" />
+          <span>SMS</span>
+        </button>
+      } @else {
+        <button type="button" appUiButton variant="accent" size="sm" (click)="useSelectionForSms()">
+          <svg lucideUsers [size]="14" />
+          <span>Valider campagne</span>
+        </button>
+      }
+
+      <button type="button" appUiButton variant="secondary" size="sm" (click)="toggleExportModal()">
+        <svg lucideDownload [size]="14" />
+        <span>Exporter</span>
+      </button>
+
+      <button type="button" appUiButton variant="danger" size="sm" (click)="toggleDeleteModal()">
+        <svg lucideTrash [size]="14" />
+        <span class="hidden sm:inline">Supprimer</span>
+      </button>
+    </ng-container>
+
+    <!-- CTA Etat vide -->
+    <button empty-actions type="button" appUiButton variant="primary" size="sm" (click)="onAddMember()">
+      <svg lucideUserPlus [size]="15" />
+      <span>Inscrire un nouveau membre</span>
+    </button>
+  </app-ui-data-table>
+</app-ui-page-shell>
+
+@if (isExportModalOpen()) {
   <app-export-modal
     (close)="toggleExportModal()"
-    [searchRequest]="searchParamsForExport$ | async">
-  </app-export-modal>
+    [searchRequest]="searchParamsForExport$ | async"
+  />
 }
 
-@if (isSendMessageModalOpen) {
+@if (isSendMessageModalOpen()) {
   <app-send-message-modal
-    [recipientNumbers]="recipientNumbers"
-    (close)="toggleSendMessageModal()">
-  </app-send-message-modal>
+    [recipientNumbers]="recipientNumbers()"
+    (close)="toggleSendMessageModal()"
+  />
 }
 
 <app-filter-panel
   (applyFilters)="applyFilters($event)"
   (close)="toggleFilterPanel()"
   (resetFilters)="resetFilters()"
-  [isOpen]="isFilterPanelOpen">
-</app-filter-panel>
+  [isOpen]="isFilterPanelOpen()"
+/>
 
-@if (isDeleteModalOpen) {
+@if (isDeleteModalOpen()) {
   <app-confirm-delete-modal
     (close)="toggleDeleteModal()"
     (confirm)="onDeleteConfirmed()"
-    [itemCount]="memberToDelete ? 1 : ((selectedMembersCount$ | async) || 0)">
-  </app-confirm-delete-modal>
+    [itemCount]="memberToDelete() ? 1 : ((selectedMembersCount$ | async) || 0)"
+  />
 }

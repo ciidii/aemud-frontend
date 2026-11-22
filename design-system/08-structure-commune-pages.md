@@ -44,8 +44,8 @@ Pour garantir une expérience homogène sur l'ensemble des modules (`Membres`, `
 *Exemples : `member-list`, `periode-mandat-list`, `user-list`, `donations-list`, `campaigns-list`.*
 1. `app-ui-page-header` : Titre + badge compteur total + 1 bouton CTA primaire (`+ Nouveau ...`) + actions secondaires regroupées.
 2. `app-ui-toolbar` : champ de recherche pleine largeur sur mobile, chips/tabs de statut défilables horizontalement, bouton « Filtres (N) » et Export.
-3. Corps : Tableau épuré sur `>= md` / **Liste de cartes compactes** sur `< md`.
-4. `[page-footer]` : Pagination unifiée + barre flottante d'actions groupées si sélection active.
+3. Corps : **`<app-ui-data-table>`** — composant unique d'affichage de données qui gère automatiquement le tableau épuré sur `>= md`, les cartes empilées sur `< md` (génériques ou via `appTableMobileCard`), le tri, la sélection multiple + barre flottante `[bulk-actions]`, les skeletons, l'état vide et la pagination.
+4. Plus besoin de dupliquer des composants `table-header`, `table-body` et `table-footer` par module : chaque écran utilise `<app-ui-page-header>` + `<app-ui-toolbar>` + `<app-ui-data-table>`.
 
 ### Archétype B — Page Dashboard / Pilotage
 *Exemples : `finance-dashboard`, `notification-dashboard`, `member-dashboard`.*

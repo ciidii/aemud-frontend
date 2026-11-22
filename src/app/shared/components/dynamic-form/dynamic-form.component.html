@@ -269,22 +269,28 @@
                 <button
                   type="button"
                   class="btn btn-teal text-white btn-step-nav w-100 w-sm-auto fw-semibold shadow-sm text-nowrap"
+                  [disabled]="isCurrentStepPending"
                   (click)="nextStep()"
                 >
-                  {{ currentStepIndex === wizardSteps.length - 2 && showReviewStep ? 'Vérifier le dossier' : 'Continuer' }}
-                  <i class="bi bi-arrow-right ms-2"></i>
+                  @if (isCurrentStepPending) {
+                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                    Vérification...
+                  } @else {
+                    {{ currentStepIndex === wizardSteps.length - 2 && showReviewStep ? 'Vérifier le dossier' : 'Continuer' }}
+                    <i class="bi bi-arrow-right ms-2"></i>
+                  }
                 </button>
               }
               @if (isLastStep) {
                 <button
                   type="submit"
                   class="btn btn-teal text-white btn-step-nav w-100 w-sm-auto fw-semibold shadow-sm text-nowrap"
-                  [disabled]="isSubmitting"
+                  [disabled]="isSubmitting || form.pending"
                 >
-                  @if (isSubmitting) {
+                  @if (isSubmitting || form.pending) {
                     <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
                   }
-                  @if (!isSubmitting) {
+                  @if (!isSubmitting && !form.pending) {
                     <i class="bi bi-check2-circle me-2"></i>
                   }
                   {{ submitButtonText }}

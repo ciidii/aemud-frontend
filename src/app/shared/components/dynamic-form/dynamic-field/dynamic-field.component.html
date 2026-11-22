@@ -19,12 +19,15 @@
   @if (field.type === 'TEXT') {
     <div class="input-wrapper">
       <input
-        type="text"
+        [type]="inputType"
         class="form-control modern-input"
         [id]="field.key"
         [formControlName]="field.key"
         [placeholder]="field.placeholder || 'Saisissez votre réponse...'"
         [class.is-invalid]="isInvalid"
+        [class.is-valid]="isAvailableVerified"
+        [class.is-pending]="isPending"
+        (blur)="onTextBlur()"
         />
       </div>
     }
@@ -165,11 +168,21 @@
                 </div>
               }
 
-              <!-- Error Feedback -->
-              @if (isInvalid) {
+              <!-- Real-time Availability & Error Feedback -->
+              @if (isPending) {
+                <div class="field-pending-message animate-fade-in mt-1">
+                  <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                  <span>Vérification de disponibilité en base...</span>
+                </div>
+              } @else if (isInvalid) {
                 <div class="field-error-message animate-fade-in mt-1">
                   <i class="bi bi-exclamation-circle-fill me-1"></i>
                   <span>{{ errorMessage }}</span>
+                </div>
+              } @else if (isAvailableVerified) {
+                <div class="field-available-message animate-fade-in mt-1">
+                  <i class="bi bi-check-circle-fill me-1"></i>
+                  <span>Disponible</span>
                 </div>
               }
 

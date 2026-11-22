@@ -14,9 +14,12 @@ import {
   ViewChild
 } from '@angular/core';
 
-import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators} from '@angular/forms';
+import {AsyncValidatorFn, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators} from '@angular/forms';
 import {Subscription} from 'rxjs';
+import {filter, take} from 'rxjs/operators';
 import {FormFieldDefinition, FormGroupDefinition, FormSchema} from '../../../core/models/form-schema.model';
+import {MemberContactValidationService} from '../../../core/services/member-contact-validation.service';
+import {normalizePhoneToE164, phoneValidator} from '../../../core/utils/phone.utils';
 import {DynamicFieldComponent} from './dynamic-field/dynamic-field.component';
 
 export interface WizardStep {
@@ -37,9 +40,11 @@ export interface WizardStep {
 export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
+  private contactValidationService = inject(MemberContactValidationService);
 
   @Input() schema!: FormSchema;
   @Input() initialValues?: Record<string, unknown>;
+  @Input() excludeMemberId?: string;
   @Input() submitButtonText: string = 'Enregistrer';
   @Input() isSubmitting: boolean = false;
   @Input() isStepper: boolean = true;
@@ -52,6 +57,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   form!: FormGroup;
   currentStepIndex: number = 0;
   private valueChangeSubscriptions: Subscription[] = [];
+  private pendingNavSub?: Subscription;
 
   private static readonly STEP_IDENTITY_CODES = new Set(['PERSONAL_INFO', 'CONTACT_INFO']);
   private static readonly STEP_PROFILE_CODES = new Set(['PIVOT_STATUS', 'ACADEMIC_INFO', 'ALUMNI_PROFILE']);
@@ -64,10 +70,15 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     if ((changes['schema'] && !changes['schema'].firstChange)
         || (changes['initialValues'] && !changes['initialValues'].firstChange)) {
       this.buildForm();
+    } else if (changes['excludeMemberId'] && !changes['excludeMemberId'].firstChange && this.form) {
+      this.form.get('email')?.updateValueAndValidity({onlySelf: true});
+      this.form.get('numberPhone')?.updateValueAndValidity({onlySelf: true});
+      this.form.get('phoneNumber')?.updateValueAndValidity({onlySelf: true});
     }
   }
 
   ngOnDestroy(): void {
+    this.pendingNavSub?.unsubscribe();
     this.valueChangeSubscriptions.forEach(sub => sub.unsubscribe());
   }
 
@@ -192,6 +203,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   private buildForm(): void {
     if (!this.schema || !this.schema.groups) return;
 
+    this.pendingNavSub?.unsubscribe();
     this.valueChangeSubscriptions.forEach(sub => sub.unsubscribe());
     this.valueChangeSubscriptions = [];
 
@@ -201,11 +213,18 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       group.fields.forEach(field => {
         const initialVal = this.getInitialValue(field);
         const validators = this.buildValidators(field);
-        groupControls[field.key] = new FormControl(initialVal, validators);
+        const asyncValidators = this.buildAsyncValidators(field);
+        groupControls[field.key] = new FormControl(initialVal, validators, asyncValidators);
       });
     });
 
     this.form = this.fb.group(groupControls);
+
+    this.valueChangeSubscriptions.push(
+      this.form.statusChanges.subscribe(() => {
+        this.cdr.markForCheck();
+      })
+    );
 
     this.setupConditionalVisibilityListeners();
     this.updateConditionalValidators();
@@ -253,6 +272,10 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       validators.push(Validators.email);
     }
 
+    if (field.key === 'numberPhone' || field.key === 'phoneNumber') {
+      validators.push(phoneValidator());
+    }
+
     if (field.validation) {
       if (field.validation.minLength != null && field.validation.minLength > 0) {
         validators.push(Validators.minLength(field.validation.minLength));
@@ -272,6 +295,16 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     }
 
     return validators;
+  }
+
+  private buildAsyncValidators(field: FormFieldDefinition): AsyncValidatorFn[] {
+    if (field.key === 'email') {
+      return [this.contactValidationService.emailAvailabilityValidator(() => this.excludeMemberId)];
+    }
+    if (field.key === 'numberPhone' || field.key === 'phoneNumber') {
+      return [this.contactValidationService.phoneAvailabilityValidator(() => this.excludeMemberId)];
+    }
+    return [];
   }
 
   private setupConditionalVisibilityListeners(): void {
@@ -346,6 +379,18 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
 
   // ================= NAVIGATION DANS LE STEPPER =================
 
+  get isCurrentStepPending(): boolean {
+    const step = this.currentStep;
+    return step ? this.isStepPending(step) : false;
+  }
+
+  private isStepPending(step: WizardStep): boolean {
+    if (!step || !this.form || step.isReview) return false;
+    return step.groups.some(group =>
+      group.fields.some(field => Boolean(this.form.get(field.key)?.pending))
+    );
+  }
+
   isStepValid(stepIndex: number): boolean {
     const step = this.wizardSteps[stepIndex];
     if (!step || !this.form || step.isReview) return true;
@@ -353,7 +398,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     return step.groups.every(group =>
       group.fields.every(field => {
         const ctrl = this.form.get(field.key);
-        return !ctrl || ctrl.valid;
+        return !ctrl || (ctrl.valid && !ctrl.pending);
       })
     );
   }
@@ -361,6 +406,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   goToStep(targetIndex: number): void {
     const steps = this.wizardSteps;
     if (targetIndex < 0 || targetIndex >= steps.length) return;
+    this.pendingNavSub?.unsubscribe();
 
     if (targetIndex <= this.currentStepIndex) {
       this.currentStepIndex = targetIndex;
@@ -370,9 +416,25 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
 
     // Lors d'un saut vers l'avant, valider toutes les étapes intermédiaires
     for (let idx = this.currentStepIndex; idx < targetIndex; idx++) {
-      if (!this.validateStep(steps[idx])) {
+      const stepToValidate = steps[idx];
+      if (!this.validateStep(stepToValidate)) {
         this.currentStepIndex = idx;
         this.scrollToTop();
+        return;
+      }
+      if (this.isStepPending(stepToValidate)) {
+        this.currentStepIndex = idx;
+        this.pendingNavSub = this.form.statusChanges
+          .pipe(
+            filter(() => !this.isStepPending(stepToValidate)),
+            take(1)
+          )
+          .subscribe(() => {
+            this.cdr.markForCheck();
+            if (this.validateStep(stepToValidate)) {
+              this.goToStep(targetIndex);
+            }
+          });
         return;
       }
     }
@@ -383,7 +445,26 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
 
   nextStep(): void {
     const step = this.currentStep;
-    if (step && !this.validateStep(step)) {
+    if (!step) return;
+    this.pendingNavSub?.unsubscribe();
+
+    if (!this.validateStep(step)) {
+      return;
+    }
+
+    if (this.isStepPending(step)) {
+      this.pendingNavSub = this.form.statusChanges
+        .pipe(
+          filter(() => !this.isStepPending(step)),
+          take(1)
+        )
+        .subscribe(() => {
+          this.cdr.markForCheck();
+          if (this.validateStep(step) && this.currentStepIndex < this.wizardSteps.length - 1) {
+            this.currentStepIndex++;
+            this.scrollToTop();
+          }
+        });
       return;
     }
 
@@ -531,6 +612,20 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       return;
     }
 
+    if (this.form.pending) {
+      this.pendingNavSub?.unsubscribe();
+      this.pendingNavSub = this.form.statusChanges
+        .pipe(
+          filter(() => !this.form.pending),
+          take(1)
+        )
+        .subscribe(() => {
+          this.cdr.markForCheck();
+          this.onSubmit();
+        });
+      return;
+    }
+
     if (this.form.invalid) {
       this.markAllAsTouched();
       const firstInvalidStepIndex = this.formSteps.findIndex((_, idx) => !this.isStepValid(idx));
@@ -548,7 +643,12 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     this.schema.groups.forEach(group => {
       if (this.isGroupVisible(group)) {
         group.fields.forEach(field => {
-          const val = rawValues[field.key];
+          let val = rawValues[field.key];
+          if (field.key === 'numberPhone' || field.key === 'phoneNumber') {
+            val = normalizePhoneToE164(val);
+          } else if (field.key === 'email' && typeof val === 'string') {
+            val = val.trim();
+          }
           if (field.category === 'CUSTOM') {
             dynamicAttributes[field.key] = val;
           } else {
