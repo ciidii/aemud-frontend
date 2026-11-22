@@ -1,18 +1,18 @@
-import {Component, inject, OnDestroy, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
 import {finalize, of, Subscription, switchMap} from 'rxjs';
 import {PhaseHttpService} from '../../services/phase-http.service';
-import {UpdatePhaseModel, PhaseModel} from '../../models/phase.model';
+import {PhaseModel, UpdatePhaseModel} from '../../models/phase.model';
 import {NotificationService} from '../../../../core/services/notification.service';
 
 @Component({
-  selector: 'app-phase-edit',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './phase-edit.component.html',
-  styleUrls: ['./phase-edit.component.scss']
+    selector: 'app-phase-edit',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './phase-edit.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./phase-edit.component.scss']
 })
 export class PhaseEditComponent implements OnInit, OnDestroy {
   phaseForm!: FormGroup;

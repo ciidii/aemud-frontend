@@ -1,5 +1,5 @@
-import {Component, EventEmitter, Input, Output} from '@angular/core';
-import {NgClass, NgForOf, NgIf} from '@angular/common';
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, Output} from '@angular/core';
+import {NgClass} from '@angular/common';
 
 export interface Notification {
   id: string;
@@ -10,15 +10,13 @@ export interface Notification {
 }
 
 @Component({
-  selector: 'app-notification-popover',
-  standalone: true,
-  imports: [
-    NgForOf,
-    NgIf,
+    selector: 'app-notification-popover',
+    imports: [
     NgClass
-  ],
-  templateUrl: './notification-popover.component.html',
-  styleUrl: './notification-popover.component.scss'
+],
+    templateUrl: './notification-popover.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './notification-popover.component.scss'
 })
 export class NotificationPopoverComponent {
   @Input() notifications: Notification[] = [

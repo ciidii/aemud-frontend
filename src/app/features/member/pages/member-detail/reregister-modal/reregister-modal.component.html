@@ -13,39 +13,43 @@
           <label for="phase">Phase d'inscription</label>
           <select class="form-select" formControlName="phaseId" id="phase">
             <option [ngValue]="null" disabled>Sélectionner une phase</option>
-                                <ng-container *ngFor="let mandat of availableMandats">
-                                  <optgroup [label]="mandat.nom + ' (' + getPeriodeStatus(mandat) + ')'">
-                                    <option *ngFor="let phase of mandat.phases"
-                                            [value]="phase.id"
-                                            [disabled]="getPeriodeStatus(mandat) === 'FUTURE' || phase.status === 'FUTURE'">
-                                      {{ phase.nom }}
-                                    </option>
-                                  </optgroup>
-                                </ng-container>          </select>
-        </div>
+            @for (mandat of availableMandats; track mandat) {
+              <optgroup [label]="mandat.nom + ' (' + getPeriodeStatus(mandat) + ')'">
+                @for (phase of mandat.phases; track phase) {
+                  <option
+                    [value]="phase.id"
+                    [disabled]="getPeriodeStatus(mandat) === 'FUTURE' || phase.status === 'FUTURE'">
+                    {{ phase.nom }}
+                  </option>
+                }
+              </optgroup>
+            }          </select>
+          </div>
 
-        <!-- Registration Type -->
-        <div class="form-group">
-          <label for="registrationType">Type d'inscription</label>
-          <select class="form-select" formControlName="registrationType" id="registrationType">
-            <option *ngFor="let type of registrationTypes" [value]="type">{{ type }}</option>
-          </select>
-        </div>
+          <!-- Registration Type -->
+          <div class="form-group">
+            <label for="registrationType">Type d'inscription</label>
+            <select class="form-select" formControlName="registrationType" id="registrationType">
+              @for (type of registrationTypes; track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+            </select>
+          </div>
 
-        <!-- Payment Status -->
-        <div class="form-check">
-          <input class="form-check-input" formControlName="statusPayment" id="statusPayment" type="checkbox">
-          <label class="form-check-label" for="statusPayment">
-            Paiement de la cotisation effectué
-          </label>
-        </div>
-      </form>
-    </div>
-    <div class="modal-footer">
-      <button (click)="close.emit()" class="btn btn-secondary" type="button">Annuler</button>
-      <button (click)="onSave()" [disabled]="reregisterForm.invalid" class="btn btn-primary" type="button">
-        Enregistrer
-      </button>
+          <!-- Payment Status -->
+          <div class="form-check">
+            <input class="form-check-input" formControlName="statusPayment" id="statusPayment" type="checkbox">
+            <label class="form-check-label" for="statusPayment">
+              Paiement de la cotisation effectué
+            </label>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button (click)="close.emit()" class="btn btn-secondary" type="button">Annuler</button>
+        <button (click)="onSave()" [disabled]="reregisterForm.invalid" class="btn btn-primary" type="button">
+          Enregistrer
+        </button>
+      </div>
     </div>
   </div>
-</div>

@@ -1,15 +1,15 @@
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
 import {FormBuilder, FormGroup, ReactiveFormsModule} from "@angular/forms";
-import {CommonModule} from "@angular/common";
+
 import {ContactInfoRequest} from "../../../../../core/models/member-data.model";
 import {ContactInfoFormComponent} from "../../../components/member-add/contact-info-form/contact-info-form.component";
 
 @Component({
-  selector: 'app-edit-contact-info-modal',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ContactInfoFormComponent],
-  templateUrl: './edit-contact-info-modal.component.html',
-  styleUrls: ['./edit-contact-info-modal.component.scss']
+    selector: 'app-edit-contact-info-modal',
+    imports: [ReactiveFormsModule, ContactInfoFormComponent],
+    templateUrl: './edit-contact-info-modal.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./edit-contact-info-modal.component.scss']
 })
 export class EditContactInfoModalComponent implements OnInit {
 

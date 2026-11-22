@@ -1,11 +1,20 @@
-import {Component, inject, OnInit} from '@angular/core';
-import {AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators} from "@angular/forms";
-import {AsyncPipe, NgIf} from "@angular/common";
+import {ChangeDetectionStrategy, Component, inject, OnInit} from '@angular/core';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  ValidatorFn,
+  Validators
+} from "@angular/forms";
 import {AuthHttpService} from "../../services/auth-http.service";
 import {finalize} from "rxjs";
 import {Router} from "@angular/router";
 import {FormErrorService} from "../../../../core/services/form-error.service";
-import {ValidationMessageComponent} from "../../../../shared/components/validation-message/validation-message.component";
+import {
+  ValidationMessageComponent
+} from "../../../../shared/components/validation-message/validation-message.component";
 
 // Custom Validator
 export function passwordMatchValidator(controlName: string, matchingControlName: string): ValidatorFn {
@@ -30,11 +39,11 @@ export function passwordMatchValidator(controlName: string, matchingControlName:
 
 
 @Component({
-  selector: 'app-first-connection-password',
-  templateUrl: './first-connection-password.component.html',
-  styleUrls: ['./first-connection-password.component.scss'],
-  standalone: true,
-  imports: [ReactiveFormsModule, NgIf, AsyncPipe, ValidationMessageComponent]
+    selector: 'app-first-connection-password',
+    templateUrl: './first-connection-password.component.html',
+    styleUrls: ['./first-connection-password.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [ReactiveFormsModule, ValidationMessageComponent]
 })
 export class FirstConnectionPasswordComponent implements OnInit {
   formGroup!: FormGroup;

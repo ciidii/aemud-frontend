@@ -1,12 +1,12 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {ChangeDetectionStrategy, Component, OnInit} from '@angular/core';
+
 
 @Component({
-  selector: 'app-audiences',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './audiences.component.html',
-  styleUrl: './audiences.component.scss'
+    selector: 'app-audiences',
+    imports: [],
+    templateUrl: './audiences.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './audiences.component.scss'
 })
 export class AudiencesComponent implements OnInit {
 

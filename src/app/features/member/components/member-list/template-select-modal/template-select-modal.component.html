@@ -16,23 +16,31 @@
           <input class="form-control" placeholder="Rechercher un template..." type="text" disabled>
         </div>
 
-        <div *ngIf="loading" class="template-loading text-center py-3">
-          Chargement des templates...
-        </div>
-
-        <div *ngIf="!loading && templates.length === 0" class="template-empty text-center py-3">
-          Aucun template de message disponible.
-        </div>
-
-        <div *ngIf="!loading && templates.length > 0" class="template-list">
-          <div *ngFor="let template of templates" class="template-item">
-            <div class="template-details">
-              <h6 class="template-title">{{ template.name }}</h6>
-              <p class="template-preview">{{ template.content }}</p>
-            </div>
-            <button (click)="selectTemplate(template)" class="btn btn-primary btn-sm">Choisir</button>
+        @if (loading) {
+          <div class="template-loading text-center py-3">
+            Chargement des templates...
           </div>
-        </div>
+        }
+
+        @if (!loading && templates.length === 0) {
+          <div class="template-empty text-center py-3">
+            Aucun template de message disponible.
+          </div>
+        }
+
+        @if (!loading && templates.length > 0) {
+          <div class="template-list">
+            @for (template of templates; track template) {
+              <div class="template-item">
+                <div class="template-details">
+                  <h6 class="template-title">{{ template.name }}</h6>
+                  <p class="template-preview">{{ template.content }}</p>
+                </div>
+                <button (click)="selectTemplate(template)" class="btn btn-primary btn-sm">Choisir</button>
+              </div>
+            }
+          </div>
+        }
       </div>
     </div>
   </div>

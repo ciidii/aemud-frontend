@@ -1,15 +1,16 @@
 <div class="form-schema-admin-container">
 
   <!-- Spinner de Chargement -->
-  <div *ngIf="isLoading" class="text-center py-5">
-    <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
-      <span class="visually-hidden">Chargement...</span>
+  @if (isLoading) {
+    <div class="text-center py-5">
+      <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+        <span class="visually-hidden">Chargement...</span>
+      </div>
+      <p class="text-muted mt-3" style="font-size: 1.4rem;">Chargement du gestionnaire de formulaires...</p>
     </div>
-    <p class="text-muted mt-3" style="font-size: 1.4rem;">Chargement du gestionnaire de formulaires...</p>
-  </div>
+  }
 
-  <ng-container *ngIf="!isLoading && schema">
-    
+  @if (!isLoading && schema) {
     <!-- Hero Toolbar Card -->
     <div class="schema-hero-toolbar d-flex flex-wrap justify-content-between align-items-center mb-4 p-4 rounded-4 bg-light-subtle border">
       <div class="d-flex align-items-center gap-3">
@@ -18,7 +19,7 @@
         </div>
         <div>
           <div class="d-flex align-items-center gap-2 mb-1">
-            <h4 class="mb-0 fw-bold text-dark hero-title">Formulaire d'Inscription & Recensement</h4>
+            <h4 class="mb-0 fw-bold text-dark hero-title">Formulaire d'Inscription</h4>
             <span class="badge badge-version">v{{ schema.version }}</span>
           </div>
           <p class="text-muted mb-0 small-text">
@@ -26,7 +27,6 @@
           </p>
         </div>
       </div>
-
       <!-- Action Buttons -->
       <div class="d-flex flex-wrap align-items-center gap-2 mt-3 mt-lg-0">
         <button class="btn btn-outline-danger btn-action" (click)="resetToDefault()" [disabled]="isSaving" title="Restaurer le schéma initial officiel">
@@ -42,570 +42,562 @@
           <i class="bi bi-plus-lg me-1"></i> Nouveau Champ
         </button>
         <button class="btn btn-teal btn-action px-3 text-white fw-semibold shadow-sm" (click)="saveSchema()" [disabled]="isSaving">
-          <span *ngIf="isSaving" class="spinner-border spinner-border-sm me-1"></span>
-          <i *ngIf="!isSaving" class="bi bi-cloud-check me-1"></i> Enregistrer
-        </button>
-      </div>
-    </div>
-
-    <!-- Group Accordion List -->
-    <div class="accordion schema-accordion" id="formSchemaAccordion">
-      <div *ngFor="let group of schema.groups; let gIdx = index" class="accordion-item mb-3 rounded-4 overflow-hidden border">
-        
-        <!-- Accordion Header -->
-        <h2 class="accordion-header" [id]="'heading_' + group.code">
-          <button
-            class="accordion-button"
-            [class.collapsed]="gIdx > 0"
-            type="button"
-            data-bs-toggle="collapse"
-            [attr.data-bs-target]="'#collapse_' + group.code"
-            [attr.aria-expanded]="gIdx === 0 ? 'true' : 'false'"
-            [attr.aria-controls]="'collapse_' + group.code"
-          >
-            <div class="d-flex align-items-center justify-content-between w-100 me-3">
-              
-              <!-- Group Title & Reorder / Actions -->
-              <div class="d-flex align-items-center gap-3">
-                
-                <!-- Group Reorder Arrows -->
-                <div class="btn-group reorder-btn-group" role="group" (click)="$event.stopPropagation()">
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-icon"
-                    [disabled]="gIdx === 0"
-                    (click)="moveGroupUp(gIdx)"
-                    title="Monter cette section"
-                  >
-                    <i class="bi bi-chevron-up"></i>
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-icon"
-                    [disabled]="gIdx === schema.groups.length - 1"
-                    (click)="moveGroupDown(gIdx)"
-                    title="Descendre cette section"
-                  >
-                    <i class="bi bi-chevron-down"></i>
-                  </button>
-                </div>
-
-                <div class="group-status-dot" [class.active]="isGroupActive(group)"></div>
-                
-                <div>
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="fw-bold group-title-text">{{ group.title }}</span>
-                  </div>
-                  <small *ngIf="group.description" class="text-muted d-none d-md-block group-desc">{{ group.description }}</small>
-                </div>
-              </div>
-
-              <!-- Conditions, Edit/Delete Group & Status Switch -->
-              <div class="d-flex align-items-center gap-3">
-                <span *ngIf="group.visibilityCondition" class="badge badge-condition d-none d-sm-inline-flex align-items-center">
-                  <i class="bi bi-funnel me-1"></i> {{ getVisibilityConditionLabel(group.visibilityCondition) }}
-                </span>
-                <span class="badge badge-field-count">{{ group.fields.length }} champs</span>
-
-                <!-- Edit Group Button -->
-                <div class="d-inline-flex gap-1" (click)="$event.stopPropagation()">
-                  <button
-                    type="button"
-                    class="btn btn-icon-action btn-edit"
-                    (click)="openEditGroupModal(group)"
-                    title="Modifier le nom ou la visibilité de la section"
-                  >
-                    <i class="bi bi-pencil"></i>
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-icon-action btn-delete"
-                    [disabled]="isCoreGroup(group)"
-                    (click)="deleteGroup(group)"
-                    [title]="isCoreGroup(group) ? 'Les sections contenant des champs système ne peuvent pas être supprimées' : 'Supprimer cette section'"
-                  >
-                    <i class="bi bi-trash3"></i>
-                  </button>
-                </div>
-
-                <!-- Group Active Toggle -->
-                <div class="form-check form-switch mb-0 group-switch" (click)="$event.stopPropagation()">
-                  <input
-                    class="form-check-input"
-                    type="checkbox"
-                    role="switch"
-                    [id]="'switch_' + group.code"
-                    [checked]="isGroupActive(group)"
-                    (change)="setGroupActive(group, $any($event.target).checked)"
-                    title="Activer / Désactiver cette section"
-                  />
-                </div>
-              </div>
-
-            </div>
+          @if (isSaving) {
+            <span class="spinner-border spinner-border-sm me-1"></span>
+          }
+          @if (!isSaving) {
+            <i class="bi bi-cloud-check me-1"></i>
+            } Enregistrer
           </button>
-        </h2>
-
-        <!-- Accordion Body (Fields Table) -->
-        <div
-          [id]="'collapse_' + group.code"
-          class="accordion-collapse collapse"
-          [class.show]="gIdx === 0"
-          [attr.aria-labelledby]="'heading_' + group.code"
-          data-bs-parent="#formSchemaAccordion"
-        >
-          <div class="accordion-body p-0 bg-white">
-            
-            <div class="table-responsive">
-              <table class="table table-hover align-middle mb-0 schema-table">
-                <thead>
-                  <tr>
-                    <th style="width: 80px;" class="ps-4">Ordre</th>
-                    <th>Question / Champ</th>
-                    <th>Catégorie</th>
-                    <th>Type de réponse</th>
-                    <th>Obligation</th>
-                    <th class="text-end pe-4" style="width: 120px;">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr *ngIf="group.fields.length === 0">
-                    <td colspan="6" class="text-center py-4 text-muted">
-                      <i class="bi bi-inbox fs-3 d-block mb-1"></i>
-                      Aucune question dans cette section pour le moment.
-                    </td>
-                  </tr>
-
-                  <tr *ngFor="let field of group.fields; let fIdx = index">
-                    
-                    <!-- Ordre Buttons -->
-                    <td class="ps-4">
-                      <div class="btn-group reorder-btn-group" role="group">
-                        <button
-                          type="button"
-                          class="btn btn-sm btn-icon"
-                          [disabled]="fIdx === 0"
-                          (click)="moveFieldUp(group, fIdx)"
-                          title="Monter"
+        </div>
+      </div>
+      <!-- Group Accordion List -->
+      <div class="accordion schema-accordion" id="formSchemaAccordion">
+        @for (group of schema.groups; track group; let gIdx = $index) {
+          <div class="accordion-item mb-3 rounded-4 overflow-hidden border">
+            <!-- Accordion Header -->
+            <h2 class="accordion-header" [id]="'heading_' + group.code">
+              <button
+                class="accordion-button"
+                [class.collapsed]="gIdx > 0"
+                type="button"
+                data-bs-toggle="collapse"
+                [attr.data-bs-target]="'#collapse_' + group.code"
+                [attr.aria-expanded]="gIdx === 0 ? 'true' : 'false'"
+                [attr.aria-controls]="'collapse_' + group.code"
+                >
+                <div class="d-flex align-items-center justify-content-between w-100 me-3">
+                  <!-- Group Title & Reorder / Actions -->
+                  <div class="d-flex align-items-center gap-3">
+                    <!-- Group Reorder Arrows -->
+                    <div class="btn-group reorder-btn-group" role="group" (click)="$event.stopPropagation()">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-icon"
+                        [disabled]="gIdx === 0"
+                        (click)="moveGroupUp(gIdx)"
+                        title="Monter cette section"
                         >
-                          <i class="bi bi-chevron-up"></i>
-                        </button>
-                        <button
-                          type="button"
-                          class="btn btn-sm btn-icon"
-                          [disabled]="fIdx === group.fields.length - 1"
-                          (click)="moveFieldDown(group, fIdx)"
-                          title="Descendre"
+                        <i class="bi bi-chevron-up"></i>
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-icon"
+                        [disabled]="gIdx === schema.groups.length - 1"
+                        (click)="moveGroupDown(gIdx)"
+                        title="Descendre cette section"
                         >
-                          <i class="bi bi-chevron-down"></i>
-                        </button>
+                        <i class="bi bi-chevron-down"></i>
+                      </button>
+                    </div>
+                    <div class="group-status-dot" [class.active]="isGroupActive(group)"></div>
+                    <div>
+                      <div class="d-flex align-items-center gap-2">
+                        <span class="fw-bold group-title-text">{{ group.title }}</span>
                       </div>
-                    </td>
-
-                    <!-- Libellé -->
-                    <td>
-                      <div class="fw-semibold text-dark field-label-text">{{ field.label }}</div>
-                      <small *ngIf="field.placeholder" class="text-muted field-placeholder">Ex: {{ field.placeholder }}</small>
-                    </td>
-
-                    <!-- Catégorie Pill (Accessible) -->
-                    <td>
-                      <span
-                        class="pill-badge"
+                      @if (group.description) {
+                        <small class="text-muted d-none d-md-block group-desc">{{ group.description }}</small>
+                      }
+                    </div>
+                  </div>
+                  <!-- Conditions, Edit/Delete Group & Status Switch -->
+                  <div class="d-flex align-items-center gap-3">
+                    @if (group.visibilityCondition) {
+                      <span class="badge badge-condition d-none d-sm-inline-flex align-items-center">
+                        <i class="bi bi-funnel me-1"></i> {{ getVisibilityConditionLabel(group.visibilityCondition) }}
+                      </span>
+                    }
+                    <span class="badge badge-field-count">{{ group.fields.length }} champs</span>
+                    <!-- Edit Group Button -->
+                    <div class="d-inline-flex gap-1" (click)="$event.stopPropagation()">
+                      <button
+                        type="button"
+                        class="btn btn-icon-action btn-edit"
+                        (click)="openEditGroupModal(group)"
+                        title="Modifier le nom ou la visibilité de la section"
+                        >
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-icon-action btn-delete"
+                        [disabled]="isCoreGroup(group)"
+                        (click)="deleteGroup(group)"
+                        [title]="isCoreGroup(group) ? 'Les sections contenant des champs système ne peuvent pas être supprimées' : 'Supprimer cette section'"
+                        >
+                        <i class="bi bi-trash3"></i>
+                      </button>
+                    </div>
+                    <!-- Group Active Toggle -->
+                    <div class="form-check form-switch mb-0 group-switch" (click)="$event.stopPropagation()">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        role="switch"
+                        [id]="'switch_' + group.code"
+                        [checked]="isGroupActive(group)"
+                        (change)="setGroupActive(group, $any($event.target).checked)"
+                        title="Activer / Désactiver cette section"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </button>
+              </h2>
+              <!-- Accordion Body (Fields Table) -->
+              <div
+                [id]="'collapse_' + group.code"
+                class="accordion-collapse collapse"
+                [class.show]="gIdx === 0"
+                [attr.aria-labelledby]="'heading_' + group.code"
+                data-bs-parent="#formSchemaAccordion"
+                >
+                <div class="accordion-body p-0 bg-white">
+                  <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 schema-table">
+                      <thead>
+                        <tr>
+                          <th style="width: 80px;" class="ps-4">Ordre</th>
+                          <th>Question / Champ</th>
+                          <th>Catégorie</th>
+                          <th>Type de réponse</th>
+                          <th>Obligation</th>
+                          <th class="text-end pe-4" style="width: 120px;">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @if (group.fields.length === 0) {
+                          <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">
+                              <i class="bi bi-inbox fs-3 d-block mb-1"></i>
+                              Aucune question dans cette section pour le moment.
+                            </td>
+                          </tr>
+                        }
+                        @for (field of group.fields; track field; let fIdx = $index) {
+                          <tr>
+                            <!-- Ordre Buttons -->
+                            <td class="ps-4">
+                              <div class="btn-group reorder-btn-group" role="group">
+                                <button
+                                  type="button"
+                                  class="btn btn-sm btn-icon"
+                                  [disabled]="fIdx === 0"
+                                  (click)="moveFieldUp(group, fIdx)"
+                                  title="Monter"
+                                  >
+                                  <i class="bi bi-chevron-up"></i>
+                                </button>
+                                <button
+                                  type="button"
+                                  class="btn btn-sm btn-icon"
+                                  [disabled]="fIdx === group.fields.length - 1"
+                                  (click)="moveFieldDown(group, fIdx)"
+                                  title="Descendre"
+                                  >
+                                  <i class="bi bi-chevron-down"></i>
+                                </button>
+                              </div>
+                            </td>
+                            <!-- Libellé -->
+                            <td>
+                              <div class="fw-semibold text-dark field-label-text">{{ field.label }}</div>
+                              @if (field.placeholder) {
+                                <small class="text-muted field-placeholder">Ex: {{ field.placeholder }}</small>
+                              }
+                            </td>
+                            <!-- Catégorie Pill (Accessible) -->
+                            <td>
+                              <span
+                                class="pill-badge"
                         [ngClass]="{
                           'pill-core': field.category === 'CORE',
                           'pill-preset': field.category === 'PRESET',
                           'pill-custom': field.category === 'CUSTOM'
                         }"
-                      >
-                        {{ getCategoryLabel(field.category) }}
-                      </span>
-                    </td>
+                                >
+                                {{ getCategoryLabel(field.category) }}
+                              </span>
+                            </td>
+                            <!-- Type Badge (Accessible) -->
+                            <td>
+                              <span class="pill-badge pill-type">{{ getTypeLabel(field.type) }}</span>
+                              @if (field.options && field.options.length) {
+                                <small class="d-block text-muted mt-1 small-text">
+                                  {{ field.options.length }} choix possibles
+                                </small>
+                              }
+                            </td>
+                            <!-- Obligatoire / Optionnel -->
+                            <td>
+                              @if (isFieldMandatory(field)) {
+                                <span class="pill-badge pill-required">
+                                  <i class="bi bi-asterisk"></i> Obligatoire
+                                </span>
+                              }
+                              @if (!isFieldMandatory(field)) {
+                                <span class="pill-badge pill-optional">
+                                  Facultatif
+                                </span>
+                              }
+                            </td>
+                            <!-- Actions -->
+                            <td class="text-end pe-4">
+                              <div class="d-inline-flex gap-1">
+                                <button
+                                  type="button"
+                                  class="btn btn-icon-action btn-edit"
+                                  (click)="openEditFieldModal(group.code, field)"
+                                  title="Modifier le champ"
+                                  >
+                                  <i class="bi bi-pencil"></i>
+                                </button>
+                                <button
+                                  type="button"
+                                  class="btn btn-icon-action btn-delete"
+                                  [disabled]="field.category === 'CORE'"
+                                  (click)="deleteField(group, field)"
+                                  [title]="field.category === 'CORE' ? 'Les champs Système indispensables ne peuvent pas être supprimés' : 'Supprimer'"
+                                  >
+                                  <i class="bi bi-trash3"></i>
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                  <!-- Footer Quick Add Button -->
+                  <div class="p-3 bg-light-subtle border-top text-end pe-4">
+                    <button class="btn btn-sm btn-outline-teal" (click)="openAddFieldModal(group.code)">
+                      <i class="bi bi-plus-circle me-1"></i> Ajouter un champ dans cette section
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
 
-                    <!-- Type Badge (Accessible) -->
-                    <td>
-                      <span class="pill-badge pill-type">{{ getTypeLabel(field.type) }}</span>
-                      <small *ngIf="field.options && field.options.length" class="d-block text-muted mt-1 small-text">
-                        {{ field.options.length }} choix possibles
-                      </small>
-                    </td>
-
-                    <!-- Obligatoire / Optionnel -->
-                    <td>
-                      <span *ngIf="isFieldMandatory(field)" class="pill-badge pill-required">
-                        <i class="bi bi-asterisk"></i> Obligatoire
-                      </span>
-                      <span *ngIf="!isFieldMandatory(field)" class="pill-badge pill-optional">
-                        Facultatif
-                      </span>
-                    </td>
-
-                    <!-- Actions -->
-                    <td class="text-end pe-4">
-                      <div class="d-inline-flex gap-1">
-                        <button
-                          type="button"
-                          class="btn btn-icon-action btn-edit"
-                          (click)="openEditFieldModal(group.code, field)"
-                          title="Modifier le champ"
-                        >
-                          <i class="bi bi-pencil"></i>
-                        </button>
-                        <button
-                          type="button"
-                          class="btn btn-icon-action btn-delete"
-                          [disabled]="field.category === 'CORE'"
-                          (click)="deleteField(group, field)"
-                          [title]="field.category === 'CORE' ? 'Les champs Système indispensables ne peuvent pas être supprimés' : 'Supprimer'"
-                        >
-                          <i class="bi bi-trash3"></i>
-                        </button>
+      <!-- ================= MODAL CRÉATION DE SECTION / GROUPE ================= -->
+      @if (isAddGroupModalOpen) {
+        <div class="modal-backdrop fade show"></div>
+      }
+      @if (isAddGroupModalOpen) {
+        <div class="modal fade show d-block" tabindex="-1">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content shadow-lg border-0 rounded-4">
+              <div class="modal-header border-bottom py-3 px-4">
+                <div class="d-flex align-items-center gap-2">
+                  <div class="modal-icon-header bg-teal-subtle text-teal">
+                    <i class="bi bi-folder-plus"></i>
+                  </div>
+                  <h5 class="modal-title fw-bold mb-0">Créer une Nouvelle Section</h5>
+                </div>
+                <button type="button" class="btn-close" (click)="closeAddGroupModal()"></button>
+              </div>
+              <div class="modal-body p-4">
+                <div class="row g-3">
+                  <div class="col-12">
+                    <label class="form-label fw-semibold">Titre de la section <span class="text-danger">*</span></label>
+                    <input
+                      type="text"
+                      class="form-control custom-input"
+                      [(ngModel)]="newGroup.title"
+                      placeholder="Ex: Besoins pour le Séminaire, Sondage Restauration..."
+                      />
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label fw-semibold">Description (facultative)</label>
+                      <input
+                        type="text"
+                        class="form-control custom-input"
+                        [(ngModel)]="newGroup.description"
+                        placeholder="Ex: Informations pratiques et logistiques pour l'organisation"
+                        />
                       </div>
-                    </td>
-
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <!-- Footer Quick Add Button -->
-            <div class="p-3 bg-light-subtle border-top text-end pe-4">
-              <button class="btn btn-sm btn-outline-teal" (click)="openAddFieldModal(group.code)">
-                <i class="bi bi-plus-circle me-1"></i> Ajouter un champ dans cette section
-              </button>
-            </div>
-
-          </div>
-        </div>
-      </div>
-    </div>
-
-  </ng-container>
-
-  <!-- ================= MODAL CRÉATION DE SECTION / GROUPE ================= -->
-  <div *ngIf="isAddGroupModalOpen" class="modal-backdrop fade show"></div>
-  <div *ngIf="isAddGroupModalOpen" class="modal fade show d-block" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content shadow-lg border-0 rounded-4">
-        
-        <div class="modal-header border-bottom py-3 px-4">
-          <div class="d-flex align-items-center gap-2">
-            <div class="modal-icon-header bg-teal-subtle text-teal">
-              <i class="bi bi-folder-plus"></i>
-            </div>
-            <h5 class="modal-title fw-bold mb-0">Créer une Nouvelle Section</h5>
-          </div>
-          <button type="button" class="btn-close" (click)="closeAddGroupModal()"></button>
-        </div>
-
-        <div class="modal-body p-4">
-          <div class="row g-3">
-            
-            <div class="col-12">
-              <label class="form-label fw-semibold">Titre de la section <span class="text-danger">*</span></label>
-              <input
-                type="text"
-                class="form-control custom-input"
-                [(ngModel)]="newGroup.title"
-                placeholder="Ex: Besoins pour le Séminaire, Sondage Restauration..."
-              />
-            </div>
-
-            <div class="col-12">
-              <label class="form-label fw-semibold">Description (facultative)</label>
-              <input
-                type="text"
-                class="form-control custom-input"
-                [(ngModel)]="newGroup.description"
-                placeholder="Ex: Informations pratiques et logistiques pour l'organisation"
-              />
-            </div>
-
-            <div class="col-12">
-              <label class="form-label fw-semibold">À qui cette section doit-elle s'afficher ?</label>
-              <select class="form-select custom-input" [(ngModel)]="newGroup.visibilityTarget">
-                <option value="ALL">Tout le monde (Étudiants et Diplômés)</option>
-                <option value="STUDENT">Uniquement les étudiants actifs</option>
-                <option value="ALUMNI">Uniquement les diplômés (Alumni)</option>
-              </select>
-            </div>
-
-          </div>
-        </div>
-
-        <div class="modal-footer border-top py-3 px-4">
-          <button type="button" class="btn btn-light" (click)="closeAddGroupModal()">Annuler</button>
-          <button type="button" class="btn btn-teal text-white px-4" (click)="submitNewGroup()">
-            <i class="bi bi-check-lg me-1"></i> Créer la section
-          </button>
-        </div>
-
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= MODAL MODIFICATION DE SECTION ================= -->
-  <div *ngIf="editingGroup" class="modal-backdrop fade show"></div>
-  <div *ngIf="editingGroup" class="modal fade show d-block" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content shadow-lg border-0 rounded-4">
-        
-        <div class="modal-header border-bottom py-3 px-4">
-          <div class="d-flex align-items-center gap-2">
-            <div class="modal-icon-header bg-secondary-subtle text-dark">
-              <i class="bi bi-pencil-square"></i>
-            </div>
-            <h5 class="modal-title fw-bold mb-0">Modifier la Section</h5>
-          </div>
-          <button type="button" class="btn-close" (click)="closeEditGroupModal()"></button>
-        </div>
-
-        <div class="modal-body p-4">
-          <div class="row g-3">
-            
-            <div class="col-12">
-              <label class="form-label fw-semibold">Titre de la section <span class="text-danger">*</span></label>
-              <input type="text" class="form-control custom-input" [(ngModel)]="editingGroup.title" />
-            </div>
-
-            <div class="col-12">
-              <label class="form-label fw-semibold">Description</label>
-              <input type="text" class="form-control custom-input" [(ngModel)]="editingGroup.description" />
-            </div>
-
-            <div class="col-12">
-              <label class="form-label fw-semibold">Affichage conditionnel</label>
-              <select class="form-select custom-input" [(ngModel)]="editingGroup.visibilityTarget">
-                <option value="ALL">Tout le monde (Étudiants et Diplômés)</option>
-                <option value="STUDENT">Uniquement les étudiants actifs</option>
-                <option value="ALUMNI">Uniquement les diplômés (Alumni)</option>
-              </select>
-            </div>
-
-          </div>
-        </div>
-
-        <div class="modal-footer border-top py-3 px-4">
-          <button type="button" class="btn btn-light" (click)="closeEditGroupModal()">Annuler</button>
-          <button type="button" class="btn btn-teal text-white px-4" (click)="submitEditGroup()">
-            Enregistrer les modifications
-          </button>
-        </div>
-
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= MODAL AJOUT DE CHAMP ================= -->
-  <div *ngIf="isAddFieldModalOpen" class="modal-backdrop fade show"></div>
-  <div *ngIf="isAddFieldModalOpen" class="modal fade show d-block" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content shadow-lg border-0 rounded-4">
-        
-        <div class="modal-header border-bottom py-3 px-4">
-          <div class="d-flex align-items-center gap-2">
-            <div class="modal-icon-header bg-teal-subtle text-teal">
-              <i class="bi bi-plus-circle-fill"></i>
-            </div>
-            <h5 class="modal-title fw-bold mb-0">Ajouter une Question / un Champ</h5>
-          </div>
-          <button type="button" class="btn-close" (click)="closeAddFieldModal()"></button>
-        </div>
-
-        <div class="modal-body p-4">
-          <div class="row g-3">
-            
-            <!-- Libellé -->
-            <div class="col-12">
-              <label class="form-label fw-semibold">Intitulé de la question <span class="text-danger">*</span></label>
-              <input
-                type="text"
-                class="form-control custom-input"
-                [(ngModel)]="newField.label"
-                (ngModelChange)="onLabelChange()"
-                placeholder="Ex: Quelle est votre pointure de chaussure ? / Numéro de carte..."
-              />
-            </div>
-
-            <!-- Groupe cible -->
-            <div class="col-md-6">
-              <label class="form-label fw-semibold">Section de destination</label>
-              <select class="form-select custom-input" [(ngModel)]="selectedGroupCode">
-                <option *ngFor="let g of schema?.groups" [value]="g.code">
-                  {{ g.title }}
-                </option>
-              </select>
-            </div>
-
-            <!-- Type de champ -->
-            <div class="col-md-6">
-              <label class="form-label fw-semibold">Type de réponse attendue</label>
-              <select class="form-select custom-input" [(ngModel)]="newField.type">
-                <option *ngFor="let t of availableFieldTypes" [value]="t.value">
-                  {{ t.label }}
-                </option>
-              </select>
-            </div>
-
-            <!-- Placeholder -->
-            <div class="col-12" *ngIf="['TEXT', 'TEXTAREA', 'NUMBER'].includes(newField.type)">
-              <label class="form-label fw-semibold">Exemple de réponse (Texte d'indication)</label>
-              <input
-                type="text"
-                class="form-control custom-input"
-                [(ngModel)]="newField.placeholder"
-                placeholder="Ex: Saisissez votre réponse ici..."
-              />
-            </div>
-
-            <!-- Options pour Select / Radio / MultiSelect -->
-            <div class="col-12" *ngIf="['SELECT', 'RADIO', 'MULTI_SELECT'].includes(newField.type)">
-              <label class="form-label fw-semibold">Choix possibles (un choix par ligne)</label>
-              <textarea
-                class="form-control custom-input"
-                rows="4"
-                [(ngModel)]="newField.optionsInput"
-                placeholder="Choix 1&#10;Choix 2&#10;Choix 3"
-              ></textarea>
-              <small class="text-muted" style="font-size: 1.2rem;">Chaque ligne représentera une option sélectionnable par l'adhérent.</small>
-            </div>
-
-            <!-- Obligatoire Switch -->
-            <div class="col-12">
-              <div class="card p-3 bg-light border rounded-3 mt-2">
-                <div class="form-check form-switch mb-0">
-                  <input
-                    class="form-check-input"
-                    type="checkbox"
-                    role="switch"
-                    id="newFieldRequired"
-                    [(ngModel)]="newField.isRequired"
-                  />
-                  <label class="form-check-label fw-semibold ms-2" for="newFieldRequired">
-                    Réponse obligatoire lors du remplissage
-                  </label>
+                      <div class="col-12">
+                        <label class="form-label fw-semibold">À qui cette section doit-elle s'afficher ?</label>
+                        <select class="form-select custom-input" [(ngModel)]="newGroup.visibilityTarget">
+                          <option value="ALL">Tout le monde (Étudiants et Diplômés)</option>
+                          <option value="STUDENT">Uniquement les étudiants actifs</option>
+                          <option value="ALUMNI">Uniquement les diplômés (Alumni)</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="modal-footer border-top py-3 px-4">
+                    <button type="button" class="btn btn-light" (click)="closeAddGroupModal()">Annuler</button>
+                    <button type="button" class="btn btn-teal text-white px-4" (click)="submitNewGroup()">
+                      <i class="bi bi-check-lg me-1"></i> Créer la section
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
+          }
 
-          </div>
-        </div>
-
-        <div class="modal-footer border-top py-3 px-4">
-          <button type="button" class="btn btn-light" (click)="closeAddFieldModal()">Annuler</button>
-          <button type="button" class="btn btn-teal text-white px-4" (click)="submitNewField()">
-            <i class="bi bi-plus-lg me-1"></i> Ajouter cette question
-          </button>
-        </div>
-
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= MODAL MODIFICATION DE CHAMP ================= -->
-  <div *ngIf="editingField" class="modal-backdrop fade show"></div>
-  <div *ngIf="editingField" class="modal fade show d-block" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content shadow-lg border-0 rounded-4">
-        
-        <div class="modal-header border-bottom py-3 px-4">
-          <div class="d-flex align-items-center gap-2">
-            <div class="modal-icon-header bg-secondary-subtle text-dark">
-              <i class="bi bi-pencil-square"></i>
-            </div>
-            <h5 class="modal-title fw-bold mb-0">Modifier la Question : {{ editingField.field.label }}</h5>
-          </div>
-          <button type="button" class="btn-close" (click)="closeEditFieldModal()"></button>
-        </div>
-
-        <div class="modal-body p-4">
-          <div class="row g-3">
-            
-            <div class="col-12">
-              <label class="form-label fw-semibold">Intitulé de la question</label>
-              <input type="text" class="form-control custom-input" [(ngModel)]="editingField.field.label" />
-            </div>
-
-            <div class="col-12" *ngIf="['TEXT', 'TEXTAREA', 'NUMBER'].includes(editingField.field.type)">
-              <label class="form-label fw-semibold">Exemple de réponse (Texte d'indication)</label>
-              <input type="text" class="form-control custom-input" [(ngModel)]="editingField.field.placeholder" />
-            </div>
-
-            <div class="col-12" *ngIf="['SELECT', 'RADIO', 'MULTI_SELECT'].includes(editingField.field.type)">
-              <label class="form-label fw-semibold">Choix possibles (un choix par ligne)</label>
-              <textarea
-                class="form-control custom-input"
-                rows="4"
-                [(ngModel)]="editingField.optionsInput"
-              ></textarea>
-            </div>
-
-            <div class="col-12">
-              <div class="card p-3 bg-light border rounded-3 mt-2">
-                <div class="form-check form-switch mb-0">
-                  <input
-                    class="form-check-input"
-                    type="checkbox"
-                    role="switch"
-                    id="editFieldRequired"
-                    [(ngModel)]="editingField.field.isRequired"
-                    [disabled]="editingField.field.category === 'CORE'"
-                  />
-                  <label class="form-check-label fw-semibold ms-2" for="editFieldRequired">
-                    Réponse obligatoire
-                  </label>
+          <!-- ================= MODAL MODIFICATION DE SECTION ================= -->
+          @if (editingGroup) {
+            <div class="modal-backdrop fade show"></div>
+          }
+          @if (editingGroup) {
+            <div class="modal fade show d-block" tabindex="-1">
+              <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content shadow-lg border-0 rounded-4">
+                  <div class="modal-header border-bottom py-3 px-4">
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="modal-icon-header bg-secondary-subtle text-dark">
+                        <i class="bi bi-pencil-square"></i>
+                      </div>
+                      <h5 class="modal-title fw-bold mb-0">Modifier la Section</h5>
+                    </div>
+                    <button type="button" class="btn-close" (click)="closeEditGroupModal()"></button>
+                  </div>
+                  <div class="modal-body p-4">
+                    <div class="row g-3">
+                      <div class="col-12">
+                        <label class="form-label fw-semibold">Titre de la section <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control custom-input" [(ngModel)]="editingGroup.title" />
+                      </div>
+                      <div class="col-12">
+                        <label class="form-label fw-semibold">Description</label>
+                        <input type="text" class="form-control custom-input" [(ngModel)]="editingGroup.description" />
+                      </div>
+                      <div class="col-12">
+                        <label class="form-label fw-semibold">Affichage conditionnel</label>
+                        <select class="form-select custom-input" [(ngModel)]="editingGroup.visibilityTarget">
+                          <option value="ALL">Tout le monde (Étudiants et Diplômés)</option>
+                          <option value="STUDENT">Uniquement les étudiants actifs</option>
+                          <option value="ALUMNI">Uniquement les diplômés (Alumni)</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="modal-footer border-top py-3 px-4">
+                    <button type="button" class="btn btn-light" (click)="closeEditGroupModal()">Annuler</button>
+                    <button type="button" class="btn btn-teal text-white px-4" (click)="submitEditGroup()">
+                      Enregistrer les modifications
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
+          }
 
-          </div>
-        </div>
+          <!-- ================= MODAL AJOUT DE CHAMP ================= -->
+          @if (isAddFieldModalOpen) {
+            <div class="modal-backdrop fade show"></div>
+          }
+          @if (isAddFieldModalOpen) {
+            <div class="modal fade show d-block" tabindex="-1">
+              <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content shadow-lg border-0 rounded-4">
+                  <div class="modal-header border-bottom py-3 px-4">
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="modal-icon-header bg-teal-subtle text-teal">
+                        <i class="bi bi-plus-circle-fill"></i>
+                      </div>
+                      <h5 class="modal-title fw-bold mb-0">Ajouter une Question / un Champ</h5>
+                    </div>
+                    <button type="button" class="btn-close" (click)="closeAddFieldModal()"></button>
+                  </div>
+                  <div class="modal-body p-4">
+                    <div class="row g-3">
+                      <!-- Libellé -->
+                      <div class="col-12">
+                        <label class="form-label fw-semibold">Intitulé de la question <span class="text-danger">*</span></label>
+                        <input
+                          type="text"
+                          class="form-control custom-input"
+                          [(ngModel)]="newField.label"
+                          (ngModelChange)="onLabelChange()"
+                          placeholder="Ex: Quelle est votre pointure de chaussure ? / Numéro de carte..."
+                          />
+                        </div>
+                        <!-- Groupe cible -->
+                        <div class="col-md-6">
+                          <label class="form-label fw-semibold">Section de destination</label>
+                          <select class="form-select custom-input" [(ngModel)]="selectedGroupCode">
+                            @for (g of schema?.groups; track g) {
+                              <option [value]="g.code">
+                                {{ g.title }}
+                              </option>
+                            }
+                          </select>
+                        </div>
+                        <!-- Type de champ -->
+                        <div class="col-md-6">
+                          <label class="form-label fw-semibold">Type de réponse attendue</label>
+                          <select class="form-select custom-input" [(ngModel)]="newField.type">
+                            @for (t of availableFieldTypes; track t) {
+                              <option [value]="t.value">
+                                {{ t.label }}
+                              </option>
+                            }
+                          </select>
+                        </div>
+                        <!-- Placeholder -->
+                        @if (['TEXT', 'TEXTAREA', 'NUMBER'].includes(newField.type)) {
+                          <div class="col-12">
+                            <label class="form-label fw-semibold">Exemple de réponse (Texte d'indication)</label>
+                            <input
+                              type="text"
+                              class="form-control custom-input"
+                              [(ngModel)]="newField.placeholder"
+                              placeholder="Ex: Saisissez votre réponse ici..."
+                              />
+                            </div>
+                          }
+                          <!-- Options pour Select / Radio / MultiSelect -->
+                          @if (['SELECT', 'RADIO', 'MULTI_SELECT'].includes(newField.type)) {
+                            <div class="col-12">
+                              <label class="form-label fw-semibold">Choix possibles (un choix par ligne)</label>
+                              <textarea
+                                class="form-control custom-input"
+                                rows="4"
+                                [(ngModel)]="newField.optionsInput"
+                                placeholder="Choix 1&#10;Choix 2&#10;Choix 3"
+                              ></textarea>
+                              <small class="text-muted" style="font-size: 1.2rem;">Chaque ligne représentera une option sélectionnable par l'adhérent.</small>
+                            </div>
+                          }
+                          <!-- Obligatoire Switch -->
+                          <div class="col-12">
+                            <div class="card p-3 bg-light border rounded-3 mt-2">
+                              <div class="form-check form-switch mb-0">
+                                <input
+                                  class="form-check-input"
+                                  type="checkbox"
+                                  role="switch"
+                                  id="newFieldRequired"
+                                  [(ngModel)]="newField.isRequired"
+                                  />
+                                  <label class="form-check-label fw-semibold ms-2" for="newFieldRequired">
+                                    Réponse obligatoire lors du remplissage
+                                  </label>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="modal-footer border-top py-3 px-4">
+                          <button type="button" class="btn btn-light" (click)="closeAddFieldModal()">Annuler</button>
+                          <button type="button" class="btn btn-teal text-white px-4" (click)="submitNewField()">
+                            <i class="bi bi-plus-lg me-1"></i> Ajouter cette question
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                }
 
-        <div class="modal-footer border-top py-3 px-4">
-          <button type="button" class="btn btn-light" (click)="closeEditFieldModal()">Annuler</button>
-          <button type="button" class="btn btn-teal text-white px-4" (click)="submitEditField()">
-            Enregistrer les modifications
-          </button>
-        </div>
+                <!-- ================= MODAL MODIFICATION DE CHAMP ================= -->
+                @if (editingField) {
+                  <div class="modal-backdrop fade show"></div>
+                }
+                @if (editingField) {
+                  <div class="modal fade show d-block" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered modal-lg">
+                      <div class="modal-content shadow-lg border-0 rounded-4">
+                        <div class="modal-header border-bottom py-3 px-4">
+                          <div class="d-flex align-items-center gap-2">
+                            <div class="modal-icon-header bg-secondary-subtle text-dark">
+                              <i class="bi bi-pencil-square"></i>
+                            </div>
+                            <h5 class="modal-title fw-bold mb-0">Modifier la Question : {{ editingField.field.label }}</h5>
+                          </div>
+                          <button type="button" class="btn-close" (click)="closeEditFieldModal()"></button>
+                        </div>
+                        <div class="modal-body p-4">
+                          <div class="row g-3">
+                            <div class="col-12">
+                              <label class="form-label fw-semibold">Intitulé de la question</label>
+                              <input type="text" class="form-control custom-input" [(ngModel)]="editingField.field.label" />
+                            </div>
+                            @if (['TEXT', 'TEXTAREA', 'NUMBER'].includes(editingField.field.type)) {
+                              <div class="col-12">
+                                <label class="form-label fw-semibold">Exemple de réponse (Texte d'indication)</label>
+                                <input type="text" class="form-control custom-input" [(ngModel)]="editingField.field.placeholder" />
+                              </div>
+                            }
+                            @if (['SELECT', 'RADIO', 'MULTI_SELECT'].includes(editingField.field.type)) {
+                              <div class="col-12">
+                                <label class="form-label fw-semibold">Choix possibles (un choix par ligne)</label>
+                                <textarea
+                                  class="form-control custom-input"
+                                  rows="4"
+                                  [(ngModel)]="editingField.optionsInput"
+                                ></textarea>
+                              </div>
+                            }
+                            <div class="col-12">
+                              <div class="card p-3 bg-light border rounded-3 mt-2">
+                                <div class="form-check form-switch mb-0">
+                                  <input
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    role="switch"
+                                    id="editFieldRequired"
+                                    [(ngModel)]="editingField.field.isRequired"
+                                    [disabled]="editingField.field.category === 'CORE'"
+                                    />
+                                    <label class="form-check-label fw-semibold ms-2" for="editFieldRequired">
+                                      Réponse obligatoire
+                                    </label>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="modal-footer border-top py-3 px-4">
+                            <button type="button" class="btn btn-light" (click)="closeEditFieldModal()">Annuler</button>
+                            <button type="button" class="btn btn-teal text-white px-4" (click)="submitEditField()">
+                              Enregistrer les modifications
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  }
 
-      </div>
-    </div>
-  </div>
+                  <!-- ================= MODAL PRÉVISUALISATION ================= -->
+                  @if (isPreviewModalOpen) {
+                    <div class="modal-backdrop fade show"></div>
+                  }
+                  @if (isPreviewModalOpen) {
+                    <div class="modal fade show d-block" tabindex="-1">
+                      <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
+                        <div class="modal-content shadow-lg border-0 rounded-4">
+                          <div class="modal-header bg-light border-bottom py-3 px-4">
+                            <div class="d-flex align-items-center gap-2">
+                              <div class="modal-icon-header bg-teal-subtle text-teal">
+                                <i class="bi bi-eye-fill"></i>
+                              </div>
+                              <div>
+                                <h5 class="modal-title fw-bold mb-0">Prévisualisation en Direct du Formulaire</h5>
+                                <small class="text-muted" style="font-size: 1.2rem;">Rendu interactif en conditions réelles</small>
+                              </div>
+                            </div>
+                            <button type="button" class="btn-close" (click)="closePreviewModal()"></button>
+                          </div>
+                          <div class="modal-body p-4 bg-light-subtle">
+                            @if (schema) {
+                              <app-dynamic-form
+                                [schema]="schema"
+                                [submitButtonText]="'Tester la validation en direct'"
+                                (formSubmit)="toastr.success('Formulaire validé avec succès ! Format du payload conforme.', 'Test Réussi')"
+                              ></app-dynamic-form>
+                            }
+                          </div>
+                          <div class="modal-footer border-top py-3 px-4 bg-white">
+                            <button type="button" class="btn btn-secondary" (click)="closePreviewModal()">Fermer l'aperçu</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  }
 
-  <!-- ================= MODAL PRÉVISUALISATION ================= -->
-  <div *ngIf="isPreviewModalOpen" class="modal-backdrop fade show"></div>
-  <div *ngIf="isPreviewModalOpen" class="modal fade show d-block" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
-      <div class="modal-content shadow-lg border-0 rounded-4">
-        
-        <div class="modal-header bg-light border-bottom py-3 px-4">
-          <div class="d-flex align-items-center gap-2">
-            <div class="modal-icon-header bg-teal-subtle text-teal">
-              <i class="bi bi-eye-fill"></i>
-            </div>
-            <div>
-              <h5 class="modal-title fw-bold mb-0">Prévisualisation en Direct du Formulaire</h5>
-              <small class="text-muted" style="font-size: 1.2rem;">Rendu interactif en conditions réelles</small>
-            </div>
-          </div>
-          <button type="button" class="btn-close" (click)="closePreviewModal()"></button>
-        </div>
-
-        <div class="modal-body p-4 bg-light-subtle">
-          <app-dynamic-form
-            *ngIf="schema"
-            [schema]="schema"
-            [submitButtonText]="'Tester la validation en direct'"
-            (formSubmit)="toastr.success('Formulaire validé avec succès ! Format du payload conforme.', 'Test Réussi')"
-          ></app-dynamic-form>
-        </div>
-
-        <div class="modal-footer border-top py-3 px-4 bg-white">
-          <button type="button" class="btn btn-secondary" (click)="closePreviewModal()">Fermer l'aperçu</button>
-        </div>
-
-      </div>
-    </div>
-  </div>
-
-</div>
+                </div>

@@ -1,22 +1,24 @@
-import {Component, ElementRef, HostListener, inject, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, ElementRef, HostListener, inject, OnInit} from '@angular/core';
 import {Router, RouterLink, RouterLinkActive} from "@angular/router";
-import {AsyncPipe, NgClass, NgFor, NgIf} from "@angular/common";
+import {AsyncPipe, NgClass} from "@angular/common";
 import {Observable} from "rxjs";
 import {SidebarService} from "../../services/sidebar.service";
 import {AuthHttpService} from "../../../features/auth/services/auth-http.service";
 import {SessionService} from "../../../core/services/session.service";
 import {AppStateService} from "../../../core/services/app-state.service";
-import {PeriodeMandatHttpService} from "../../../features/configuration/periode-mandat/services/periode-mandat-http.service";
+import {
+  PeriodeMandatHttpService
+} from "../../../features/configuration/periode-mandat/services/periode-mandat-http.service";
 import {PeriodeMandatDto} from "../../../features/configuration/periode-mandat/models/periode-mandat.model";
 import {Role} from "../../../core/models/user.model";
 import {NotificationPopoverComponent} from "../notification-popover/notification-popover.component";
 
 @Component({
-  selector: 'app-aside-bare',
-  templateUrl: './aside-bare.component.html',
-  styleUrls: ['./aside-bare.component.scss'],
-  imports: [RouterLinkActive, RouterLink, AsyncPipe, NgIf, NgClass, NgFor, NotificationPopoverComponent],
-  standalone: true
+    selector: 'app-aside-bare',
+    templateUrl: './aside-bare.component.html',
+    styleUrls: ['./aside-bare.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [RouterLinkActive, RouterLink, AsyncPipe, NgClass, NotificationPopoverComponent]
 })
 export class AsideBareComponent implements OnInit {
   protected sideBareService = inject(SidebarService);

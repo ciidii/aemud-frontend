@@ -1,23 +1,25 @@
-import {Component, inject, OnInit} from '@angular/core';
-import {AsyncPipe, CommonModule, NgFor, NgIf} from '@angular/common';
+import {ChangeDetectionStrategy, Component, inject, OnInit} from '@angular/core';
+import {CommonModule} from '@angular/common';
 import {Router} from '@angular/router';
 import {FormsModule} from '@angular/forms';
-import {Observable, of} from 'rxjs';
+import {of} from 'rxjs';
 import {catchError, finalize, map} from 'rxjs/operators';
 import {MandateHttpService} from '../../services/mandate-http.service';
 import {MandateModel, PeriodeMandatDto} from '../../models/mandate.model';
 import {NotificationService} from '../../../../core/services/notification.service';
 import {AppStateService} from '../../../../core/services/app-state.service';
-import {ConfirmDeleteModalComponent} from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import {
+  ConfirmDeleteModalComponent
+} from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
 
 export type MandatFilterTab = 'ALL' | 'ACTIVE' | 'DRAFT_UPCOMING' | 'ARCHIVED';
 
 @Component({
-  selector: 'app-periode-mandat-list',
-  standalone: true,
-  imports: [CommonModule, NgFor, NgIf, AsyncPipe, FormsModule, ConfirmDeleteModalComponent],
-  templateUrl: './periode-mandat-list.component.html',
-  styleUrls: ['./periode-mandat-list.component.scss']
+    selector: 'app-periode-mandat-list',
+  imports: [CommonModule, FormsModule, ConfirmDeleteModalComponent],
+    templateUrl: './periode-mandat-list.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./periode-mandat-list.component.scss']
 })
 export class PeriodeMandatListComponent implements OnInit {
   allMandats: MandateModel[] = [];

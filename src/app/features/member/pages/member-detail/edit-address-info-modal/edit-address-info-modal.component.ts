@@ -1,6 +1,6 @@
-import {Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
-import {CommonModule} from '@angular/common';
+
 
 // Define the interface for the address data
 export interface AddressInfo {
@@ -9,11 +9,11 @@ export interface AddressInfo {
 }
 
 @Component({
-  selector: 'app-edit-address-info-modal',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './edit-address-info-modal.component.html',
-  styleUrls: ['./edit-address-info-modal.component.scss']
+    selector: 'app-edit-address-info-modal',
+    imports: [ReactiveFormsModule],
+    templateUrl: './edit-address-info-modal.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./edit-address-info-modal.component.scss']
 })
 export class EditAddressInfoModalComponent implements OnInit {
   @Input() initialData!: AddressInfo;

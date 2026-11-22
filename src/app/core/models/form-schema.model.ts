@@ -24,6 +24,22 @@ export interface VisibilityCondition {
   equals: any;
 }
 
+export interface FieldOption {
+  value: string;
+  label: string;
+}
+
+export interface FormReferentials {
+  bourses: FieldOption[];
+  clubs: FieldOption[];
+  commissions: FieldOption[];
+  genders: FieldOption[];
+  maritalStatuses: FieldOption[];
+  coranLevels: FieldOption[];
+  arabicProficiencies: FieldOption[];
+  supportTypes: FieldOption[];
+}
+
 export interface FormFieldDefinition {
   key: string;
   label: string;
@@ -34,6 +50,8 @@ export interface FormFieldDefinition {
   placeholder?: string;
   defaultValue?: any;
   options?: string[];
+  optionsSource?: string;
+  resolvedOptions?: FieldOption[];
   order: number;
   validation?: FieldValidation;
 }

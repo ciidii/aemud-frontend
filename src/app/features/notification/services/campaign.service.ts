@@ -1,9 +1,9 @@
-import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
-import { environment } from '../../../../environments/environment';
-import { ResponseEntityApi } from '../../../core/models/response-entity-api';
+import {inject, Injectable} from '@angular/core';
+import {HttpClient} from '@angular/common/http';
+import {Observable} from 'rxjs';
+import {map} from 'rxjs/operators';
+import {environment} from '../../../../environments/environment';
+import {ResponseEntityApi} from '../../../core/models/response-entity-api';
 
 export interface RecipientGroupDto {
   id: string;

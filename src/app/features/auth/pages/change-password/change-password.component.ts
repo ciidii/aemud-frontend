@@ -1,20 +1,21 @@
-import {Component, inject, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject, OnInit} from '@angular/core';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import {Router} from "@angular/router";
 import {AuthHttpService} from "../../services/auth-http.service";
 import {finalize} from "rxjs";
-import {AsyncPipe, NgIf} from "@angular/common";
 import {passwordMatchValidator} from "../first-connection-password/first-connection-password.component";
 import {FormErrorService} from "../../../../core/services/form-error.service";
-import {ValidationMessageComponent} from "../../../../shared/components/validation-message/validation-message.component";
+import {
+  ValidationMessageComponent
+} from "../../../../shared/components/validation-message/validation-message.component";
 import {NotificationService} from "../../../../core/services/notification.service";
 
 @Component({
-  selector: 'app-change-password',
-  templateUrl: './change-password.component.html',
-  styleUrls: ['./change-password.component.scss'],
-  standalone: true,
-  imports: [ReactiveFormsModule, NgIf, AsyncPipe, ValidationMessageComponent]
+    selector: 'app-change-password',
+    templateUrl: './change-password.component.html',
+    styleUrls: ['./change-password.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [ReactiveFormsModule, ValidationMessageComponent]
 })
 export class ChangePasswordComponent implements OnInit {
   formGroup!: FormGroup;

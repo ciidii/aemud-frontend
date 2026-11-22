@@ -1,4 +1,4 @@
-import {Component, inject, OnDestroy, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit} from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -10,13 +10,13 @@ import {
   ValidatorFn,
   Validators
 } from '@angular/forms';
-import {CommonModule} from '@angular/common';
+
 import {ActivatedRoute, Router} from '@angular/router';
-import {catchError, finalize, Subscription, of} from "rxjs";
+import {catchError, finalize, of, Subscription} from "rxjs";
 import {PhaseTimelineComponent, TimelinePhase} from '../../components/phase-timeline/phase-timeline.component';
 import {PhaseFormItemComponent} from '../../components/phase-form-item/phase-form-item.component';
-import {MandateHttpService, PeriodeMandatHttpService} from '../../services/mandate-http.service';
-import {CreateMandateModel, CreatePeriodeMandatModel, MandateModel, MandatStatus, MandateStatus} from '../../models/mandate.model';
+import {PeriodeMandatHttpService} from '../../services/mandate-http.service';
+import {CreatePeriodeMandatModel, MandatStatus} from '../../models/mandate.model';
 import {CreatePhaseModel, UpdatePhaseModel} from '../../models/phase.model';
 import {NotificationService} from '../../../../core/services/notification.service';
 
@@ -113,11 +113,11 @@ const phasesValidator: ValidatorFn = (control: AbstractControl): ValidationError
 
 
 @Component({
-  selector: 'app-periode-mandat-add-edit',
-  templateUrl: './periode-mandat-add-edit.component.html',
-  styleUrl: './periode-mandat-add-edit.component.scss',
-  standalone: true,
-  imports: [ReactiveFormsModule, CommonModule, PhaseTimelineComponent, PhaseFormItemComponent]
+    selector: 'app-periode-mandat-add-edit',
+    templateUrl: './periode-mandat-add-edit.component.html',
+    styleUrl: './periode-mandat-add-edit.component.scss',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [ReactiveFormsModule, PhaseTimelineComponent, PhaseFormItemComponent]
 })
 export class PeriodeMandatAddEditComponent implements OnInit, OnDestroy {
 

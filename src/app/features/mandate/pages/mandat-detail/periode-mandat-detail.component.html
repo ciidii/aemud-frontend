@@ -1,341 +1,370 @@
 <div class="mandat-detail-page">
   <!-- Loading State -->
-  <div *ngIf="isLoading" class="loading-container">
-    <div class="spinner-border text-teal mb-3" style="width: 3rem; height: 3rem;" role="status">
-      <span class="visually-hidden">Chargement...</span>
+  @if (isLoading) {
+    <div class="loading-container">
+      <div class="spinner-border text-teal mb-3" style="width: 3rem; height: 3rem;" role="status">
+        <span class="visually-hidden">Chargement...</span>
+      </div>
+      <h5 class="text-muted fw-normal">Chargement des détails du mandat...</h5>
     </div>
-    <h5 class="text-muted fw-normal">Chargement des détails du mandat...</h5>
-  </div>
+  }
 
   <!-- Error State -->
-  <div *ngIf="hasError && !isLoading" class="error-container">
-    <i class="bi bi-exclamation-triangle-fill error-icon"></i>
-    <h3>Mandat introuvable</h3>
-    <p>La période de mandat demandée n'existe pas ou n'a pas pu être chargée.</p>
-    <a routerLink="/mandats/list" class="btn btn-secondary">
-      <i class="bi bi-arrow-left"></i> Retour à la liste des mandats
-    </a>
-  </div>
+  @if (hasError && !isLoading) {
+    <div class="error-container">
+      <i class="bi bi-exclamation-triangle-fill error-icon"></i>
+      <h3>Mandat introuvable</h3>
+      <p>La période de mandat demandée n'existe pas ou n'a pas pu être chargée.</p>
+      <a routerLink="/mandats/list" class="btn btn-secondary">
+        <i class="bi bi-arrow-left"></i> Retour à la liste des mandats
+      </a>
+    </div>
+  }
 
   <!-- Data State -->
-  <ng-container *ngIf="periodeMandat$ | async as periodeMandat">
-    <div *ngIf="periodeMandat && !isLoading" class="mandat-content">
-      <!-- Fixed Modern Header (Harmonized with Member Module) -->
-      <header class="detail-header">
-        <div class="header-left">
-          <a routerLink="/mandats/list" class="btn-back-nav" title="Retour à la liste des mandats">
-            <i class="bi bi-arrow-left"></i>
-          </a>
-          <div class="mandat-title-info">
-            <div class="title-row">
-              <h1 class="mandat-title">{{ periodeMandat.nom }}</h1>
-              <span class="badge-status" [ngClass]="getMandatStatusBadge(periodeMandat).class">
-                <span *ngIf="periodeMandat.status === 'ACTIVE' || periodeMandat.estActif" class="pulse-dot"></span>
-                <i class="bi" [ngClass]="getMandatStatusBadge(periodeMandat).icon"></i>
-                {{ getMandatStatusBadge(periodeMandat).label }}
-              </span>
-            </div>
-            <div class="mandat-dates-row">
-              <span class="date-tag">
-                <i class="bi bi-calendar-range text-primary"></i>
-                Du {{ dateArrayToString(periodeMandat.dateDebut) | date: 'dd MMMM yyyy' : '' : 'fr' }}
-                au {{ dateArrayToString(periodeMandat.dateFin) | date: 'dd MMMM yyyy' : '' : 'fr' }}
-              </span>
-              <span class="phases-count-tag">
-                <i class="bi bi-layers-fill text-muted"></i>
-                {{ periodeMandat.phases.length }} Phase{{ periodeMandat.phases.length > 1 ? 's' : '' }}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div class="header-actions">
-          <!-- Activation button -->
-          <button *ngIf="periodeMandat.status !== 'ACTIVE' && !periodeMandat.estActif"
-                  (click)="activateMandat(periodeMandat)"
-                  [disabled]="isActivating"
-                  type="button"
-                  class="btn-header-action btn-activate">
-            <i class="bi bi-lightning-charge-fill" *ngIf="!isActivating"></i>
-            <span class="spinner-border spinner-border-sm me-1" *ngIf="isActivating"></span>
-            <span>Définir Actif</span>
-          </button>
-
-          <!-- Archive button if active -->
-          <button *ngIf="periodeMandat.status === 'ACTIVE' || periodeMandat.estActif"
-                  (click)="updateMandatStatus('CLOSED_ARCHIVED')"
-                  [disabled]="isUpdatingStatus"
-                  type="button"
-                  class="btn-header-action btn-archive"
-                  title="Clôturer et archiver ce mandat">
-            <i class="bi bi-archive-fill"></i>
-            <span>Clôturer / Archiver</span>
-          </button>
-
-          <button (click)="goToEdit(periodeMandat.id)"
-                  type="button"
-                  class="btn-header-action btn-edit">
-            <i class="bi bi-pencil-square"></i>
-            <span>Modifier</span>
-          </button>
-
-          <button (click)="openDeleteModal()"
-                  type="button"
-                  class="btn-header-action btn-delete"
-                  title="Supprimer ce mandat">
-            <i class="bi bi-trash3"></i>
-          </button>
-        </div>
-      </header>
-
-      <!-- Main Body -->
-      <div class="detail-body">
-        <!-- Timeline Section -->
-        <section class="section-card timeline-card">
-          <div class="card-section-header">
-            <div>
-              <h3 class="section-title">
-                <i class="bi bi-diagram-3-fill text-teal me-2"></i>
-                Frise Chronologique des Phases
-              </h3>
-              <p class="section-subtitle">Visualisation de la répartition temporelle des phases et des éventuelles périodes inter-phases.</p>
-            </div>
-          </div>
-          <div class="timeline-wrapper">
-            <app-phase-timeline
-              [periodeMandatEndDate]="dateArrayToString(periodeMandat.dateFin)"
-              [periodeMandatStartDate]="dateArrayToString(periodeMandat.dateDebut)">
-            </app-phase-timeline>
-          </div>
-        </section>
-
-        <!-- Phases List Section -->
-        <section class="section-card phases-section shadow-sm">
-          <div class="card-section-header">
-            <div>
-              <h3 class="section-title">
-                <i class="bi bi-calendar4-week text-teal me-2"></i>
-                Découpage des Phases & Pilotage des Campagnes ({{ periodeMandat.phases.length }})
-              </h3>
-              <p class="section-subtitle">Gérez les cycles administratifs, lancez ou prolongez les campagnes d'adhésion pour chaque phase.</p>
-            </div>
-          </div>
-
-          <div class="phases-grid">
-            <div *ngFor="let phase of periodeMandat.phases"
-                 [class.is-current-phase]="phase.status === 'CURRENT' || phase.status === 'EXTENDED'"
-                 class="phase-card">
-              <!-- Phase Card Header -->
-              <div class="phase-card-top">
-                <div class="phase-name-badge">
-                  <h4 class="phase-name">{{ phase.nom }}</h4>
-                  <span class="phase-status-badge" [ngClass]="getPhaseStatusBadge(phase).class">
-                    {{ getPhaseStatusBadge(phase).label }}
-                  </span>
-                </div>
+  @if (periodeMandat$ | async; as periodeMandat) {
+    @if (periodeMandat && !isLoading) {
+      <div class="mandat-content">
+        <!-- Fixed Modern Header (Harmonized with Member Module) -->
+        <header class="detail-header">
+          <div class="header-left">
+            <a routerLink="/mandats/list" class="btn-back-nav" title="Retour à la liste des mandats">
+              <i class="bi bi-arrow-left"></i>
+            </a>
+            <div class="mandat-title-info">
+              <div class="title-row">
+                <h1 class="mandat-title">{{ periodeMandat.nom }}</h1>
+                <span class="badge-status" [ngClass]="getMandatStatusBadge(periodeMandat).class">
+                  @if (periodeMandat.status === 'ACTIVE' || periodeMandat.estActif) {
+                    <span class="pulse-dot"></span>
+                  }
+                  <i class="bi" [ngClass]="getMandatStatusBadge(periodeMandat).icon"></i>
+                  {{ getMandatStatusBadge(periodeMandat).label }}
+                </span>
               </div>
-
-              <!-- Motif de prolongation banner if extended -->
-              <div *ngIf="phase.motifProlongation" class="prolongation-alert">
-                <i class="bi bi-info-circle-fill"></i>
-                <div>
-                  <strong>Prolongation motivée :</strong>
-                  <p class="mb-0">{{ phase.motifProlongation }}</p>
-                </div>
+              <div class="mandat-dates-row">
+                <span class="date-tag">
+                  <i class="bi bi-calendar-range text-primary"></i>
+                  Du {{ dateArrayToString(periodeMandat.dateDebut) | date: 'dd MMMM yyyy' : '' : 'fr' }}
+                  au {{ dateArrayToString(periodeMandat.dateFin) | date: 'dd MMMM yyyy' : '' : 'fr' }}
+                </span>
+                <span class="phases-count-tag">
+                  <i class="bi bi-layers-fill text-muted"></i>
+                  {{ periodeMandat.phases.length }} Phase{{ periodeMandat.phases.length > 1 ? 's' : '' }}
+                </span>
               </div>
-
-              <!-- Phase Card Info -->
-              <div class="phase-info-list">
-                <!-- Validity Period -->
-                <div class="info-row">
-                  <div class="info-icon">
-                    <i class="bi bi-calendar-event"></i>
-                  </div>
-                  <div class="info-texts">
-                    <span class="info-label">Période de la phase</span>
-                    <span class="info-value">
-                      Du {{ phase.dateDebut | arrayDate }} au {{ phase.dateFin | arrayDate }}
-                    </span>
-                  </div>
-                </div>
-
-                <!-- Registration Window -->
-                <div class="info-row">
-                  <div class="info-icon" [ngClass]="isCampaignOpen(phase) ? 'icon-green' : 'icon-slate'">
-                    <i class="bi bi-person-check-fill"></i>
-                  </div>
-                  <div class="info-texts">
-                    <div class="d-flex align-items-center gap-2">
-                      <span class="info-label">Campagne d'adhésion</span>
-                      <span *ngIf="isCampaignOpen(phase) && phase.status !== 'EXTENDED'" class="badge bg-success-subtle text-success border px-2 py-0">Ouverte</span>
-                      <span *ngIf="phase.status === 'EXTENDED'" class="badge bg-purple-subtle text-purple border px-2 py-0">Prolongée</span>
-                      <span *ngIf="!isCampaignOpen(phase) && phase.status !== 'EXTENDED'" class="badge bg-secondary-subtle text-secondary border px-2 py-0">Clôturée / En attente</span>
+            </div>
+          </div>
+          <div class="header-actions">
+            <!-- Activation button -->
+            @if (periodeMandat.status !== 'ACTIVE' && !periodeMandat.estActif) {
+              <button
+                (click)="activateMandat(periodeMandat)"
+                [disabled]="isActivating"
+                type="button"
+                class="btn-header-action btn-activate">
+                @if (!isActivating) {
+                  <i class="bi bi-lightning-charge-fill"></i>
+                }
+                @if (isActivating) {
+                  <span class="spinner-border spinner-border-sm me-1"></span>
+                }
+                <span>Définir Actif</span>
+              </button>
+            }
+            <!-- Archive button if active -->
+            @if (periodeMandat.status === 'ACTIVE' || periodeMandat.estActif) {
+              <button
+                (click)="updateMandatStatus('CLOSED_ARCHIVED')"
+                [disabled]="isUpdatingStatus"
+                type="button"
+                class="btn-header-action btn-archive"
+                title="Clôturer et archiver ce mandat">
+                <i class="bi bi-archive-fill"></i>
+                <span>Clôturer / Archiver</span>
+              </button>
+            }
+            <button (click)="goToEdit(periodeMandat.id)"
+              type="button"
+              class="btn-header-action btn-edit">
+              <i class="bi bi-pencil-square"></i>
+              <span>Modifier</span>
+            </button>
+            <button (click)="openDeleteModal()"
+              type="button"
+              class="btn-header-action btn-delete"
+              title="Supprimer ce mandat">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </div>
+        </header>
+        <!-- Main Body -->
+        <div class="detail-body">
+          <!-- Timeline Section -->
+          <section class="section-card timeline-card">
+            <div class="card-section-header">
+              <div>
+                <h3 class="section-title">
+                  <i class="bi bi-diagram-3-fill text-teal me-2"></i>
+                  Frise Chronologique des Phases
+                </h3>
+                <p class="section-subtitle">Visualisation de la répartition temporelle des phases et des éventuelles périodes inter-phases.</p>
+              </div>
+            </div>
+            <div class="timeline-wrapper">
+              <app-phase-timeline
+                [periodeMandatEndDate]="dateArrayToString(periodeMandat.dateFin)"
+                [periodeMandatStartDate]="dateArrayToString(periodeMandat.dateDebut)">
+              </app-phase-timeline>
+            </div>
+          </section>
+          <!-- Phases List Section -->
+          <section class="section-card phases-section shadow-sm">
+            <div class="card-section-header">
+              <div>
+                <h3 class="section-title">
+                  <i class="bi bi-calendar4-week text-teal me-2"></i>
+                  Découpage des Phases & Pilotage des Campagnes ({{ periodeMandat.phases.length }})
+                </h3>
+                <p class="section-subtitle">Gérez les cycles administratifs, lancez ou prolongez les campagnes d'adhésion pour chaque phase.</p>
+              </div>
+            </div>
+            <div class="phases-grid">
+              @for (phase of periodeMandat.phases; track phase) {
+                <div
+                  [class.is-current-phase]="phase.status === 'CURRENT' || phase.status === 'EXTENDED'"
+                  class="phase-card">
+                  <!-- Phase Card Header -->
+                  <div class="phase-card-top">
+                    <div class="phase-name-badge">
+                      <h4 class="phase-name">{{ phase.nom }}</h4>
+                      <span class="phase-status-badge" [ngClass]="getPhaseStatusBadge(phase).class">
+                        {{ getPhaseStatusBadge(phase).label }}
+                      </span>
                     </div>
-                    <span class="info-value" *ngIf="phase.dateDebutInscription && phase.dateFinInscription">
-                      Du {{ phase.dateDebutInscription | arrayDate }} au {{ phase.dateFinInscription | arrayDate }}
-                    </span>
-                    <span class="info-value text-muted fst-italic" *ngIf="!phase.dateDebutInscription || !phase.dateFinInscription">
-                      Non définie
-                    </span>
                   </div>
-                </div>
-              </div>
-
-              <!-- Phase Card Actions -->
-              <div class="phase-card-bottom">
-                <button *ngIf="!isCampaignOpen(phase)"
+                  <!-- Motif de prolongation banner if extended -->
+                  @if (phase.motifProlongation) {
+                    <div class="prolongation-alert">
+                      <i class="bi bi-info-circle-fill"></i>
+                      <div>
+                        <strong>Prolongation motivée :</strong>
+                        <p class="mb-0">{{ phase.motifProlongation }}</p>
+                      </div>
+                    </div>
+                  }
+                  <!-- Phase Card Info -->
+                  <div class="phase-info-list">
+                    <!-- Validity Period -->
+                    <div class="info-row">
+                      <div class="info-icon">
+                        <i class="bi bi-calendar-event"></i>
+                      </div>
+                      <div class="info-texts">
+                        <span class="info-label">Période de la phase</span>
+                        <span class="info-value">
+                          Du {{ phase.dateDebut | arrayDate }} au {{ phase.dateFin | arrayDate }}
+                        </span>
+                      </div>
+                    </div>
+                    <!-- Registration Window -->
+                    <div class="info-row">
+                      <div class="info-icon" [ngClass]="isCampaignOpen(phase) ? 'icon-green' : 'icon-slate'">
+                        <i class="bi bi-person-check-fill"></i>
+                      </div>
+                      <div class="info-texts">
+                        <div class="d-flex align-items-center gap-2">
+                          <span class="info-label">Campagne d'adhésion</span>
+                          @if (isCampaignOpen(phase) && phase.status !== 'EXTENDED') {
+                            <span class="badge bg-success-subtle text-success border px-2 py-0">Ouverte</span>
+                          }
+                          @if (phase.status === 'EXTENDED') {
+                            <span class="badge bg-purple-subtle text-purple border px-2 py-0">Prolongée</span>
+                          }
+                          @if (!isCampaignOpen(phase) && phase.status !== 'EXTENDED') {
+                            <span class="badge bg-secondary-subtle text-secondary border px-2 py-0">Clôturée / En attente</span>
+                          }
+                        </div>
+                        @if (phase.dateDebutInscription && phase.dateFinInscription) {
+                          <span class="info-value">
+                            Du {{ phase.dateDebutInscription | arrayDate }} au {{ phase.dateFinInscription | arrayDate }}
+                          </span>
+                        }
+                        @if (!phase.dateDebutInscription || !phase.dateFinInscription) {
+                          <span class="info-value text-muted fst-italic">
+                            Non définie
+                          </span>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Phase Card Actions -->
+                  <div class="phase-card-bottom">
+                    @if (!isCampaignOpen(phase)) {
+                      <button
                         (click)="openCampaignModal(phase)"
                         type="button"
                         class="btn-phase-action btn-open-campaign"
                         title="Ouvrir la campagne d'inscription">
-                  <i class="bi bi-megaphone-fill"></i>
-                  <span>Lancer Campagne</span>
-                </button>
-
-                <button *ngIf="isCampaignOpen(phase)"
+                        <i class="bi bi-megaphone-fill"></i>
+                        <span>Lancer Campagne</span>
+                      </button>
+                    }
+                    @if (isCampaignOpen(phase)) {
+                      <button
                         (click)="openProlongModal(phase)"
                         type="button"
                         class="btn-phase-action btn-prolong-campaign"
                         title="Prolonger exceptionnellement la campagne avec motif">
-                  <i class="bi bi-calendar-plus-fill"></i>
-                  <span>Prolonger</span>
-                </button>
-
-                <button *ngIf="isCampaignOpen(phase)"
+                        <i class="bi bi-calendar-plus-fill"></i>
+                        <span>Prolonger</span>
+                      </button>
+                    }
+                    @if (isCampaignOpen(phase)) {
+                      <button
                         (click)="closeCampaign(phase)"
                         type="button"
                         class="btn-phase-action btn-close-campaign"
                         title="Clôturer immédiatement la campagne">
-                  <i class="bi bi-lock-fill"></i>
-                  <span>Clôturer</span>
-                </button>
-
-                <button [routerLink]="['/phases', 'edit', phase.id]"
-                        [queryParams]="{ periodeMandatId: periodeMandat.id }"
-                        type="button"
-                        class="btn-phase-action btn-edit-phase">
-                  <i class="bi bi-pencil"></i>
-                  <span>Modifier</span>
-                </button>
-              </div>
+                        <i class="bi bi-lock-fill"></i>
+                        <span>Clôturer</span>
+                      </button>
+                    }
+                    <button [routerLink]="['/phases', 'edit', phase.id]"
+                      [queryParams]="{ periodeMandatId: periodeMandat.id }"
+                      type="button"
+                      class="btn-phase-action btn-edit-phase">
+                      <i class="bi bi-pencil"></i>
+                      <span>Modifier</span>
+                    </button>
+                  </div>
+                </div>
+              }
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
-    </div>
-  </ng-container>
+    }
+  }
 </div>
 
 <!-- Modal Ouvrir Campagne d'Adhésion -->
-<div *ngIf="isCampaignModalOpen" class="modal fade show d-block modal-backdrop-custom" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content rounded-4 border-0 shadow-lg">
-      <div class="modal-header border-bottom py-3 px-4 bg-white rounded-top-4">
-        <div class="d-flex align-items-center">
-          <div class="me-3 bg-teal-subtle text-teal rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
-            <i class="bi bi-megaphone-fill fs-5"></i>
+@if (isCampaignModalOpen) {
+  <div class="modal fade show d-block modal-backdrop-custom" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0 shadow-lg">
+        <div class="modal-header border-bottom py-3 px-4 bg-white rounded-top-4">
+          <div class="d-flex align-items-center">
+            <div class="me-3 bg-teal-subtle text-teal rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
+              <i class="bi bi-megaphone-fill fs-5"></i>
+            </div>
+            <div>
+              <h5 class="modal-title fw-bold text-dark mb-0">Lancer la Campagne d'Adhésion</h5>
+              <small class="text-muted">{{ selectedPhaseForCampaign?.nom }}</small>
+            </div>
           </div>
-          <div>
-            <h5 class="modal-title fw-bold text-dark mb-0">Lancer la Campagne d'Adhésion</h5>
-            <small class="text-muted">{{ selectedPhaseForCampaign?.nom }}</small>
+          <button type="button" class="btn-close" (click)="closeCampaignModal()" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="text-secondary small mb-4">
+            Définissez la période pendant laquelle les membres et nouveaux adhérents pourront s'inscrire ou se réinscrire pour cette phase.
+          </p>
+          <div class="mb-3">
+            <label class="form-label fw-semibold text-dark">Date de début des inscriptions <span class="text-danger">*</span></label>
+            <input type="date" class="form-control form-control-lg" [(ngModel)]="campaignStartDate">
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold text-dark">Date de clôture des inscriptions <span class="text-danger">*</span></label>
+            <input type="date" class="form-control form-control-lg" [(ngModel)]="campaignEndDate">
+          </div>
+          <div class="alert alert-info py-2 px-3 small d-flex align-items-center gap-2 mb-0">
+            <i class="bi bi-info-circle-fill fs-5 text-primary"></i>
+            <span>L'ouverture de cette campagne publiera un événement pour notifier les adhérents par Email & SMS.</span>
           </div>
         </div>
-        <button type="button" class="btn-close" (click)="closeCampaignModal()" aria-label="Close"></button>
-      </div>
-      <div class="modal-body p-4">
-        <p class="text-secondary small mb-4">
-          Définissez la période pendant laquelle les membres et nouveaux adhérents pourront s'inscrire ou se réinscrire pour cette phase.
-        </p>
-
-        <div class="mb-3">
-          <label class="form-label fw-semibold text-dark">Date de début des inscriptions <span class="text-danger">*</span></label>
-          <input type="date" class="form-control form-control-lg" [(ngModel)]="campaignStartDate">
+        <div class="modal-footer border-top py-3 px-4 bg-light rounded-bottom-4">
+          <button type="button" class="btn btn-outline-secondary" (click)="closeCampaignModal()">Annuler</button>
+          <button type="button"
+            class="btn btn-teal-primary"
+            [disabled]="isSubmittingCampaign || !campaignStartDate || !campaignEndDate"
+            (click)="submitOpenCampaign()">
+            @if (isSubmittingCampaign) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            @if (!isSubmittingCampaign) {
+              <i class="bi bi-check-lg me-1"></i>
+            }
+            Confirmer l'ouverture
+          </button>
         </div>
-
-        <div class="mb-4">
-          <label class="form-label fw-semibold text-dark">Date de clôture des inscriptions <span class="text-danger">*</span></label>
-          <input type="date" class="form-control form-control-lg" [(ngModel)]="campaignEndDate">
-        </div>
-
-        <div class="alert alert-info py-2 px-3 small d-flex align-items-center gap-2 mb-0">
-          <i class="bi bi-info-circle-fill fs-5 text-primary"></i>
-          <span>L'ouverture de cette campagne publiera un événement pour notifier les adhérents par Email & SMS.</span>
-        </div>
-      </div>
-      <div class="modal-footer border-top py-3 px-4 bg-light rounded-bottom-4">
-        <button type="button" class="btn btn-outline-secondary" (click)="closeCampaignModal()">Annuler</button>
-        <button type="button"
-                class="btn btn-teal-primary"
-                [disabled]="isSubmittingCampaign || !campaignStartDate || !campaignEndDate"
-                (click)="submitOpenCampaign()">
-          <span *ngIf="isSubmittingCampaign" class="spinner-border spinner-border-sm me-1"></span>
-          <i *ngIf="!isSubmittingCampaign" class="bi bi-check-lg me-1"></i>
-          Confirmer l'ouverture
-        </button>
       </div>
     </div>
   </div>
-</div>
+}
 
 <!-- Modal Prolonger la Campagne d'Adhésion -->
-<div *ngIf="isProlongModalOpen" class="modal fade show d-block modal-backdrop-custom" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content rounded-4 border-0 shadow-lg">
-      <div class="modal-header border-bottom py-3 px-4 bg-white rounded-top-4">
-        <div class="d-flex align-items-center">
-          <div class="me-3 bg-purple-subtle text-purple rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
-            <i class="bi bi-calendar-plus-fill fs-5"></i>
+@if (isProlongModalOpen) {
+  <div class="modal fade show d-block modal-backdrop-custom" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0 shadow-lg">
+        <div class="modal-header border-bottom py-3 px-4 bg-white rounded-top-4">
+          <div class="d-flex align-items-center">
+            <div class="me-3 bg-purple-subtle text-purple rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
+              <i class="bi bi-calendar-plus-fill fs-5"></i>
+            </div>
+            <div>
+              <h5 class="modal-title fw-bold text-dark mb-0">Prolonger la Campagne d'Adhésion</h5>
+              <small class="text-muted">{{ selectedPhaseForProlong?.nom }}</small>
+            </div>
           </div>
-          <div>
-            <h5 class="modal-title fw-bold text-dark mb-0">Prolonger la Campagne d'Adhésion</h5>
-            <small class="text-muted">{{ selectedPhaseForProlong?.nom }}</small>
+          <button type="button" class="btn-close" (click)="closeProlongModal()" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="text-secondary small mb-4">
+            La prolongation repousse la date limite d'adhésion. Conformément à la gouvernance de l'AEMUD, un motif officiel est obligatoire pour justifier cette décision.
+          </p>
+          <div class="mb-3">
+            <label class="form-label fw-semibold text-dark">Nouvelle date de fin des inscriptions <span class="text-danger">*</span></label>
+            <input type="date" class="form-control form-control-lg" [(ngModel)]="prolongEndDate">
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold text-dark">Motif officiel de la prolongation <span class="text-danger">*</span></label>
+            <textarea class="form-control"
+              rows="3"
+              [(ngModel)]="prolongMotif"
+            placeholder="Ex: Décision du Secrétariat Général suite au décalage de la rentrée universitaire UCAD..."></textarea>
+            <div class="form-text small">Ce motif sera enregistré dans l'historique de gouvernance.</div>
+          </div>
+          <div class="alert alert-warning py-2 px-3 small d-flex align-items-center gap-2 mb-0">
+            <i class="bi bi-exclamation-triangle-fill fs-5 text-warning"></i>
+            <span>Cette action prolongera la fenêtre d'enregistrement des membres pour cette phase.</span>
           </div>
         </div>
-        <button type="button" class="btn-close" (click)="closeProlongModal()" aria-label="Close"></button>
-      </div>
-      <div class="modal-body p-4">
-        <p class="text-secondary small mb-4">
-          La prolongation repousse la date limite d'adhésion. Conformément à la gouvernance de l'AEMUD, un motif officiel est obligatoire pour justifier cette décision.
-        </p>
-
-        <div class="mb-3">
-          <label class="form-label fw-semibold text-dark">Nouvelle date de fin des inscriptions <span class="text-danger">*</span></label>
-          <input type="date" class="form-control form-control-lg" [(ngModel)]="prolongEndDate">
+        <div class="modal-footer border-top py-3 px-4 bg-light rounded-bottom-4">
+          <button type="button" class="btn btn-outline-secondary" (click)="closeProlongModal()">Annuler</button>
+          <button type="button"
+            class="btn btn-purple-primary"
+            [disabled]="isSubmittingProlong || !prolongEndDate || !prolongMotif.trim()"
+            (click)="submitProlongCampaign()">
+            @if (isSubmittingProlong) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            @if (!isSubmittingProlong) {
+              <i class="bi bi-check2-circle me-1"></i>
+            }
+            Enregistrer la prolongation
+          </button>
         </div>
-
-        <div class="mb-4">
-          <label class="form-label fw-semibold text-dark">Motif officiel de la prolongation <span class="text-danger">*</span></label>
-          <textarea class="form-control"
-                    rows="3"
-                    [(ngModel)]="prolongMotif"
-                    placeholder="Ex: Décision du Secrétariat Général suite au décalage de la rentrée universitaire UCAD..."></textarea>
-          <div class="form-text small">Ce motif sera enregistré dans l'historique de gouvernance.</div>
-        </div>
-
-        <div class="alert alert-warning py-2 px-3 small d-flex align-items-center gap-2 mb-0">
-          <i class="bi bi-exclamation-triangle-fill fs-5 text-warning"></i>
-          <span>Cette action prolongera la fenêtre d'enregistrement des membres pour cette phase.</span>
-        </div>
-      </div>
-      <div class="modal-footer border-top py-3 px-4 bg-light rounded-bottom-4">
-        <button type="button" class="btn btn-outline-secondary" (click)="closeProlongModal()">Annuler</button>
-        <button type="button"
-                class="btn btn-purple-primary"
-                [disabled]="isSubmittingProlong || !prolongEndDate || !prolongMotif.trim()"
-                (click)="submitProlongCampaign()">
-          <span *ngIf="isSubmittingProlong" class="spinner-border spinner-border-sm me-1"></span>
-          <i *ngIf="!isSubmittingProlong" class="bi bi-check2-circle me-1"></i>
-          Enregistrer la prolongation
-        </button>
       </div>
     </div>
   </div>
-</div>
+}
 
 <!-- Confirm Delete Mandat Modal -->
-<app-confirm-delete-modal
-  *ngIf="isDeleteModalOpen"
-  [itemCount]="1"
-  (confirm)="confirmDelete()"
-  (close)="closeDeleteModal()">
-</app-confirm-delete-modal>
+@if (isDeleteModalOpen) {
+  <app-confirm-delete-modal
+    [itemCount]="1"
+    (confirm)="confirmDelete()"
+    (close)="closeDeleteModal()">
+  </app-confirm-delete-modal>
+}

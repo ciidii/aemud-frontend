@@ -1,19 +1,17 @@
-import {Component, EventEmitter, inject, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, inject, Output} from '@angular/core';
 import {Router} from "@angular/router";
 import {MemberStateService} from "../../../services/member.state.service";
-import {AsyncPipe, NgClass, NgIf} from "@angular/common";
+import {AsyncPipe} from "@angular/common";
 import {Observable} from "rxjs";
 
 @Component({
-  selector: 'app-table-header',
-  standalone: true,
+    selector: 'app-table-header',
   imports: [
-    AsyncPipe,
-    NgIf,
-    NgClass
+    AsyncPipe
   ],
-  templateUrl: './table-header.component.html',
-  styleUrl: './table-header.component.scss'
+    templateUrl: './table-header.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './table-header.component.scss'
 })
 export class TableHeaderComponent {
   @Output() exportTriggered = new EventEmitter<void>();

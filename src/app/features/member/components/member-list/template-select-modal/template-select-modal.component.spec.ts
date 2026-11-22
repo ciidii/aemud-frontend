@@ -1,5 +1,5 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {provideHttpClient} from '@angular/common/http';
+import {provideHttpClient, withXhr} from '@angular/common/http';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {provideToastr} from 'ngx-toastr';
 import {TemplateSelectModalComponent} from './template-select-modal.component';
@@ -12,7 +12,7 @@ describe('TemplateSelectModalComponent', () => {
     await TestBed.configureTestingModule({
       imports: [TemplateSelectModalComponent],
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         provideToastr()
       ]

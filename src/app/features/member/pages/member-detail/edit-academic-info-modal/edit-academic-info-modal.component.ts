@@ -1,6 +1,6 @@
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
 import {FormBuilder, FormGroup, ReactiveFormsModule} from "@angular/forms";
-import {CommonModule} from "@angular/common";
+
 import {AcademicInfoRequest, MembershipInfo} from "../../../../../core/models/member-data.model";
 import {
   AcademicInfoFormComponent
@@ -10,11 +10,11 @@ import {
 export type AcademicAndMembershipData = AcademicInfoRequest & MembershipInfo;
 
 @Component({
-  selector: 'app-edit-academic-info-modal',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, AcademicInfoFormComponent],
-  templateUrl: './edit-academic-info-modal.component.html',
-  styleUrls: ['./edit-academic-info-modal.component.scss']
+    selector: 'app-edit-academic-info-modal',
+    imports: [ReactiveFormsModule, AcademicInfoFormComponent],
+    templateUrl: './edit-academic-info-modal.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./edit-academic-info-modal.component.scss']
 })
 export class EditAcademicInfoModalComponent implements OnInit {
 

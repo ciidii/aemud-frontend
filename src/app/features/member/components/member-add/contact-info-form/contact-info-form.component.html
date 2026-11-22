@@ -37,41 +37,43 @@
     </div>
 
     <div formArrayName="personToCalls">
-      <div *ngFor="let personGroup of personToCalls.controls; let i = index" [formGroupName]="i" class="person-card">
-        <div class="person-card-header">
-          <h4>Personne {{ i + 1 }}</h4>
-          <button (click)="removePersonToCall(i)" class="button-remove" type="button">Retirer</button>
-        </div>
-        <div class="form-grid">
-          <div class="form-field">
-            <label [for]="'firstname-' + i" class="form-label">Prénom</label>
-            <input [id]="'firstname-' + i" class="form-input" formControlName="firstname" type="text">
-            <app-validation-message [control]="getPersonControl(i, 'firstname')"></app-validation-message>
+      @for (personGroup of personToCalls.controls; track personGroup; let i = $index) {
+        <div [formGroupName]="i" class="person-card">
+          <div class="person-card-header">
+            <h4>Personne {{ i + 1 }}</h4>
+            <button (click)="removePersonToCall(i)" class="button-remove" type="button">Retirer</button>
           </div>
-          <div class="form-field">
-            <label [for]="'lastname-' + i" class="form-label">Nom</label>
-            <input [id]="'lastname-' + i" class="form-input" formControlName="lastname" type="text">
-            <app-validation-message [control]="getPersonControl(i, 'lastname')"></app-validation-message>
-          </div>
-          <div class="form-field">
-            <label [for]="'requiredNumberPhone-' + i" class="form-label">Téléphone (obligatoire)</label>
-            <input [id]="'requiredNumberPhone-' + i" class="form-input" formControlName="requiredNumberPhone"
-                   type="tel">
-            <app-validation-message [control]="getPersonControl(i, 'requiredNumberPhone')"></app-validation-message>
-          </div>
-          <div class="form-field">
-            <label [for]="'optionalNumberPhone-' + i" class="form-label">Téléphone (optionnel)</label>
-            <input [id]="'optionalNumberPhone-' + i" class="form-input" formControlName="optionalNumberPhone"
-                   type="tel">
-          </div>
-          <div class="form-field">
-            <label [for]="'relationship-' + i" class="form-label">Lien de parenté</label>
-            <input [id]="'relationship-' + i" class="form-input" formControlName="relationship" type="text">
-            <app-validation-message [control]="getPersonControl(i, 'relationship')"></app-validation-message>
-          </div>
+          <div class="form-grid">
+            <div class="form-field">
+              <label [for]="'firstname-' + i" class="form-label">Prénom</label>
+              <input [id]="'firstname-' + i" class="form-input" formControlName="firstname" type="text">
+              <app-validation-message [control]="getPersonControl(i, 'firstname')"></app-validation-message>
+            </div>
+            <div class="form-field">
+              <label [for]="'lastname-' + i" class="form-label">Nom</label>
+              <input [id]="'lastname-' + i" class="form-input" formControlName="lastname" type="text">
+              <app-validation-message [control]="getPersonControl(i, 'lastname')"></app-validation-message>
+            </div>
+            <div class="form-field">
+              <label [for]="'requiredNumberPhone-' + i" class="form-label">Téléphone (obligatoire)</label>
+              <input [id]="'requiredNumberPhone-' + i" class="form-input" formControlName="requiredNumberPhone"
+                type="tel">
+                <app-validation-message [control]="getPersonControl(i, 'requiredNumberPhone')"></app-validation-message>
+              </div>
+              <div class="form-field">
+                <label [for]="'optionalNumberPhone-' + i" class="form-label">Téléphone (optionnel)</label>
+                <input [id]="'optionalNumberPhone-' + i" class="form-input" formControlName="optionalNumberPhone"
+                  type="tel">
+                </div>
+                <div class="form-field">
+                  <label [for]="'relationship-' + i" class="form-label">Lien de parenté</label>
+                  <input [id]="'relationship-' + i" class="form-input" formControlName="relationship" type="text">
+                  <app-validation-message [control]="getPersonControl(i, 'relationship')"></app-validation-message>
+                </div>
+              </div>
+            </div>
+          }
         </div>
       </div>
-    </div>
-  </div>
 
-</div>
+    </div>

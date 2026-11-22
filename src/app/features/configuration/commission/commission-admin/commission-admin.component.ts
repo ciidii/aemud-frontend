@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnInit} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {BehaviorSubject, Observable, switchMap} from 'rxjs';
 import {Commission} from '../../../../core/models/member-data.model';
@@ -6,15 +6,17 @@ import {CommissionService} from '../../services/commission.service';
 import {NotificationService} from '../../../../core/services/notification.service';
 import {SkeletonLoaderComponent} from '../../../../shared/components/skeleton-loader/skeleton-loader.component';
 import {ModalComponent} from '../../../../shared/components/modal/modal.component';
-import {ConfirmDeleteModalComponent} from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import {
+  ConfirmDeleteModalComponent
+} from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import {CommissionFormComponent} from '../commission-form/commission-form.component';
 
 @Component({
-  selector: 'app-commission-admin',
-  standalone: true,
-  imports: [CommonModule, SkeletonLoaderComponent, ModalComponent, CommissionFormComponent, ConfirmDeleteModalComponent],
-  templateUrl: './commission-admin.component.html',
-  styleUrls: ['./commission-admin.component.css']
+    selector: 'app-commission-admin',
+    imports: [CommonModule, SkeletonLoaderComponent, ModalComponent, CommissionFormComponent, ConfirmDeleteModalComponent],
+    templateUrl: './commission-admin.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./commission-admin.component.css']
 })
 export class CommissionAdminComponent implements OnInit {
   commissions$!: Observable<Commission[]>;

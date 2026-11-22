@@ -1,5 +1,5 @@
-import {Component, EventEmitter, OnInit, Output, inject} from '@angular/core';
-import {NgForOf, NgIf} from '@angular/common';
+import {ChangeDetectionStrategy, Component, EventEmitter, inject, OnInit, Output} from '@angular/core';
+
 import {MessageTemplateService} from '../../../../notification/services/message-template.service';
 import {SmsTamplateStateService} from '../../../../notification/services/sms-tamplate-state.service';
 import {MessageTemplateModel} from '../../../../../core/models/message-template.model';
@@ -12,14 +12,11 @@ export interface MessageTemplate {
 }
 
 @Component({
-  selector: 'app-template-select-modal',
-  standalone: true,
-  imports: [
-    NgForOf,
-    NgIf
-  ],
-  templateUrl: './template-select-modal.component.html',
-  styleUrl: './template-select-modal.component.scss'
+    selector: 'app-template-select-modal',
+    imports: [],
+    templateUrl: './template-select-modal.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './template-select-modal.component.scss'
 })
 export class TemplateSelectModalComponent implements OnInit {
   @Output() close = new EventEmitter<void>();

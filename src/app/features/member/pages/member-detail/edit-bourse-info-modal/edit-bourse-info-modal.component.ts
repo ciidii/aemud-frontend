@@ -1,14 +1,14 @@
-import {Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
-import {CommonModule} from '@angular/common';
+
 import {BourseModel} from '../../../../../core/models/bourse.model';
 
 @Component({
-  selector: 'app-edit-bourse-info-modal',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './edit-bourse-info-modal.component.html',
-  styleUrls: ['./edit-bourse-info-modal.component.scss']
+    selector: 'app-edit-bourse-info-modal',
+    imports: [ReactiveFormsModule],
+    templateUrl: './edit-bourse-info-modal.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./edit-bourse-info-modal.component.scss']
 })
 export class EditBourseInfoModalComponent implements OnInit {
   @Input() initialData!: BourseModel;

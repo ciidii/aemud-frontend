@@ -1,17 +1,17 @@
-import {Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
-import {NgForOf} from "@angular/common";
+
 import {TypeInscription} from "../../../../../core/models/member-data.model";
 import {PeriodeMandatDto} from "../../../../configuration/periode-mandat/models/periode-mandat.model";
+
 @Component({
-  selector: 'app-reregister-modal',
-  standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    NgForOf
-  ],
-  templateUrl: './reregister-modal.component.html',
-  styleUrl: './reregister-modal.component.scss'
+    selector: 'app-reregister-modal',
+    imports: [
+    ReactiveFormsModule
+],
+    templateUrl: './reregister-modal.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './reregister-modal.component.scss'
 })
 export class ReregisterModalComponent implements OnInit {
   @Input() availableMandats: PeriodeMandatDto[] = [];

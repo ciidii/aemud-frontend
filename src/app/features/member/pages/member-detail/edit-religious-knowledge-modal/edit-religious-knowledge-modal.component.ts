@@ -1,14 +1,14 @@
-import {Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
 import {FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
-import {CommonModule} from "@angular/common";
+
 import {ReligiousKnowledge} from "../../../../../core/models/member-data.model";
 
 @Component({
-  selector: 'app-edit-religious-knowledge-modal',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './edit-religious-knowledge-modal.component.html',
-  styleUrls: ['./edit-religious-knowledge-modal.component.scss']
+    selector: 'app-edit-religious-knowledge-modal',
+    imports: [ReactiveFormsModule],
+    templateUrl: './edit-religious-knowledge-modal.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./edit-religious-knowledge-modal.component.scss']
 })
 export class EditReligiousKnowledgeModalComponent implements OnInit {
   @Input() initialData!: ReligiousKnowledge;

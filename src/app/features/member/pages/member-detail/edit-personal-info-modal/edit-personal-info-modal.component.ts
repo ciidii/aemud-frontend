@@ -1,17 +1,17 @@
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
 import {FormBuilder, FormGroup, ReactiveFormsModule} from "@angular/forms";
-import {CommonModule} from "@angular/common";
+
 import {PersonalInfo} from "../../../../../core/models/member-data.model";
 import {
   PersonalInfoFormComponent
 } from "../../../components/member-add/personal-info-form/personal-info-form.component";
 
 @Component({
-  selector: 'app-edit-personal-info-modal',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, PersonalInfoFormComponent],
-  templateUrl: './edit-personal-info-modal.component.html',
-  styleUrls: ['./edit-personal-info-modal.component.scss']
+    selector: 'app-edit-personal-info-modal',
+    imports: [ReactiveFormsModule, PersonalInfoFormComponent],
+    templateUrl: './edit-personal-info-modal.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./edit-personal-info-modal.component.scss']
 })
 export class EditPersonalInfoModalComponent implements OnInit {
 

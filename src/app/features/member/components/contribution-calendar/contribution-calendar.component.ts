@@ -1,13 +1,13 @@
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, Output} from '@angular/core';
 import {CommonModule, CurrencyPipe, NgClass} from '@angular/common';
 import {ContributionMonth, ContributionYear} from "../../../../core/models/contribution-data.model";
 
 @Component({
-  selector: 'app-contribution-calendar',
-  standalone: true,
-  imports: [CommonModule, CurrencyPipe, NgClass],
-  templateUrl: './contribution-calendar.component.html',
-  styleUrls: ['./contribution-calendar.component.scss']
+    selector: 'app-contribution-calendar',
+    imports: [CommonModule, CurrencyPipe, NgClass],
+    templateUrl: './contribution-calendar.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./contribution-calendar.component.scss']
 })
 export class ContributionCalendarComponent {
   @Input() calendar: ContributionYear[] = [];

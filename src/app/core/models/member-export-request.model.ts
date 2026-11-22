@@ -1,4 +1,4 @@
-import { SearchParams } from './SearchParams';
+import {SearchParams} from './SearchParams';
 
 export interface ColumnExport {
   key: string;

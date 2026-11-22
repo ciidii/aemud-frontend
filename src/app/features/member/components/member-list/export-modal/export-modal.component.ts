@@ -1,11 +1,14 @@
-import {Component, EventEmitter, inject, Input, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, Output} from '@angular/core';
 import {ModalComponent} from '../../../../../shared/components/modal/modal.component';
-import {NgForOf, NgIf} from "@angular/common";
+
 import {SearchParams} from "../../../../../core/models/SearchParams";
 import {MemberHttpService} from "../../../services/member.http.service";
 import {ToastrService} from "ngx-toastr";
-import {ColumnExport, ExportFormat, MemberExportRequestDto} from "../../../../../core/models/member-export-request.model";
-import {AppStateService} from "../../../../../core/services/app-state.service";
+import {
+  ColumnExport,
+  ExportFormat,
+  MemberExportRequestDto
+} from "../../../../../core/models/member-export-request.model";
 import {MemberStateService} from "../../../services/member.state.service";
 import {firstValueFrom} from "rxjs";
 
@@ -82,11 +85,11 @@ const GROUPED_COLUMNS_DATA: { groupTitle: string; columns: ColumnDefinition[] }[
 ];
 
 @Component({
-  selector: 'app-export-modal',
-  templateUrl: './export-modal.component.html',
-  styleUrls: ['./export-modal.component.scss'],
-  standalone: true,
-  imports: [ModalComponent, NgForOf, NgIf],
+    selector: 'app-export-modal',
+    templateUrl: './export-modal.component.html',
+    styleUrls: ['./export-modal.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [ModalComponent]
 })
 export class ExportModalComponent {
   @Input() searchRequest: Partial<SearchParams> | null = {};

@@ -4,9 +4,9 @@
       <i class="bi bi-tag-fill me-1"></i> Phase {{ index + 1 }}
     </span>
     <button (click)="onDelete()"
-            class="btn-delete-phase"
-            type="button"
-            title="Supprimer cette phase">
+      class="btn-delete-phase"
+      type="button"
+      title="Supprimer cette phase">
       <i class="bi bi-trash3"></i>
       <span class="d-none d-sm-inline ms-1">Supprimer</span>
     </button>
@@ -18,63 +18,69 @@
         Nom de la phase <span class="text-danger">*</span>
       </label>
       <input [id]="'phaseName' + index"
-             formControlName="nom"
-             type="text"
-             class="form-control"
-             placeholder="Ex: Premier Semestre / Phase 1">
-      <div *ngIf="phaseForm.get('nom')?.invalid && phaseForm.get('nom')?.touched" class="error-message">
-        <i class="bi bi-exclamation-circle-fill"></i> Le nom de la phase est requis.
-      </div>
-    </div>
-
-    <div class="dates-row mb-3">
-      <div class="form-group">
-        <label [for]="'phaseStartDate' + index" class="form-label">
-          Date de début <span class="text-danger">*</span>
-        </label>
-        <input [id]="'phaseStartDate' + index"
-               formControlName="dateDebut"
-               type="date"
-               class="form-control">
-        <div *ngIf="phaseForm.get('dateDebut')?.invalid && phaseForm.get('dateDebut')?.touched" class="error-message">
-          <i class="bi bi-exclamation-circle-fill"></i> Requis.
-        </div>
+        formControlName="nom"
+        type="text"
+        class="form-control"
+        placeholder="Ex: Premier Semestre / Phase 1">
+        @if (phaseForm.get('nom')?.invalid && phaseForm.get('nom')?.touched) {
+          <div class="error-message">
+            <i class="bi bi-exclamation-circle-fill"></i> Le nom de la phase est requis.
+          </div>
+        }
       </div>
 
-      <div class="form-group">
-        <label [for]="'phaseEndDate' + index" class="form-label">
-          Date de fin <span class="text-danger">*</span>
-        </label>
-        <input [id]="'phaseEndDate' + index"
-               formControlName="dateFin"
-               type="date"
-               class="form-control">
-        <div *ngIf="phaseForm.get('dateFin')?.invalid && phaseForm.get('dateFin')?.touched" class="error-message">
-          <i class="bi bi-exclamation-circle-fill"></i> Requis.
-        </div>
-      </div>
-    </div>
+      <div class="dates-row mb-3">
+        <div class="form-group">
+          <label [for]="'phaseStartDate' + index" class="form-label">
+            Date de début <span class="text-danger">*</span>
+          </label>
+          <input [id]="'phaseStartDate' + index"
+            formControlName="dateDebut"
+            type="date"
+            class="form-control">
+            @if (phaseForm.get('dateDebut')?.invalid && phaseForm.get('dateDebut')?.touched) {
+              <div class="error-message">
+                <i class="bi bi-exclamation-circle-fill"></i> Requis.
+              </div>
+            }
+          </div>
 
-    <div class="dates-row">
-      <div class="form-group">
-        <label [for]="'inscriptionStartDate' + index" class="form-label text-muted">
-          Début inscription <small>(optionnel)</small>
-        </label>
-        <input [id]="'inscriptionStartDate' + index"
-               formControlName="dateDebutInscription"
-               type="date"
-               class="form-control">
-      </div>
+          <div class="form-group">
+            <label [for]="'phaseEndDate' + index" class="form-label">
+              Date de fin <span class="text-danger">*</span>
+            </label>
+            <input [id]="'phaseEndDate' + index"
+              formControlName="dateFin"
+              type="date"
+              class="form-control">
+              @if (phaseForm.get('dateFin')?.invalid && phaseForm.get('dateFin')?.touched) {
+                <div class="error-message">
+                  <i class="bi bi-exclamation-circle-fill"></i> Requis.
+                </div>
+              }
+            </div>
+          </div>
 
-      <div class="form-group">
-        <label [for]="'inscriptionEndDate' + index" class="form-label text-muted">
-          Fin inscription <small>(optionnel)</small>
-        </label>
-        <input [id]="'inscriptionEndDate' + index"
-               formControlName="dateFinInscription"
-               type="date"
-               class="form-control">
-      </div>
-    </div>
-  </div>
-</div>
+          <div class="dates-row">
+            <div class="form-group">
+              <label [for]="'inscriptionStartDate' + index" class="form-label text-muted">
+                Début inscription <small>(optionnel)</small>
+              </label>
+              <input [id]="'inscriptionStartDate' + index"
+                formControlName="dateDebutInscription"
+                type="date"
+                class="form-control">
+              </div>
+
+              <div class="form-group">
+                <label [for]="'inscriptionEndDate' + index" class="form-label text-muted">
+                  Fin inscription <small>(optionnel)</small>
+                </label>
+                <input [id]="'inscriptionEndDate' + index"
+                  formControlName="dateFinInscription"
+                  type="date"
+                  class="form-control">
+                </div>
+              </div>
+            </div>
+          </div>

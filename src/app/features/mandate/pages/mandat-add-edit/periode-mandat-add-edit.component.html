@@ -18,11 +18,15 @@
             Annuler
           </button>
           <button (click)="onSubmit()"
-                  [disabled]="periodeMandatForm.invalid || isLoading"
-                  type="button"
-                  class="btn-action btn-primary">
-            <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-2"></span>
-            <i *ngIf="!isLoading" class="bi bi-check2 me-1"></i>
+            [disabled]="periodeMandatForm.invalid || isLoading"
+            type="button"
+            class="btn-action btn-primary">
+            @if (isLoading) {
+              <span class="spinner-border spinner-border-sm me-2"></span>
+            }
+            @if (!isLoading) {
+              <i class="bi bi-check2 me-1"></i>
+            }
             <span>{{ (periodeMandatId ? 'Mettre à jour' : 'Enregistrer') }}</span>
           </button>
         </div>
@@ -51,147 +55,164 @@
               Nom du mandat <span class="text-danger">*</span>
             </label>
             <input formControlName="nom"
-                   id="nom"
-                   type="text"
-                   class="form-control"
-                   placeholder="Ex: Mandat 2024-2025">
-            <div *ngIf="periodeMandatForm.get('nom')?.invalid && periodeMandatForm.get('nom')?.touched" class="error-message">
-              <i class="bi bi-exclamation-circle-fill"></i> Le nom du mandat est requis.
+              id="nom"
+              type="text"
+              class="form-control"
+              placeholder="Ex: Mandat 2024-2025">
+              @if (periodeMandatForm.get('nom')?.invalid && periodeMandatForm.get('nom')?.touched) {
+                <div class="error-message">
+                  <i class="bi bi-exclamation-circle-fill"></i> Le nom du mandat est requis.
+                </div>
+              }
             </div>
-          </div>
 
-          <div class="dates-grid mb-4">
-            <div class="form-group">
-              <label for="dateDebut" class="form-label">
-                Date de début <span class="text-danger">*</span>
-              </label>
-              <input formControlName="dateDebut"
-                     id="dateDebut"
-                     type="date"
-                     class="form-control">
-              <div *ngIf="periodeMandatForm.get('dateDebut')?.invalid && periodeMandatForm.get('dateDebut')?.touched" class="error-message">
-                <i class="bi bi-exclamation-circle-fill"></i> La date de début est requise.
+            <div class="dates-grid mb-4">
+              <div class="form-group">
+                <label for="dateDebut" class="form-label">
+                  Date de début <span class="text-danger">*</span>
+                </label>
+                <input formControlName="dateDebut"
+                  id="dateDebut"
+                  type="date"
+                  class="form-control">
+                  @if (periodeMandatForm.get('dateDebut')?.invalid && periodeMandatForm.get('dateDebut')?.touched) {
+                    <div class="error-message">
+                      <i class="bi bi-exclamation-circle-fill"></i> La date de début est requise.
+                    </div>
+                  }
+                </div>
+
+                <div class="form-group">
+                  <label for="dateFin" class="form-label">
+                    Date de fin <span class="text-danger">*</span>
+                  </label>
+                  <input formControlName="dateFin"
+                    id="dateFin"
+                    type="date"
+                    class="form-control">
+                    @if (periodeMandatForm.get('dateFin')?.invalid && periodeMandatForm.get('dateFin')?.touched) {
+                      <div class="error-message">
+                        <i class="bi bi-exclamation-circle-fill"></i> La date de fin est requise.
+                      </div>
+                    }
+                  </div>
+                </div>
+
+                <div class="form-group mb-0">
+                  <label for="status" class="form-label">Statut du Mandat</label>
+                  <select formControlName="status" id="status" class="form-select">
+                    <option value="DRAFT">Brouillon (En préparation)</option>
+                    <option value="UPCOMING">À venir (Planifié)</option>
+                    <option value="ACTIVE">Actif (Mandat courant officiel)</option>
+                    <option value="CLOSED_ARCHIVED">Archivé (Historique)</option>
+                  </select>
+                  <small class="form-text text-muted mt-2 d-block">
+                    <i class="bi bi-info-circle me-1"></i> Si vous choisissez "Actif", ce mandat deviendra immédiatement le mandat courant de l'AEMUD.
+                  </small>
+                </div>
               </div>
-            </div>
+            </section>
 
-            <div class="form-group">
-              <label for="dateFin" class="form-label">
-                Date de fin <span class="text-danger">*</span>
-              </label>
-              <input formControlName="dateFin"
-                     id="dateFin"
-                     type="date"
-                     class="form-control">
-              <div *ngIf="periodeMandatForm.get('dateFin')?.invalid && periodeMandatForm.get('dateFin')?.touched" class="error-message">
-                <i class="bi bi-exclamation-circle-fill"></i> La date de fin est requise.
+            <!-- Section 2: Découpage des Phases -->
+            <section class="section-card">
+              <div class="card-section-header">
+                <div class="header-icon">
+                  <i class="bi bi-layers-fill"></i>
+                </div>
+                <div>
+                  <h2 class="section-title">Découpage des Phases</h2>
+                  <p class="section-subtitle">Organisez les semestres ou phases administratives du mandat.</p>
+                </div>
               </div>
-            </div>
-          </div>
 
-          <div class="form-group mb-0">
-            <label for="status" class="form-label">Statut du Mandat</label>
-            <select formControlName="status" id="status" class="form-select">
-              <option value="DRAFT">Brouillon (En préparation)</option>
-              <option value="UPCOMING">À venir (Planifié)</option>
-              <option value="ACTIVE">Actif (Mandat courant officiel)</option>
-              <option value="CLOSED_ARCHIVED">Archivé (Historique)</option>
-            </select>
-            <small class="form-text text-muted mt-2 d-block">
-              <i class="bi bi-info-circle me-1"></i> Si vous choisissez "Actif", ce mandat deviendra immédiatement le mandat courant de l'AEMUD.
-            </small>
-          </div>
-        </div>
-      </section>
+              <div class="form-body">
+                <!-- Segmented Mode Selector -->
+                <div class="phase-mode-selector mb-4">
+                  <label class="mode-option" [class.selected]="periodeMandatForm.get('calculatePhasesAutomatically')?.value === true">
+                    <input [value]="true" formControlName="calculatePhasesAutomatically" type="radio">
+                    <i class="bi bi-magic me-2"></i>
+                    <span>Génération Automatique</span>
+                  </label>
+                  <label class="mode-option" [class.selected]="periodeMandatForm.get('calculatePhasesAutomatically')?.value === false">
+                    <input [value]="false" formControlName="calculatePhasesAutomatically" type="radio">
+                    <i class="bi bi-sliders me-2"></i>
+                    <span>Gestion Manuelle</span>
+                  </label>
+                </div>
 
-      <!-- Section 2: Découpage des Phases -->
-      <section class="section-card">
-        <div class="card-section-header">
-          <div class="header-icon">
-            <i class="bi bi-layers-fill"></i>
-          </div>
-          <div>
-            <h2 class="section-title">Découpage des Phases</h2>
-            <p class="section-subtitle">Organisez les semestres ou phases administratives du mandat.</p>
-          </div>
-        </div>
+                <!-- Auto Phase Options -->
+                @if (periodeMandatForm.get('calculatePhasesAutomatically')?.value === true) {
+                  <div class="automatic-phase-options">
+                    <div class="form-group">
+                      <label for="numberOfPhases" class="form-label">Nombre de phases souhaité</label>
+                      <input formControlName="numberOfPhases"
+                        id="numberOfPhases"
+                        min="1"
+                        max="10"
+                        type="number"
+                        class="form-control"
+                        placeholder="Ex: 2">
+                        <small class="form-text text-muted mt-2 d-block">
+                          <i class="bi bi-lightbulb me-1"></i> Laissez vide pour générer 2 phases de durée égale. Le système couvrira 100% de la période du mandat.
+                        </small>
+                      </div>
+                    </div>
+                  }
 
-        <div class="form-body">
-          <!-- Segmented Mode Selector -->
-          <div class="phase-mode-selector mb-4">
-            <label class="mode-option" [class.selected]="periodeMandatForm.get('calculatePhasesAutomatically')?.value === true">
-              <input [value]="true" formControlName="calculatePhasesAutomatically" type="radio">
-              <i class="bi bi-magic me-2"></i>
-              <span>Génération Automatique</span>
-            </label>
-            <label class="mode-option" [class.selected]="periodeMandatForm.get('calculatePhasesAutomatically')?.value === false">
-              <input [value]="false" formControlName="calculatePhasesAutomatically" type="radio">
-              <i class="bi bi-sliders me-2"></i>
-              <span>Gestion Manuelle</span>
-            </label>
-          </div>
+                  <!-- Manual Phase Options -->
+                  @if (periodeMandatForm.get('calculatePhasesAutomatically')?.value === false) {
+                    <div class="manual-phase-options">
+                      @if (periodeMandatForm.get('dateDebut')?.value && periodeMandatForm.get('dateFin')?.value) {
+                        <div class="timeline-container mb-4">
+                          <app-phase-timeline
+                            [periodeMandatEndDate]="$safeNavigationMigration(periodeMandatForm.get('dateFin')?.value)!"
+                            [periodeMandatStartDate]="$safeNavigationMigration(periodeMandatForm.get('dateDebut')?.value)!"
+                            [phases]="timelinePhases">
+                          </app-phase-timeline>
+                        </div>
+                      }
+                      @if (!periodeMandatForm.get('dateDebut')?.value || !periodeMandatForm.get('dateFin')?.value) {
+                        <div class="info-alert mb-4">
+                          <i class="bi bi-info-circle-fill me-2"></i>
+                          <span>Veuillez définir les dates de début et de fin du mandat ci-dessus pour configurer les phases manuellement.</span>
+                        </div>
+                      }
+                      <!-- Phases Form Array -->
+                      <div formArrayName="phases" class="phases-form-list">
+                        @for (phaseControl of phasesFormArray.controls; track phaseControl; let i = $index) {
+                          <div class="phase-form-wrapper">
+                            <app-phase-form-item
+                              (delete)="removePhase(i)"
+                              [index]="i"
+                              [phaseForm]="phaseControl">
+                            </app-phase-form-item>
+                          </div>
+                        }
+                      </div>
+                      <button (click)="addPhase()" class="btn-add-phase" type="button">
+                        <i class="bi bi-plus-circle-fill"></i>
+                        <span>Ajouter une phase</span>
+                      </button>
+                    </div>
+                  }
+                </div>
+              </section>
 
-          <!-- Auto Phase Options -->
-          <div *ngIf="periodeMandatForm.get('calculatePhasesAutomatically')?.value === true" class="automatic-phase-options">
-            <div class="form-group">
-              <label for="numberOfPhases" class="form-label">Nombre de phases souhaité</label>
-              <input formControlName="numberOfPhases"
-                     id="numberOfPhases"
-                     min="1"
-                     max="10"
-                     type="number"
-                     class="form-control"
-                     placeholder="Ex: 2">
-              <small class="form-text text-muted mt-2 d-block">
-                <i class="bi bi-lightbulb me-1"></i> Laissez vide pour générer 2 phases de durée égale. Le système couvrira 100% de la période du mandat.
-              </small>
-            </div>
-          </div>
-
-          <!-- Manual Phase Options -->
-          <div *ngIf="periodeMandatForm.get('calculatePhasesAutomatically')?.value === false" class="manual-phase-options">
-            <div *ngIf="periodeMandatForm.get('dateDebut')?.value && periodeMandatForm.get('dateFin')?.value" class="timeline-container mb-4">
-              <app-phase-timeline
-                [periodeMandatEndDate]="periodeMandatForm.get('dateFin')?.value!"
-                [periodeMandatStartDate]="periodeMandatForm.get('dateDebut')?.value!"
-                [phases]="timelinePhases">
-              </app-phase-timeline>
-            </div>
-
-            <div *ngIf="!periodeMandatForm.get('dateDebut')?.value || !periodeMandatForm.get('dateFin')?.value" class="info-alert mb-4">
-              <i class="bi bi-info-circle-fill me-2"></i>
-              <span>Veuillez définir les dates de début et de fin du mandat ci-dessus pour configurer les phases manuellement.</span>
-            </div>
-
-            <!-- Phases Form Array -->
-            <div formArrayName="phases" class="phases-form-list">
-              <div *ngFor="let phaseControl of phasesFormArray.controls; let i = index" class="phase-form-wrapper">
-                <app-phase-form-item
-                  (delete)="removePhase(i)"
-                  [index]="i"
-                  [phaseForm]="phaseControl">
-                </app-phase-form-item>
+              <!-- Bottom Action Bar (Mobile & Desktop) -->
+              <div class="form-bottom-actions">
+                <button (click)="goBack()" type="button" class="btn-action btn-secondary">
+                  Annuler
+                </button>
+                <button [disabled]="periodeMandatForm.invalid || isLoading" type="submit" class="btn-action btn-primary">
+                  @if (isLoading) {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                  }
+                  @if (!isLoading) {
+                    <i class="bi bi-check2 me-1"></i>
+                  }
+                  <span>{{ (periodeMandatId ? 'Mettre à jour le Mandat' : 'Enregistrer le Mandat') }}</span>
+                </button>
               </div>
-            </div>
-
-            <button (click)="addPhase()" class="btn-add-phase" type="button">
-              <i class="bi bi-plus-circle-fill"></i>
-              <span>Ajouter une phase</span>
-            </button>
-          </div>
+            </form>
+          </main>
         </div>
-      </section>
-
-      <!-- Bottom Action Bar (Mobile & Desktop) -->
-      <div class="form-bottom-actions">
-        <button (click)="goBack()" type="button" class="btn-action btn-secondary">
-          Annuler
-        </button>
-        <button [disabled]="periodeMandatForm.invalid || isLoading" type="submit" class="btn-action btn-primary">
-          <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-2"></span>
-          <i *ngIf="!isLoading" class="bi bi-check2 me-1"></i>
-          <span>{{ (periodeMandatId ? 'Mettre à jour le Mandat' : 'Enregistrer le Mandat') }}</span>
-        </button>
-      </div>
-    </form>
-  </main>
-</div>

@@ -7,27 +7,28 @@
 
   <!-- Body -->
   <div class="popover-body">
-    <ng-container *ngIf="notifications.length > 0; else emptyState">
+    @if (notifications.length > 0) {
       <ul class="notification-list">
-        <li *ngFor="let notification of notifications" [ngClass]="{'is-unread': !notification.read}"
+        @for (notification of notifications; track notification) {
+          <li [ngClass]="{'is-unread': !notification.read}"
             class="notification-item">
-          <div class="notification-icon">
-            <i [ngClass]="notification.icon" class="bi"></i>
-          </div>
-          <div class="notification-content">
-            <p class="notification-text">{{ notification.text }}</p>
-            <span class="notification-time">{{ notification.time }}</span>
-          </div>
-        </li>
+            <div class="notification-icon">
+              <i [ngClass]="notification.icon" class="bi"></i>
+            </div>
+            <div class="notification-content">
+              <p class="notification-text">{{ notification.text }}</p>
+              <span class="notification-time">{{ notification.time }}</span>
+            </div>
+          </li>
+        }
       </ul>
-    </ng-container>
-
-    <ng-template #emptyState>
+    } @else {
       <div class="empty-state">
         <i class="bi bi-bell-slash"></i>
         <p>Vous n'avez aucune nouvelle notification.</p>
       </div>
-    </ng-template>
+    }
+
   </div>
 
   <!-- Footer -->

@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnInit} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {BehaviorSubject, Observable, switchMap} from 'rxjs';
 import {Club} from '../../../../core/models/member-data.model';
@@ -6,15 +6,17 @@ import {ClubService} from '../../services/club.service';
 import {SkeletonLoaderComponent} from '../../../../shared/components/skeleton-loader/skeleton-loader.component';
 import {ModalComponent} from '../../../../shared/components/modal/modal.component';
 import {ClubFormComponent} from '../club-form/club-form.component';
-import {ConfirmDeleteModalComponent} from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import {
+  ConfirmDeleteModalComponent
+} from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import {NotificationService} from "../../../../core/services/notification.service";
 
 @Component({
-  selector: 'app-club-admin',
-  standalone: true,
-  imports: [CommonModule, SkeletonLoaderComponent, ModalComponent, ClubFormComponent, ConfirmDeleteModalComponent],
-  templateUrl: './club-admin.component.html',
-  styleUrls: ['./club-admin.component.css']
+    selector: 'app-club-admin',
+    imports: [CommonModule, SkeletonLoaderComponent, ModalComponent, ClubFormComponent, ConfirmDeleteModalComponent],
+    templateUrl: './club-admin.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./club-admin.component.css']
 })
 export class ClubAdminComponent implements OnInit {
   clubs$!: Observable<Club[]>;

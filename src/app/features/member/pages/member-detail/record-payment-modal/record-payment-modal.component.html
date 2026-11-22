@@ -11,7 +11,9 @@
     <div class="modal-body">
       <p>Vous êtes sur le point d'enregistrer le paiement pour les mois suivants :</p>
       <ul class="month-list">
-        <li *ngFor="let name of monthNames">{{ name | titlecase }}</li>
+        @for (name of monthNames; track name) {
+          <li>{{ name | titlecase }}</li>
+        }
       </ul>
 
       <div class="total-amount-section">
@@ -23,8 +25,10 @@
         <div class="form-group">
           <label for="payementMethode">Méthode de Paiement</label>
           <select class="form-control" formControlName="payementMethode" id="payementMethode">
-            <option *ngFor="let method of paymentMethods" [value]="method">{{ method.replace('_', ' ') | titlecase }}
-            </option>
+            @for (method of paymentMethods; track method) {
+              <option [value]="method">{{ method.replace('_', ' ') | titlecase }}
+              </option>
+            }
           </select>
         </div>
       </form>

@@ -1,18 +1,25 @@
-import {Component, Input} from '@angular/core';
-import {CommonModule} from '@angular/common';
+import {ChangeDetectionStrategy, Component, Input} from '@angular/core';
+
 import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
-import {FormFieldDefinition} from '../../../../core/models/form-schema.model';
+import {FieldOption, FormFieldDefinition} from '../../../../core/models/form-schema.model';
 
 @Component({
-  selector: 'app-dynamic-field',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './dynamic-field.component.html',
-  styleUrls: ['./dynamic-field.component.scss']
+    selector: 'app-dynamic-field',
+    imports: [ReactiveFormsModule],
+    templateUrl: './dynamic-field.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./dynamic-field.component.scss']
 })
 export class DynamicFieldComponent {
   @Input() field!: FormFieldDefinition;
   @Input() formGroup!: FormGroup;
+
+  get displayOptions(): FieldOption[] {
+    if (this.field.resolvedOptions && this.field.resolvedOptions.length > 0) {
+      return this.field.resolvedOptions;
+    }
+    return (this.field.options || []).map(opt => ({value: opt, label: opt}));
+  }
 
   get control(): FormControl {
     return this.formGroup.get(this.field.key) as FormControl;

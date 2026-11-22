@@ -1,26 +1,26 @@
-import {Component, OnInit} from '@angular/core';
-import {CommonModule, DatePipe, DecimalPipe} from '@angular/common';
+import {ChangeDetectionStrategy, Component, OnInit} from '@angular/core';
+import {CommonModule, DecimalPipe} from '@angular/common';
 import {FormsModule} from '@angular/forms';
-import {RouterModule, ActivatedRoute} from '@angular/router';
+import {ActivatedRoute, RouterModule} from '@angular/router';
 import {FinanceHttpService} from '../../services/finance-http.service';
 import {MemberHttpService} from '../../../member/services/member.http.service';
 import {
   ContributionDto,
+  ManualPaymentRequest,
   MemberFinancialCalendarDto,
   PaymentMethod,
   PaymentReceiptDto,
-  SmartPaymentRequest,
-  ManualPaymentRequest
+  SmartPaymentRequest
 } from '../../models/finance.model';
 import {MemberDataResponse} from '../../../../core/models/member-data.model';
 import {ReceiptModalComponent} from '../../components/receipt-modal/receipt-modal.component';
 
 @Component({
-  selector: 'app-finance-desk',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, DatePipe, DecimalPipe, ReceiptModalComponent],
-  templateUrl: './finance-desk.component.html',
-  styleUrls: ['./finance-desk.component.scss']
+    selector: 'app-finance-desk',
+  imports: [CommonModule, FormsModule, RouterModule, DecimalPipe, ReceiptModalComponent],
+    templateUrl: './finance-desk.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./finance-desk.component.scss']
 })
 export class FinanceDeskComponent implements OnInit {
 

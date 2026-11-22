@@ -1,7 +1,10 @@
-import {Component, OnInit, inject} from '@angular/core';
+import {Component, inject, OnInit} from '@angular/core';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {NgIf} from '@angular/common';
-import {TemplateSelectModalComponent, MessageTemplate} from '../../../member/components/member-list/template-select-modal/template-select-modal.component';
+import {
+  MessageTemplate,
+  TemplateSelectModalComponent
+} from '../../../member/components/member-list/template-select-modal/template-select-modal.component';
 import {NotificationService as SmsNotificationService} from '../../services/notification.service';
 import {SmsModel} from '../../../../core/models/sms.model';
 import {NotificationService as AppNotificationService} from '../../../../core/services/notification.service';

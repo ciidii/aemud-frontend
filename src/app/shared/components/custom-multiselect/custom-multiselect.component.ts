@@ -1,24 +1,22 @@
-import {Component, ElementRef, forwardRef, HostListener, Input} from '@angular/core';
+import {ChangeDetectionStrategy, Component, ElementRef, forwardRef, HostListener, Input} from '@angular/core';
 import {ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR} from '@angular/forms';
-import {NgForOf, NgIf} from "@angular/common";
+
 
 @Component({
-  selector: 'app-custom-multiselect',
-  templateUrl: './custom-multiselect.component.html',
-  styleUrls: ['./custom-multiselect.component.scss'],
-  standalone: true,
-  imports: [
-    FormsModule,
-    NgIf,
-    NgForOf
-  ],
-  providers: [
-    {
-      provide: NG_VALUE_ACCESSOR,
-      useExisting: forwardRef(() => CustomMultiselectComponent),
-      multi: true
-    }
-  ]
+    selector: 'app-custom-multiselect',
+    templateUrl: './custom-multiselect.component.html',
+    styleUrls: ['./custom-multiselect.component.scss'],
+    imports: [
+    FormsModule
+],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    providers: [
+        {
+            provide: NG_VALUE_ACCESSOR,
+            useExisting: forwardRef(() => CustomMultiselectComponent),
+            multi: true
+        }
+    ]
 })
 export class CustomMultiselectComponent implements ControlValueAccessor {
 

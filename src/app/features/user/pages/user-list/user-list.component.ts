@@ -1,4 +1,4 @@
-import {Component, OnInit} from "@angular/core";
+import {ChangeDetectionStrategy, Component, OnInit} from "@angular/core";
 import {CommonModule} from "@angular/common";
 import {FormBuilder, FormGroup, ReactiveFormsModule} from "@angular/forms";
 import {Router, RouterLink} from "@angular/router";
@@ -9,11 +9,11 @@ import {UserModel} from "../../../../core/models/user.model";
 
 
 @Component({
-  selector: 'app-user-list',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './user-list.component.html',
-  styleUrls: ['./user-list.component.scss']
+    selector: 'app-user-list',
+    imports: [CommonModule, ReactiveFormsModule, RouterLink],
+    templateUrl: './user-list.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./user-list.component.scss']
 })
 export class UserListComponent implements OnInit {
 

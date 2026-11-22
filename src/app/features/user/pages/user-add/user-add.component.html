@@ -25,118 +25,145 @@
           </div>
 
           <div class="step-content">
-            <p *ngIf="!isEditMode" class="step-description">Recherchez le membre à qui vous souhaitez donner accès.</p>
-            <p *ngIf="isEditMode" class="step-description">Le compte utilisateur est associé au membre suivant.</p>
+            @if (!isEditMode) {
+              <p class="step-description">Recherchez le membre à qui vous souhaitez donner accès.</p>
+            }
+            @if (isEditMode) {
+              <p class="step-description">Le compte utilisateur est associé au membre suivant.</p>
+            }
 
             <!-- Search Input -->
-            <div *ngIf="!isEditMode" [class.has-results]="memberResults.length > 0" class="search-hero">
-              <i class="bi bi-search search-icon"></i>
-              <input (input)="onSearchMember()" [disabled]="isEditMode" autocomplete="off" class="hero-input" formControlName="memberSearch"
-                     placeholder="Rechercher par nom, email..." type="text"/>
-              <div *ngIf="false" class="spinner-border text-primary spinner-sm"></div> <!-- Placeholder for loading -->
-
-              <!-- Search Results Dropdown -->
-              <div *ngIf="memberResults.length > 0" class="search-results-dropdown">
-                <div (click)="selectMember(member)" *ngFor="let member of memberResults" class="result-item">
-                  <div class="result-avatar">
-                    {{ member.personalInfo.firstname.charAt(0) }}
+            @if (!isEditMode) {
+              <div [class.has-results]="memberResults.length > 0" class="search-hero">
+                <i class="bi bi-search search-icon"></i>
+                <input (input)="onSearchMember()" [disabled]="isEditMode" autocomplete="off" class="hero-input" formControlName="memberSearch"
+                  placeholder="Rechercher par nom, email..." type="text"/>
+                  @if (false) {
+                    <div class="spinner-border text-primary spinner-sm"></div>
+                    } <!-- Placeholder for loading -->
+                    <!-- Search Results Dropdown -->
+                    @if (memberResults.length > 0) {
+                      <div class="search-results-dropdown">
+                        @for (member of memberResults; track member) {
+                          <div (click)="selectMember(member)" class="result-item">
+                            <div class="result-avatar">
+                              {{ member.personalInfo.firstname.charAt(0) }}
+                            </div>
+                            <div class="result-info">
+                              <div class="result-name">
+                                {{ member.personalInfo.firstname }} {{ member.personalInfo.name }}
+                              </div>
+                              <div class="result-meta">
+                                {{ member.contactInfo.email }}
+                              </div>
+                            </div>
+                            <i class="bi bi-chevron-right result-arrow"></i>
+                          </div>
+                        }
+                      </div>
+                    }
                   </div>
-                  <div class="result-info">
-                    <div class="result-name">
-                      {{ member.personalInfo.firstname }} {{ member.personalInfo.name }}
+                }
+
+                <!-- Selected Member Card -->
+                @if (selectedMember) {
+                  <div class="selected-member-card">
+                    <div class="card-content">
+                      <div class="member-avatar-large">
+                        {{ selectedMember.personalInfo.firstname.charAt(0) }}
+                        <div class="check-badge"><i class="bi bi-check-lg"></i></div>
+                      </div>
+                      <div class="member-info-large">
+                        <h4>{{ selectedMember.personalInfo.firstname }} {{ selectedMember.personalInfo.name }}</h4>
+                        <p>{{ selectedMember.contactInfo.email }}</p>
+                        <span class="member-id">ID: {{ selectedMember.contactInfo.numberPhone }}</span>
+                      </div>
                     </div>
-                    <div class="result-meta">
-                      {{ member.contactInfo.email }}
+                    @if (!isEditMode) {
+                      <button (click)="selectedMember = null; form.get('memberSearch')?.setValue('')" class="btn-change"
+                        type="button">
+                        Changer
+                      </button>
+                    }
+                  </div>
+                }
+
+                @if (form.get('memberId')?.invalid && form.get('memberId')?.touched && !isEditMode) {
+                  <div class="error-message">
+                    <i class="bi bi-exclamation-circle"></i> Merci de sélectionner un membre.
+                  </div>
+                }
+              </div>
+            </section>
+          </div>
+
+          <!-- Right Column: Roles -->
+          <div class="form-column">
+            <section class="step-card">
+              <div class="step-header">
+                <div class="step-number">2</div>
+                <h3 class="step-title">Définition des Rôles</h3>
+              </div>
+
+              <div class="step-content">
+                <p class="step-description">Choisissez les niveaux d'autorisation pour cet utilisateur.</p>
+
+                <div class="roles-grid">
+                  @for (role of roleDefinitions; track role) {
+                    <div (click)="toggleRoleCard(role.value)" [class.selected]="isRoleSelected(role.value)"
+                      class="role-card">
+                      <div class="role-icon">
+                        <i [ngClass]="role.icon" class="bi"></i>
+                      </div>
+                      <div class="role-content">
+                        <div class="role-header">
+                          <span class="role-name">{{ role.label }}</span>
+                          @if (isRoleSelected(role.value)) {
+                            <i class="bi bi-check-circle-fill check-icon"></i>
+                          }
+                        </div>
+                        <p class="role-desc">{{ role.description }}</p>
+                      </div>
                     </div>
+                  }
+                </div>
+
+                @if (form.get('roles')?.invalid && form.get('roles')?.touched) {
+                  <div class="error-message">
+                    <i class="bi bi-exclamation-circle"></i> Sélectionnez au moins un rôle.
                   </div>
-                  <i class="bi bi-chevron-right result-arrow"></i>
+                }
+
+                <div class="form-check-group">
+                  <input class="form-check-input" type="checkbox" id="forcePasswordChange" formControlName="forcePasswordChange">
+                  <label class="form-check-label" for="forcePasswordChange">
+                    Forcer le changement de mot de passe à la première connexion
+                  </label>
+                </div>
+
+                <div class="info-box">
+                  <i class="bi bi-info-circle-fill"></i>
+                  <p>Un email contenant les instructions de connexion sera envoyé automatiquement au membre.</p>
                 </div>
               </div>
-            </div>
-
-            <!-- Selected Member Card -->
-            <div *ngIf="selectedMember" class="selected-member-card">
-              <div class="card-content">
-                <div class="member-avatar-large">
-                  {{ selectedMember.personalInfo.firstname.charAt(0) }}
-                  <div class="check-badge"><i class="bi bi-check-lg"></i></div>
-                </div>
-                <div class="member-info-large">
-                  <h4>{{ selectedMember.personalInfo.firstname }} {{ selectedMember.personalInfo.name }}</h4>
-                  <p>{{ selectedMember.contactInfo.email }}</p>
-                  <span class="member-id">ID: {{ selectedMember.contactInfo.numberPhone }}</span>
-                </div>
-              </div>
-              <button *ngIf="!isEditMode" (click)="selectedMember = null; form.get('memberSearch')?.setValue('')" class="btn-change"
-                      type="button">
-                Changer
-              </button>
-            </div>
-
-            <div *ngIf="form.get('memberId')?.invalid && form.get('memberId')?.touched && !isEditMode" class="error-message">
-              <i class="bi bi-exclamation-circle"></i> Merci de sélectionner un membre.
-            </div>
+            </section>
           </div>
-        </section>
-      </div>
+        </div>
 
-      <!-- Right Column: Roles -->
-      <div class="form-column">
-        <section class="step-card">
-          <div class="step-header">
-            <div class="step-number">2</div>
-            <h3 class="step-title">Définition des Rôles</h3>
-          </div>
+        <!-- Actions Footer -->
+        <div class="form-footer">
+          <button (click)="onCancel()" class="btn-cancel" type="button">
+            Annuler
+          </button>
+          <button [disabled]="loading || form.invalid" class="btn-submit" type="submit">
+            @if (!loading) {
+              <span>{{ submitButtonText }}</span>
+            }
+            @if (loading) {
+              <span><span class="spinner-border spinner-border-sm me-2"></span>{{ loadingText }}</span>
+            }
+          </button>
+        </div>
 
-          <div class="step-content">
-            <p class="step-description">Choisissez les niveaux d'autorisation pour cet utilisateur.</p>
-
-            <div class="roles-grid">
-              <div (click)="toggleRoleCard(role.value)" *ngFor="let role of roleDefinitions" [class.selected]="isRoleSelected(role.value)"
-                   class="role-card">
-                <div class="role-icon">
-                  <i [ngClass]="role.icon" class="bi"></i>
-                </div>
-                <div class="role-content">
-                  <div class="role-header">
-                    <span class="role-name">{{ role.label }}</span>
-                    <i *ngIf="isRoleSelected(role.value)" class="bi bi-check-circle-fill check-icon"></i>
-                  </div>
-                  <p class="role-desc">{{ role.description }}</p>
-                </div>
-              </div>
-            </div>
-
-            <div *ngIf="form.get('roles')?.invalid && form.get('roles')?.touched" class="error-message">
-              <i class="bi bi-exclamation-circle"></i> Sélectionnez au moins un rôle.
-            </div>
-
-            <div class="form-check-group">
-              <input class="form-check-input" type="checkbox" id="forcePasswordChange" formControlName="forcePasswordChange">
-              <label class="form-check-label" for="forcePasswordChange">
-                Forcer le changement de mot de passe à la première connexion
-              </label>
-            </div>
-
-            <div class="info-box">
-              <i class="bi bi-info-circle-fill"></i>
-              <p>Un email contenant les instructions de connexion sera envoyé automatiquement au membre.</p>
-            </div>
-          </div>
-        </section>
-      </div>
+      </form>
     </div>
-
-    <!-- Actions Footer -->
-    <div class="form-footer">
-      <button (click)="onCancel()" class="btn-cancel" type="button">
-        Annuler
-      </button>
-      <button [disabled]="loading || form.invalid" class="btn-submit" type="submit">
-        <span *ngIf="!loading">{{ submitButtonText }}</span>
-        <span *ngIf="loading"><span class="spinner-border spinner-border-sm me-2"></span>{{ loadingText }}</span>
-      </button>
-    </div>
-
-  </form>
-</div>

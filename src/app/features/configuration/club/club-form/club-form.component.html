@@ -11,9 +11,15 @@
   <div class="modal-footer">
     <button type="button" class="btn btn-secondary" (click)="closeModal.emit()">Annuler</button>
     <button type="submit" class="btn btn-primary" [disabled]="clubForm.invalid">
-      <span *ngIf="isSaving" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-      <span role="status" *ngIf="isSaving"> Enregistrement...</span>
-      <span *ngIf="!isSaving">Enregistrer</span>
+      @if (isSaving) {
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      }
+      @if (isSaving) {
+        <span role="status"> Enregistrement...</span>
+      }
+      @if (!isSaving) {
+        <span>Enregistrer</span>
+      }
     </button>
   </div>
 </form>

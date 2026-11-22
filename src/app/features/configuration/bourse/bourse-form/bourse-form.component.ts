@@ -1,15 +1,17 @@
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
-import {CommonModule} from '@angular/common';
-import {ValidationMessageComponent} from '../../../../shared/components/validation-message/validation-message.component';
+
+import {
+  ValidationMessageComponent
+} from '../../../../shared/components/validation-message/validation-message.component';
 import {BourseModel} from "../../../../core/models/bourse.model";
 
 @Component({
-  selector: 'app-bourse-form',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ValidationMessageComponent],
-  templateUrl: './bourse-form.component.html',
-  styleUrls: ['./bourse-form.component.scss']
+    selector: 'app-bourse-form',
+    imports: [ReactiveFormsModule, ValidationMessageComponent],
+    templateUrl: './bourse-form.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./bourse-form.component.scss']
 })
 export class BourseFormComponent implements OnInit {
   @Input() bourse: BourseModel | null = null;

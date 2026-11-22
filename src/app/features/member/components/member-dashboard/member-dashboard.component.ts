@@ -1,11 +1,11 @@
-import {Component} from '@angular/core';
+import {ChangeDetectionStrategy, Component} from '@angular/core';
 
 @Component({
-  selector: 'app-member-dashboard',
-  standalone: true,
-  imports: [],
-  templateUrl: './member-dashboard.component.html',
-  styleUrl: './member-dashboard.component.css'
+    selector: 'app-member-dashboard',
+    imports: [],
+    templateUrl: './member-dashboard.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './member-dashboard.component.css'
 })
 export class MemberDashboardComponent {
 

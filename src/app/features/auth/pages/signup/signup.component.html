@@ -20,13 +20,17 @@
             <label class="form-label">Confirmer le mot de passe</label>
             <input class="form-control" formControlName="confirmPassword" type="password">
           </div>
-          <div *ngIf="errorMessage" class="alert alert-danger mt-3">
-            {{ errorMessage }}
-          </div>
+          @if (errorMessage) {
+            <div class="alert alert-danger mt-3">
+              {{ errorMessage }}
+            </div>
+          }
           <div>
             <button [disabled]="formGroup.invalid || isLoading" class="btn-connexion mt-3 form-control btn btn-primary"
-                    type="submit">
-              <span *ngIf="isLoading" aria-hidden="true" class="spinner-border spinner-border-sm" role="status"></span>
+              type="submit">
+              @if (isLoading) {
+                <span aria-hidden="true" class="spinner-border spinner-border-sm" role="status"></span>
+              }
               S'inscrire
             </button>
           </div>

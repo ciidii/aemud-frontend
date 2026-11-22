@@ -2,7 +2,7 @@ import {Injectable} from '@angular/core';
 import {HttpClient, HttpErrorResponse, HttpParams} from '@angular/common/http';
 import {Observable, throwError} from 'rxjs';
 import {catchError, tap} from 'rxjs/operators';
-import {environment} from 'src/environments/environment.development';
+import {environment} from '../../../../environments/environment.development';
 import {ResponseEntityApi} from "../../../core/models/response-entity-api";
 import {MessageTemplateModel} from "../../../core/models/message-template.model";
 

@@ -1,13 +1,13 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { CampaignCreationWizardComponent } from './campaign-creation-wizard.component';
+import {ChangeDetectionStrategy, Component, OnInit, ViewChild} from '@angular/core';
+
+import {CampaignCreationWizardComponent} from './campaign-creation-wizard.component';
 
 @Component({
-  selector: 'app-campaigns-list',
-  standalone: true,
-  imports: [CommonModule, CampaignCreationWizardComponent],
-  templateUrl: './campaigns-list.component.html',
-  styleUrl: './campaigns-list.component.scss'
+    selector: 'app-campaigns-list',
+    imports: [CampaignCreationWizardComponent],
+    templateUrl: './campaigns-list.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './campaigns-list.component.scss'
 })
 export class CampaignsListComponent implements OnInit {
 

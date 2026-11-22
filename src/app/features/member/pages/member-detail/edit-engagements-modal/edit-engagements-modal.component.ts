@@ -1,6 +1,6 @@
-import {Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
 import {FormBuilder, FormGroup, ReactiveFormsModule} from "@angular/forms";
-import {CommonModule} from "@angular/common";
+
 import {
   CustomMultiselectComponent
 } from "../../../../../shared/components/custom-multiselect/custom-multiselect.component";
@@ -15,11 +15,11 @@ export interface EngagementsData {
 }
 
 @Component({
-  selector: 'app-edit-engagements-modal',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CustomMultiselectComponent],
-  templateUrl: './edit-engagements-modal.component.html',
-  styleUrls: ['./edit-engagements-modal.component.scss']
+    selector: 'app-edit-engagements-modal',
+    imports: [ReactiveFormsModule, CustomMultiselectComponent],
+    templateUrl: './edit-engagements-modal.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./edit-engagements-modal.component.scss']
 })
 export class EditEngagementsModalComponent implements OnInit {
   // Inputs from parent

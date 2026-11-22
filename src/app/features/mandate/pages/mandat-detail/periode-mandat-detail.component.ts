@@ -1,5 +1,5 @@
-import {Component, inject, OnInit} from '@angular/core';
-import {AsyncPipe, CommonModule, DatePipe, NgFor, NgIf} from '@angular/common';
+import {ChangeDetectionStrategy, Component, inject, OnInit} from '@angular/core';
+import {AsyncPipe, CommonModule, DatePipe} from '@angular/common';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {Observable, of} from 'rxjs';
 import {catchError, finalize, map, tap} from 'rxjs/operators';
@@ -12,25 +12,25 @@ import {PhaseTimelineComponent} from '../../components/phase-timeline/phase-time
 import {ArrayDatePipe} from '../../../../core/pipes/array-data.pipe';
 import {NotificationService} from '../../../../core/services/notification.service';
 import {AppStateService} from '../../../../core/services/app-state.service';
-import {ConfirmDeleteModalComponent} from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import {
+  ConfirmDeleteModalComponent
+} from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
 
 @Component({
-  selector: 'app-periode-mandat-detail',
-  standalone: true,
-  imports: [
+    selector: 'app-periode-mandat-detail',
+    imports: [
     CommonModule,
     RouterLink,
     AsyncPipe,
-    NgIf,
-    NgFor,
     FormsModule,
     DatePipe,
     PhaseTimelineComponent,
     ArrayDatePipe,
     ConfirmDeleteModalComponent
-  ],
-  templateUrl: './periode-mandat-detail.component.html',
-  styleUrls: ['./periode-mandat-detail.component.scss']
+],
+    templateUrl: './periode-mandat-detail.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./periode-mandat-detail.component.scss']
 })
 export class PeriodeMandatDetailComponent implements OnInit {
   periodeMandat$: Observable<MandateModel | null> | undefined;

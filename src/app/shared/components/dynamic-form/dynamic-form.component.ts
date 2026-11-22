@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   ElementRef,
   EventEmitter,
@@ -10,29 +11,18 @@ import {
   SimpleChanges,
   ViewChild
 } from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {
-  FormBuilder,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  ValidatorFn,
-  Validators
-} from '@angular/forms';
+
+import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators} from '@angular/forms';
 import {Subscription} from 'rxjs';
-import {
-  FormFieldDefinition,
-  FormGroupDefinition,
-  FormSchema
-} from '../../../core/models/form-schema.model';
+import {FormFieldDefinition, FormGroupDefinition, FormSchema} from '../../../core/models/form-schema.model';
 import {DynamicFieldComponent} from './dynamic-field/dynamic-field.component';
 
 @Component({
-  selector: 'app-dynamic-form',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, DynamicFieldComponent],
-  templateUrl: './dynamic-form.component.html',
-  styleUrls: ['./dynamic-form.component.scss']
+    selector: 'app-dynamic-form',
+    imports: [ReactiveFormsModule, DynamicFieldComponent],
+    templateUrl: './dynamic-form.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./dynamic-form.component.scss']
 })
 export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   @Input() schema!: FormSchema;
@@ -57,7 +47,8 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['schema'] && !changes['schema'].firstChange) {
+    if ((changes['schema'] && !changes['schema'].firstChange)
+        || (changes['initialValues'] && !changes['initialValues'].firstChange)) {
       this.buildForm();
     }
   }

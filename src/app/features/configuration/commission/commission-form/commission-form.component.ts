@@ -1,15 +1,17 @@
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
-import {CommonModule} from '@angular/common';
-import {ValidationMessageComponent} from '../../../../shared/components/validation-message/validation-message.component';
+
+import {
+  ValidationMessageComponent
+} from '../../../../shared/components/validation-message/validation-message.component';
 import {Commission} from "../../../../core/models/member-data.model";
 
 @Component({
-  selector: 'app-commission-form',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ValidationMessageComponent],
-  templateUrl: './commission-form.component.html',
-  styleUrls: ['./commission-form.component.scss']
+    selector: 'app-commission-form',
+    imports: [ReactiveFormsModule, ValidationMessageComponent],
+    templateUrl: './commission-form.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./commission-form.component.scss']
 })
 export class CommissionFormComponent implements OnInit {
   @Input() commission: Commission | null = null;

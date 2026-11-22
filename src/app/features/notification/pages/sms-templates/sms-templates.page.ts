@@ -1,5 +1,5 @@
-import {Component, OnInit, inject} from '@angular/core';
-import {CommonModule, NgForOf, NgIf} from '@angular/common';
+import {ChangeDetectionStrategy, Component, inject, OnInit} from '@angular/core';
+
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {MessageTemplateService} from '../../services/message-template.service';
 import {MessageTemplateModel} from '../../../../core/models/message-template.model';
@@ -7,16 +7,13 @@ import {ResponseEntityApi} from '../../../../core/models/response-entity-api';
 import {NotificationService as AppNotificationService} from '../../../../core/services/notification.service';
 
 @Component({
-  selector: 'app-sms-templates-page',
-  standalone: true,
-  imports: [
-    CommonModule,
-    NgIf,
-    NgForOf,
+    selector: 'app-sms-templates-page',
+    imports: [
     ReactiveFormsModule
-  ],
-  templateUrl: './sms-templates.page.html',
-  styleUrl: './sms-templates.page.scss'
+],
+    templateUrl: './sms-templates.page.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './sms-templates.page.scss'
 })
 export class SmsTemplatesPageComponent implements OnInit {
   templates: MessageTemplateModel[] = [];

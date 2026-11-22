@@ -1,7 +1,7 @@
-import { Injectable, inject } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
-import { FormGroup } from '@angular/forms';
-import { NotificationService } from './notification.service';
+import {inject, Injectable} from '@angular/core';
+import {HttpErrorResponse} from '@angular/common/http';
+import {FormGroup} from '@angular/forms';
+import {NotificationService} from './notification.service';
 
 // Describes the structure of a single field error from the API
 interface ApiErrorDetail {

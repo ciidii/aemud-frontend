@@ -21,8 +21,12 @@
   </div>
 
   <!-- Messages -->
-  <div *ngIf="errorMessage" class="alert alert-danger mb-3">{{ errorMessage }}</div>
-  <div *ngIf="successMessage" class="alert alert-success mb-3">{{ successMessage }}</div>
+  @if (errorMessage) {
+    <div class="alert alert-danger mb-3">{{ errorMessage }}</div>
+  }
+  @if (successMessage) {
+    <div class="alert alert-success mb-3">{{ successMessage }}</div>
+  }
 
   <!-- Total Bar & Filters -->
   <div class="card shadow-sm mb-4">
@@ -31,7 +35,9 @@
         <label class="fw-bold small text-muted text-uppercase mb-0">Affectation :</label>
         <select class="form-select form-select-sm w-auto" [(ngModel)]="selectedPurposeFilter" (change)="applyFilter()">
           <option value="ALL">Toutes les affectations</option>
-          <option *ngFor="let p of purposes" [value]="p">{{ p }}</option>
+          @for (p of purposes; track p) {
+            <option [value]="p">{{ p }}</option>
+          }
         </select>
       </div>
 
@@ -57,30 +63,36 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let d of filteredDonations">
-            <td class="font-monospace fw-bold text-teal">{{ d.receiptNumber }}</td>
-            <td>{{ d.donationDate | date:'dd/MM/yyyy' }}</td>
-            <td>
-              <strong>{{ d.donorName }}</strong>
-              <small class="text-muted d-block" *ngIf="d.donorEmail">{{ d.donorEmail }}</small>
-            </td>
-            <td>
-              <span class="badge bg-purple-soft text-purple border">
-                {{ d.purpose }}
-              </span>
-            </td>
-            <td>
-              <span class="badge bg-light text-dark border">{{ d.paymentMethod }}</span>
-            </td>
-            <td class="text-end fw-bold text-teal fs-6">
-              {{ d.amount | number:'1.0-0' }} FCFA
-            </td>
-          </tr>
-          <tr *ngIf="filteredDonations.length === 0">
-            <td colspan="6" class="text-center py-4 text-muted">
-              Aucun don enregistré pour ce critère.
-            </td>
-          </tr>
+          @for (d of filteredDonations; track d) {
+            <tr>
+              <td class="font-monospace fw-bold text-teal">{{ d.receiptNumber }}</td>
+              <td>{{ d.donationDate | date:'dd/MM/yyyy' }}</td>
+              <td>
+                <strong>{{ d.donorName }}</strong>
+                @if (d.donorEmail) {
+                  <small class="text-muted d-block">{{ d.donorEmail }}</small>
+                }
+              </td>
+              <td>
+                <span class="badge bg-purple-soft text-purple border">
+                  {{ d.purpose }}
+                </span>
+              </td>
+              <td>
+                <span class="badge bg-light text-dark border">{{ d.paymentMethod }}</span>
+              </td>
+              <td class="text-end fw-bold text-teal fs-6">
+                {{ d.amount | number:'1.0-0' }} FCFA
+              </td>
+            </tr>
+          }
+          @if (filteredDonations.length === 0) {
+            <tr>
+              <td colspan="6" class="text-center py-4 text-muted">
+                Aucun don enregistré pour ce critère.
+              </td>
+            </tr>
+          }
         </tbody>
       </table>
     </div>
@@ -89,48 +101,54 @@
 </div>
 
 <!-- Modal Enregistrement d'un Don -->
-<div *ngIf="isDonationModalOpen" class="modal-backdrop-custom" (click)="closeDonationModal()">
-  <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
-    <div class="modal-header-custom p-3 border-bottom d-flex justify-content-between align-items-center">
-      <h5 class="mb-0 fw-bold"><i class="bi bi-gift-fill text-danger me-2"></i> Enregistrer un Don / Mécénat</h5>
-      <button class="btn-close" (click)="closeDonationModal()"></button>
-    </div>
-    <div class="p-3">
-      <form (ngSubmit)="onSubmitDonation()">
-        <div class="mb-3">
-          <label class="form-label fw-bold small">Nom complet du donateur / Entreprise *</label>
-          <input type="text" class="form-control" [(ngModel)]="newDonorName" name="newDonorName" placeholder="Ex: Dr. Fatou Diop (Alumni 2018)" required />
-        </div>
-        <div class="mb-3">
-          <label class="form-label fw-bold small">Adresse Email (pour envoi du reçu)</label>
-          <input type="email" class="form-control" [(ngModel)]="newDonorEmail" name="newDonorEmail" placeholder="donateur@exemple.com" />
-        </div>
-        <div class="row g-2 mb-3">
-          <div class="col-6">
-            <label class="form-label fw-bold small">Montant du Don (FCFA) *</label>
-            <input type="number" class="form-control" [(ngModel)]="newAmount" name="newAmount" min="500" step="5000" required />
+@if (isDonationModalOpen) {
+  <div class="modal-backdrop-custom" (click)="closeDonationModal()">
+    <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+      <div class="modal-header-custom p-3 border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-gift-fill text-danger me-2"></i> Enregistrer un Don / Mécénat</h5>
+        <button class="btn-close" (click)="closeDonationModal()"></button>
+      </div>
+      <div class="p-3">
+        <form (ngSubmit)="onSubmitDonation()">
+          <div class="mb-3">
+            <label class="form-label fw-bold small">Nom complet du donateur / Entreprise *</label>
+            <input type="text" class="form-control" [(ngModel)]="newDonorName" name="newDonorName" placeholder="Ex: Dr. Fatou Diop (Alumni 2018)" required />
           </div>
-          <div class="col-6">
-            <label class="form-label fw-bold small">Mode de règlement *</label>
-            <select class="form-select" [(ngModel)]="newPaymentMethod" name="newPaymentMethod">
-              <option value="WAVE_MONEY">Wave Money</option>
-              <option value="ORANGE_MONEY">Orange Money</option>
-              <option value="CASH">Espèces</option>
-              <option value="VIREMENT">Virement bancaire</option>
+          <div class="mb-3">
+            <label class="form-label fw-bold small">Adresse Email (pour envoi du reçu)</label>
+            <input type="email" class="form-control" [(ngModel)]="newDonorEmail" name="newDonorEmail" placeholder="donateur@exemple.com" />
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-bold small">Montant du Don (FCFA) *</label>
+              <input type="number" class="form-control" [(ngModel)]="newAmount" name="newAmount" min="500" step="5000" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-bold small">Mode de règlement *</label>
+              <select class="form-select" [(ngModel)]="newPaymentMethod" name="newPaymentMethod">
+                <option value="WAVE_MONEY">Wave Money</option>
+                <option value="ORANGE_MONEY">Orange Money</option>
+                <option value="CASH">Espèces</option>
+                <option value="VIREMENT">Virement bancaire</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-bold small">Affectation du Don *</label>
+            <select class="form-select" [(ngModel)]="newPurpose" name="newPurpose">
+              @for (p of purposes; track p) {
+                <option [value]="p">{{ p }}</option>
+              }
             </select>
           </div>
-        </div>
-        <div class="mb-3">
-          <label class="form-label fw-bold small">Affectation du Don *</label>
-          <select class="form-select" [(ngModel)]="newPurpose" name="newPurpose">
-            <option *ngFor="let p of purposes" [value]="p">{{ p }}</option>
-          </select>
-        </div>
-        <button type="submit" class="btn btn-teal w-100 py-2 fw-bold" [disabled]="isSavingDonation || !newDonorName.trim() || newAmount <= 0">
-          <span *ngIf="isSavingDonation" class="spinner-border spinner-border-sm me-1"></span>
-          Valider & Émettre l'Attestation de Don
-        </button>
-      </form>
+          <button type="submit" class="btn btn-teal w-100 py-2 fw-bold" [disabled]="isSavingDonation || !newDonorName.trim() || newAmount <= 0">
+            @if (isSavingDonation) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            Valider & Émettre l'Attestation de Don
+          </button>
+        </form>
+      </div>
     </div>
   </div>
-</div>
+}

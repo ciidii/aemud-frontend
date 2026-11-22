@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnInit} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {BehaviorSubject, Observable, switchMap} from 'rxjs';
 import {BourseModel} from '../../../../core/models/bourse.model';
@@ -6,15 +6,17 @@ import {BourseService} from '../../services/bourse.service';
 import {NotificationService} from '../../../../core/services/notification.service';
 import {SkeletonLoaderComponent} from '../../../../shared/components/skeleton-loader/skeleton-loader.component';
 import {ModalComponent} from '../../../../shared/components/modal/modal.component';
-import {ConfirmDeleteModalComponent} from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import {
+  ConfirmDeleteModalComponent
+} from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import {BourseFormComponent} from '../bourse-form/bourse-form.component';
 
 @Component({
-  selector: 'app-bourse-admin',
-  standalone: true,
-  imports: [CommonModule, SkeletonLoaderComponent, ModalComponent, BourseFormComponent, ConfirmDeleteModalComponent],
-  templateUrl: './bourse-admin.component.html',
-  styleUrls: ['./bourse-admin.component.css']
+    selector: 'app-bourse-admin',
+    imports: [CommonModule, SkeletonLoaderComponent, ModalComponent, BourseFormComponent, ConfirmDeleteModalComponent],
+    templateUrl: './bourse-admin.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./bourse-admin.component.css']
 })
 export class BourseAdminComponent implements OnInit {
   bourses$!: Observable<BourseModel[]>;

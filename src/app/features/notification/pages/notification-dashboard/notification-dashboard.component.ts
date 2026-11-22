@@ -1,12 +1,12 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {ChangeDetectionStrategy, Component} from '@angular/core';
+
 
 @Component({
-  selector: 'app-notification-dashboard',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './notification-dashboard.component.html',
-  styleUrl: './notification-dashboard.component.scss'
+    selector: 'app-notification-dashboard',
+    imports: [],
+    templateUrl: './notification-dashboard.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './notification-dashboard.component.scss'
 })
 export class NotificationDashboardComponent {
 

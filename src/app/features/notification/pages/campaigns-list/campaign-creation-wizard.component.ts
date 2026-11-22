@@ -1,9 +1,17 @@
-import { Component, EventEmitter, OnInit, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators, ValidatorFn, ValidationErrors } from '@angular/forms';
-import { CampaignService, RecipientGroupDto, SmsModelDTO, CampaignRequestDto } from '../../services/campaign.service';
-import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
-import { NotificationService as AppNotificationService } from '../../../../core/services/notification.service';
+import {ChangeDetectionStrategy, Component, EventEmitter, OnInit, Output} from '@angular/core';
+import {CommonModule} from '@angular/common';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  ValidatorFn,
+  Validators
+} from '@angular/forms';
+import {CampaignRequestDto, CampaignService, RecipientGroupDto, SmsModelDTO} from '../../services/campaign.service';
+import {debounceTime, distinctUntilChanged} from 'rxjs/operators';
+import {NotificationService as AppNotificationService} from '../../../../core/services/notification.service';
 
 // Custom validator to ensure either smsTemplateId OR customMessage is provided, but not both.
 const messageContentValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
@@ -18,10 +26,10 @@ const messageContentValidator: ValidatorFn = (control: AbstractControl): Validat
   if (control.get('currentStep')?.value !== 3) {
     return null;
   }
-  
+
   const hasTemplate = !!smsTemplateId.value;
   const hasCustomMessage = !!customMessage.value?.trim();
-  
+
   if (hasTemplate && hasCustomMessage) {
     return { bothMessageContentsProvided: true };
   }
@@ -32,20 +40,20 @@ const messageContentValidator: ValidatorFn = (control: AbstractControl): Validat
 };
 
 @Component({
-  selector: 'app-campaign-creation-wizard',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './campaign-creation-wizard.component.html',
-  styleUrl: './campaign-creation-wizard.component.scss'
+    selector: 'app-campaign-creation-wizard',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './campaign-creation-wizard.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './campaign-creation-wizard.component.scss'
 })
 export class CampaignCreationWizardComponent implements OnInit {
   @Output() campaignCreated = new EventEmitter<void>();
 
   isVisible = false;
   currentStep = 1;
-  
+
   wizardForm: FormGroup;
-  
+
   // Step 2 Data
   recipientGroups: RecipientGroupDto[] = [];
   filteredRecipientGroups: RecipientGroupDto[] = [];
@@ -63,7 +71,7 @@ export class CampaignCreationWizardComponent implements OnInit {
 
   // Step 4 Data
   isCreatingCampaign = false;
-  
+
   constructor(
     private fb: FormBuilder,
     private campaignService: CampaignService,
@@ -79,7 +87,7 @@ export class CampaignCreationWizardComponent implements OnInit {
       customMessage: ['']
     }, { validators: messageContentValidator });
   }
-  
+
   ngOnInit(): void {
     // Listen for changes in searchKeyword to filter recipient groups
     this.wizardForm.get('searchKeyword')?.valueChanges
@@ -101,11 +109,11 @@ export class CampaignCreationWizardComponent implements OnInit {
         this.filterMessageTemplates(keyword);
       });
   }
-  
+
   open() {
     this.isVisible = true;
   }
-  
+
   close() {
     if (this.isCreatingCampaign) return;
     this.isVisible = false;
@@ -119,12 +127,12 @@ export class CampaignCreationWizardComponent implements OnInit {
     this.selectedGroup = null;
     this.selectedTemplate = null;
   }
-  
+
   nextStep() {
     if (this.isStepInvalid(this.currentStep)) {
       return;
     }
-    
+
     if (this.currentStep < 4) {
       this.currentStep++;
       this.wizardForm.get('currentStep')?.setValue(this.currentStep);
@@ -134,7 +142,7 @@ export class CampaignCreationWizardComponent implements OnInit {
       this.createCampaign();
     }
   }
-  
+
   previousStep() {
     if (this.currentStep > 1) {
       this.currentStep--;
@@ -170,7 +178,7 @@ export class CampaignCreationWizardComponent implements OnInit {
     }
     return false;
   }
-  
+
   isNextButtonDisabled(): boolean {
     return this.isCreatingCampaign || this.isStepInvalid(this.currentStep);
   }
@@ -219,14 +227,14 @@ export class CampaignCreationWizardComponent implements OnInit {
 
   setMessageType(type: 'template' | 'custom') {
     this.messageType = type;
-    
+
     if (type === 'template') {
       this.wizardForm.get('customMessage')?.setValue('');
     } else {
       this.wizardForm.get('smsTemplateId')?.setValue(null);
       this.selectedTemplate = null;
     }
-    
+
     if (type === 'template' && this.messageTemplates.length === 0) {
       this.loadSmsTemplates();
     }
@@ -271,7 +279,7 @@ export class CampaignCreationWizardComponent implements OnInit {
       return;
     }
     this.isCreatingCampaign = true;
-    
+
     const formValue = this.wizardForm.value;
     const payload: CampaignRequestDto = {
       campaignName: formValue.campaignName,

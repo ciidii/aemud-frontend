@@ -4,14 +4,14 @@ import {Observable} from 'rxjs';
 import {environment} from '../../../../environments/environment';
 import {ResponseEntityApi} from '../../../core/models/response-entity-api';
 import {
+  ContributionDto,
   DebtSummaryDto,
   DonationDto,
   FinancialDashboardDto,
   ManualPaymentRequest,
   MemberFinancialCalendarDto,
   PaymentReceiptDto,
-  SmartPaymentRequest,
-  ContributionDto
+  SmartPaymentRequest
 } from '../models/finance.model';
 
 @Injectable({

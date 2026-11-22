@@ -6,15 +6,19 @@
         <div class="left-section">
           <div class="title-with-badge">
             <h1 class="page-title">Gestion des Mandats</h1>
-            <span class="count-badge" *ngIf="!isLoading">
-              <i class="bi bi-calendar-range-fill"></i>
-              {{ allMandats.length }} mandat{{ allMandats.length > 1 ? 's' : '' }}
-            </span>
-            <span class="active-mandat-indicator" *ngIf="activeMandat && !isLoading">
-              <span class="pulse-dot"></span>
-              <span class="indicator-label">Actif :</span>
-              <strong>{{ activeMandat.nom }}</strong>
-            </span>
+            @if (!isLoading) {
+              <span class="count-badge">
+                <i class="bi bi-calendar-range-fill"></i>
+                {{ allMandats.length }} mandat{{ allMandats.length > 1 ? 's' : '' }}
+              </span>
+            }
+            @if (activeMandat && !isLoading) {
+              <span class="active-mandat-indicator">
+                <span class="pulse-dot"></span>
+                <span class="indicator-label">Actif :</span>
+                <strong>{{ activeMandat.nom }}</strong>
+              </span>
+            }
           </div>
           <p class="page-subtitle">Pilotez la gouvernance temporelle de l'AEMUD, les cycles administratifs et les campagnes d'adhésion.</p>
         </div>
@@ -36,196 +40,230 @@
       <div class="search-input-wrapper">
         <i class="bi bi-search search-icon"></i>
         <input type="text"
-               class="search-input"
-               [(ngModel)]="searchTerm"
-               (ngModelChange)="onSearchChange()"
-               placeholder="Rechercher par nom de mandat ou phase..."
-               aria-label="Rechercher un mandat">
-        <button *ngIf="searchTerm"
-                type="button"
-                class="btn-clear-search"
-                (click)="clearSearch()"
-                title="Effacer la recherche">
-          <i class="bi bi-x-circle-fill"></i>
-        </button>
+          class="search-input"
+          [(ngModel)]="searchTerm"
+          (ngModelChange)="onSearchChange()"
+          placeholder="Rechercher par nom de mandat ou phase..."
+          aria-label="Rechercher un mandat">
+          @if (searchTerm) {
+            <button
+              type="button"
+              class="btn-clear-search"
+              (click)="clearSearch()"
+              title="Effacer la recherche">
+              <i class="bi bi-x-circle-fill"></i>
+            </button>
+          }
+        </div>
+
+        <!-- Segment Quick Filter Tabs (Same level on desktop, underneath on mobile) -->
+        <div class="status-tabs-nav">
+          @for (tab of statusTabs; track tab) {
+            <button
+              type="button"
+              class="tab-pill"
+              [class.active]="selectedTab === tab.value"
+              (click)="setFilterTab(tab.value)">
+              <i class="bi" [ngClass]="tab.icon"></i>
+              <span>{{ tab.label }}</span>
+              <span class="tab-count">({{ getTabCount(tab.value) }})</span>
+            </button>
+          }
+        </div>
       </div>
 
-      <!-- Segment Quick Filter Tabs (Same level on desktop, underneath on mobile) -->
-      <div class="status-tabs-nav">
-        <button *ngFor="let tab of statusTabs"
-                type="button"
-                class="tab-pill"
-                [class.active]="selectedTab === tab.value"
-                (click)="setFilterTab(tab.value)">
-          <i class="bi" [ngClass]="tab.icon"></i>
-          <span>{{ tab.label }}</span>
-          <span class="tab-count">({{ getTabCount(tab.value) }})</span>
-        </button>
-      </div>
+      <!-- Active Search Stats -->
+      @if (searchTerm) {
+        <div class="search-stats">
+          <span>{{ filteredMandats.length }} résultat{{ filteredMandats.length > 1 ? 's' : '' }} trouvé{{ filteredMandats.length > 1 ? 's' : '' }}</span>
+        </div>
+      }
     </div>
 
-    <!-- Active Search Stats -->
-    <div class="search-stats" *ngIf="searchTerm">
-      <span>{{ filteredMandats.length }} résultat{{ filteredMandats.length > 1 ? 's' : '' }} trouvé{{ filteredMandats.length > 1 ? 's' : '' }}</span>
-    </div>
+    <!-- Main Content -->
+    <main class="page-content">
+      <!-- Loading Skeleton Grid -->
+      @if (isLoading) {
+        <div class="loading-grid">
+          @for (_ of [1, 2, 3]; track _) {
+            <div class="mandate-card skeleton-card">
+              <div class="skeleton-shimmer skeleton-title"></div>
+              <div class="skeleton-shimmer skeleton-line"></div>
+              <div class="skeleton-shimmer skeleton-box"></div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Error State -->
+      @if (!isLoading && hasError) {
+        <div class="error-container">
+          <i class="bi bi-exclamation-triangle-fill error-icon"></i>
+          <h3>Impossible de charger les mandats</h3>
+          <p>Une erreur est survenue lors de la communication avec le serveur.</p>
+          <button (click)="loadPeriodeMandats()" type="button" class="btn-retry">
+            <i class="bi bi-arrow-clockwise"></i> Réessayer
+          </button>
+        </div>
+      }
+
+      <!-- Data State -->
+      @if (!isLoading && !hasError) {
+        <div>
+          <!-- Empty State -->
+          @if (filteredMandats.length === 0) {
+            <div class="empty-state-card">
+              <div class="empty-icon-circle">
+                <i class="bi bi-calendar4-week"></i>
+              </div>
+              <h2>Aucun mandat trouvé</h2>
+              @if (searchTerm) {
+                <p>Aucun mandat ne correspond à votre recherche "<strong>{{ searchTerm }}</strong>".</p>
+              }
+              @if (!searchTerm && selectedTab === 'ALL') {
+                <p>Démarrez la gouvernance en créant le premier mandat de l'association.</p>
+              }
+              @if (!searchTerm && selectedTab !== 'ALL') {
+                <p>Aucun mandat ne correspond à ce filtre actuellement.</p>
+              }
+              <div class="empty-actions">
+                @if (searchTerm) {
+                  <button (click)="clearSearch()" type="button" class="btn-clear-filter">
+                    <i class="bi bi-x-lg"></i> Réinitialiser la recherche
+                  </button>
+                }
+                @if (!searchTerm && selectedTab === 'ALL') {
+                  <button (click)="goToAdd()" type="button" class="btn-action btn-primary">
+                    <i class="bi bi-plus-lg"></i> Créer une période de mandat
+                  </button>
+                }
+              </div>
+            </div>
+          }
+          <!-- Mandates Grid -->
+          @if (filteredMandats.length > 0) {
+            <div class="mandates-grid">
+              @for (mandat of filteredMandats; track mandat) {
+                <article
+                  (click)="goToDetail(mandat.id)"
+                  [class.is-active-mandat]="mandat.status === 'ACTIVE' || mandat.estActif"
+                  class="mandate-card">
+                  <!-- Card Header -->
+                  <div class="card-header-row">
+                    <div class="mandat-name-wrapper">
+                      <h2 class="mandat-nom">{{ mandat.nom }}</h2>
+                    </div>
+                    <div class="status-indicator">
+                      <span class="badge-status" [ngClass]="getMandatStatusBadge(mandat).class">
+                        @if (mandat.status === 'ACTIVE' || mandat.estActif) {
+                          <span class="pulse-dot"></span>
+                        }
+                        <i class="bi" [ngClass]="getMandatStatusBadge(mandat).icon"></i>
+                        {{ getMandatStatusBadge(mandat).label }}
+                      </span>
+                    </div>
+                  </div>
+                  <!-- Card Body -->
+                  <div class="card-body-content">
+                    <!-- Dates Range Box -->
+                    <div class="date-range-box">
+                      <div class="date-col">
+                        <span class="date-label">Date Début</span>
+                        <span class="date-value">
+                          <i class="bi bi-calendar-event"></i>
+                          {{ dateArrayToString(mandat.dateDebut) | date: 'dd MMMM yyyy' : '' : 'fr' }}
+                        </span>
+                      </div>
+                      <div class="date-separator">
+                        <i class="bi bi-arrow-right"></i>
+                      </div>
+                      <div class="date-col">
+                        <span class="date-label">Date Fin</span>
+                        <span class="date-value">
+                          <i class="bi bi-calendar-check"></i>
+                          {{ dateArrayToString(mandat.dateFin) | date: 'dd MMMM yyyy' : '' : 'fr' }}
+                        </span>
+                      </div>
+                    </div>
+                    <!-- Phases Summary & Mini Badges -->
+                    <div class="phases-summary-section">
+                      <div class="phases-title-row">
+                        <span class="phases-count-label">
+                          <i class="bi bi-layers-fill"></i>
+                          {{ mandat.phases.length }} Phase{{ mandat.phases.length > 1 ? 's' : '' }}
+                        </span>
+                      </div>
+                      <div class="phases-mini-pills">
+                        @for (phase of mandat.phases; track phase) {
+                          <div
+                            [ngClass]="getPhaseStatusBadge(phase).class"
+                            class="phase-mini-pill"
+                            title="Phase {{ phase.nom }} - {{ getPhaseStatusBadge(phase).label }}">
+                            <span class="pill-name">{{ phase.nom }}</span>
+                            <span class="pill-badge-txt">{{ getPhaseStatusBadge(phase).label }}</span>
+                          </div>
+                        }
+                        @if (mandat.phases.length === 0) {
+                          <div class="no-phases-text">
+                            <span>Aucune phase configurée</span>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Card Footer Actions -->
+                  <div class="card-footer-actions" (click)="$event.stopPropagation()">
+                    @if (mandat.status !== 'ACTIVE' && !mandat.estActif) {
+                      <button
+                        (click)="activateMandat(mandat, $event)"
+                        [disabled]="isActivatingId === mandat.id"
+                        type="button"
+                        class="btn-action-card btn-activate"
+                        title="Définir ce mandat comme actif">
+                        @if (isActivatingId !== mandat.id) {
+                          <i class="bi bi-lightning-charge-fill"></i>
+                        }
+                        @if (isActivatingId === mandat.id) {
+                          <span class="spinner-border spinner-border-sm me-1"></span>
+                        }
+                        <span>Activer</span>
+                      </button>
+                    }
+                    <button (click)="goToDetail(mandat.id)"
+                      type="button"
+                      class="btn-action-card btn-view"
+                      title="Voir les détails et phases">
+                      <i class="bi bi-eye"></i>
+                      <span>Détail</span>
+                    </button>
+                    <button (click)="goToEdit(mandat.id, $event)"
+                      type="button"
+                      class="btn-action-card btn-edit"
+                      title="Modifier le mandat">
+                      <i class="bi bi-pencil"></i>
+                      <span class="btn-text">Modifier</span>
+                    </button>
+                    <button (click)="openDeleteModal(mandat, $event)"
+                      type="button"
+                      class="btn-action-card btn-delete"
+                      title="Supprimer le mandat">
+                      <i class="bi bi-trash3"></i>
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </div>
+      }
+    </main>
   </div>
 
-  <!-- Main Content -->
-  <main class="page-content">
-    <!-- Loading Skeleton Grid -->
-    <div *ngIf="isLoading" class="loading-grid">
-      <div *ngFor="let _ of [1, 2, 3]" class="mandate-card skeleton-card">
-        <div class="skeleton-shimmer skeleton-title"></div>
-        <div class="skeleton-shimmer skeleton-line"></div>
-        <div class="skeleton-shimmer skeleton-box"></div>
-      </div>
-    </div>
-
-    <!-- Error State -->
-    <div *ngIf="!isLoading && hasError" class="error-container">
-      <i class="bi bi-exclamation-triangle-fill error-icon"></i>
-      <h3>Impossible de charger les mandats</h3>
-      <p>Une erreur est survenue lors de la communication avec le serveur.</p>
-      <button (click)="loadPeriodeMandats()" type="button" class="btn-retry">
-        <i class="bi bi-arrow-clockwise"></i> Réessayer
-      </button>
-    </div>
-
-    <!-- Data State -->
-    <div *ngIf="!isLoading && !hasError">
-      <!-- Empty State -->
-      <div *ngIf="filteredMandats.length === 0" class="empty-state-card">
-        <div class="empty-icon-circle">
-          <i class="bi bi-calendar4-week"></i>
-        </div>
-        <h2>Aucun mandat trouvé</h2>
-        <p *ngIf="searchTerm">Aucun mandat ne correspond à votre recherche "<strong>{{ searchTerm }}</strong>".</p>
-        <p *ngIf="!searchTerm && selectedTab === 'ALL'">Démarrez la gouvernance en créant le premier mandat de l'association.</p>
-        <p *ngIf="!searchTerm && selectedTab !== 'ALL'">Aucun mandat ne correspond à ce filtre actuellement.</p>
-        
-        <div class="empty-actions">
-          <button *ngIf="searchTerm" (click)="clearSearch()" type="button" class="btn-clear-filter">
-            <i class="bi bi-x-lg"></i> Réinitialiser la recherche
-          </button>
-          <button *ngIf="!searchTerm && selectedTab === 'ALL'" (click)="goToAdd()" type="button" class="btn-action btn-primary">
-            <i class="bi bi-plus-lg"></i> Créer une période de mandat
-          </button>
-        </div>
-      </div>
-
-      <!-- Mandates Grid -->
-      <div *ngIf="filteredMandats.length > 0" class="mandates-grid">
-        <article *ngFor="let mandat of filteredMandats"
-                 (click)="goToDetail(mandat.id)"
-                 [class.is-active-mandat]="mandat.status === 'ACTIVE' || mandat.estActif"
-                 class="mandate-card">
-
-          <!-- Card Header -->
-          <div class="card-header-row">
-            <div class="mandat-name-wrapper">
-              <h2 class="mandat-nom">{{ mandat.nom }}</h2>
-            </div>
-            <div class="status-indicator">
-              <span class="badge-status" [ngClass]="getMandatStatusBadge(mandat).class">
-                <span *ngIf="mandat.status === 'ACTIVE' || mandat.estActif" class="pulse-dot"></span>
-                <i class="bi" [ngClass]="getMandatStatusBadge(mandat).icon"></i>
-                {{ getMandatStatusBadge(mandat).label }}
-              </span>
-            </div>
-          </div>
-
-          <!-- Card Body -->
-          <div class="card-body-content">
-            <!-- Dates Range Box -->
-            <div class="date-range-box">
-              <div class="date-col">
-                <span class="date-label">Date Début</span>
-                <span class="date-value">
-                  <i class="bi bi-calendar-event"></i>
-                  {{ dateArrayToString(mandat.dateDebut) | date: 'dd MMMM yyyy' : '' : 'fr' }}
-                </span>
-              </div>
-              <div class="date-separator">
-                <i class="bi bi-arrow-right"></i>
-              </div>
-              <div class="date-col">
-                <span class="date-label">Date Fin</span>
-                <span class="date-value">
-                  <i class="bi bi-calendar-check"></i>
-                  {{ dateArrayToString(mandat.dateFin) | date: 'dd MMMM yyyy' : '' : 'fr' }}
-                </span>
-              </div>
-            </div>
-
-            <!-- Phases Summary & Mini Badges -->
-            <div class="phases-summary-section">
-              <div class="phases-title-row">
-                <span class="phases-count-label">
-                  <i class="bi bi-layers-fill"></i>
-                  {{ mandat.phases.length }} Phase{{ mandat.phases.length > 1 ? 's' : '' }}
-                </span>
-              </div>
-              <div class="phases-mini-pills">
-                <div *ngFor="let phase of mandat.phases"
-                     [ngClass]="getPhaseStatusBadge(phase).class"
-                     class="phase-mini-pill"
-                     title="Phase {{ phase.nom }} - {{ getPhaseStatusBadge(phase).label }}">
-                  <span class="pill-name">{{ phase.nom }}</span>
-                  <span class="pill-badge-txt">{{ getPhaseStatusBadge(phase).label }}</span>
-                </div>
-                <div *ngIf="mandat.phases.length === 0" class="no-phases-text">
-                  <span>Aucune phase configurée</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Card Footer Actions -->
-          <div class="card-footer-actions" (click)="$event.stopPropagation()">
-            <button *ngIf="mandat.status !== 'ACTIVE' && !mandat.estActif"
-                    (click)="activateMandat(mandat, $event)"
-                    [disabled]="isActivatingId === mandat.id"
-                    type="button"
-                    class="btn-action-card btn-activate"
-                    title="Définir ce mandat comme actif">
-              <i class="bi bi-lightning-charge-fill" *ngIf="isActivatingId !== mandat.id"></i>
-              <span class="spinner-border spinner-border-sm me-1" *ngIf="isActivatingId === mandat.id"></span>
-              <span>Activer</span>
-            </button>
-
-            <button (click)="goToDetail(mandat.id)"
-                    type="button"
-                    class="btn-action-card btn-view"
-                    title="Voir les détails et phases">
-              <i class="bi bi-eye"></i>
-              <span>Détail</span>
-            </button>
-
-            <button (click)="goToEdit(mandat.id, $event)"
-                    type="button"
-                    class="btn-action-card btn-edit"
-                    title="Modifier le mandat">
-              <i class="bi bi-pencil"></i>
-              <span class="btn-text">Modifier</span>
-            </button>
-
-            <button (click)="openDeleteModal(mandat, $event)"
-                    type="button"
-                    class="btn-action-card btn-delete"
-                    title="Supprimer le mandat">
-              <i class="bi bi-trash3"></i>
-            </button>
-          </div>
-        </article>
-      </div>
-    </div>
-  </main>
-</div>
-
-<!-- Confirm Delete Modal -->
-<app-confirm-delete-modal
-  *ngIf="isDeleteModalOpen"
-  [itemCount]="1"
-  (confirm)="confirmDelete()"
-  (close)="closeDeleteModal()">
-</app-confirm-delete-modal>
+  <!-- Confirm Delete Modal -->
+  @if (isDeleteModalOpen) {
+    <app-confirm-delete-modal
+      [itemCount]="1"
+      (confirm)="confirmDelete()"
+      (close)="closeDeleteModal()">
+    </app-confirm-delete-modal>
+  }

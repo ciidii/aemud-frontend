@@ -1,19 +1,20 @@
-import {Component, inject, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject, OnInit} from '@angular/core';
 import {FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators} from "@angular/forms";
 import {Router, RouterLink} from "@angular/router";
 import {AuthHttpService} from "../../services/auth-http.service";
-import {AsyncPipe, NgIf} from "@angular/common";
+import {AsyncPipe} from "@angular/common";
 import {BehaviorSubject, finalize, switchMap} from "rxjs";
-import {UserModel} from "../../../../core/models/user.model";
 import {FormErrorService} from "../../../../core/services/form-error.service";
-import {ValidationMessageComponent} from "../../../../shared/components/validation-message/validation-message.component";
+import {
+  ValidationMessageComponent
+} from "../../../../shared/components/validation-message/validation-message.component";
 
 @Component({
-  selector: 'app-login',
-  templateUrl: './login.component.html',
-  styleUrls: ['./login.component.scss'],
-  standalone: true,
-  imports: [FormsModule, ReactiveFormsModule, NgIf, RouterLink, AsyncPipe, ValidationMessageComponent]
+    selector: 'app-login',
+    templateUrl: './login.component.html',
+    styleUrls: ['./login.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [FormsModule, ReactiveFormsModule, RouterLink, AsyncPipe, ValidationMessageComponent]
 })
 export class LoginComponent implements OnInit {
   formGroup!: FormGroup;

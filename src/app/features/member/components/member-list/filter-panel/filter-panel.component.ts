@@ -1,4 +1,13 @@
-import {Component, EventEmitter, inject, Input, OnDestroy, OnInit, Output} from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  inject,
+  Input,
+  OnDestroy,
+  OnInit,
+  Output
+} from '@angular/core';
 import {FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {
   CustomMultiselectComponent
@@ -16,15 +25,15 @@ import {PhaseHttpService} from "../../../../configuration/periode-mandat/service
 import {PeriodeMandatHttpService} from "../../../../configuration/periode-mandat/services/periode-mandat-http.service";
 
 @Component({
-  selector: 'app-filter-panel',
-  standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    CustomMultiselectComponent,
-    AsyncPipe
-  ],
-  templateUrl: './filter-panel.component.html',
-  styleUrl: './filter-panel.component.scss'
+    selector: 'app-filter-panel',
+    imports: [
+        ReactiveFormsModule,
+        CustomMultiselectComponent,
+        AsyncPipe
+    ],
+    templateUrl: './filter-panel.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './filter-panel.component.scss'
 })
 export class FilterPanelComponent implements OnInit, OnDestroy {
   @Input() isOpen = false;

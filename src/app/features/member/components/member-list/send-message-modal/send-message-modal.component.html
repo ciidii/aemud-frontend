@@ -27,17 +27,21 @@
               </button>
             </div>
             <textarea class="form-control" formControlName="message" id="message"
-                      placeholder="Entrez votre message ici..."
-                      rows="5"></textarea>
+              placeholder="Entrez votre message ici..."
+            rows="5"></textarea>
             <div class="char-counter">
               {{ charCount }}/160 ({{ smsCount }} SMS)
             </div>
-            <div *ngIf="recipientNumbers.length === 0" class="text-warning small mt-1">
-              Aucun destinataire sélectionné. Sélectionnez au moins un membre pour envoyer le message.
-            </div>
-            <div *ngIf="recipientNumbers.length > 50" class="text-warning small mt-1">
-              Attention, vous allez envoyer un message à {{ recipientNumbers.length }} membres.
-            </div>
+            @if (recipientNumbers.length === 0) {
+              <div class="text-warning small mt-1">
+                Aucun destinataire sélectionné. Sélectionnez au moins un membre pour envoyer le message.
+              </div>
+            }
+            @if (recipientNumbers.length > 50) {
+              <div class="text-warning small mt-1">
+                Attention, vous allez envoyer un message à {{ recipientNumbers.length }} membres.
+              </div>
+            }
           </div>
         </form>
       </div>
@@ -61,8 +65,10 @@
 </div>
 
 <!-- Template Selection Modal -->
-<app-template-select-modal
-  (close)="toggleTemplateModal()"
-  (templateSelected)="onTemplateSelected($event)"
-  *ngIf="isTemplateModalOpen">
-</app-template-select-modal>
+@if (isTemplateModalOpen) {
+  <app-template-select-modal
+    (close)="toggleTemplateModal()"
+    (templateSelected)="onTemplateSelected($event)"
+    >
+  </app-template-select-modal>
+}

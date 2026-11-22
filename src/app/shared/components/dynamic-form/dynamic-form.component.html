@@ -1,178 +1,188 @@
 <div #stepperTop class="dynamic-form-container">
 
   <!-- ================= 1. DESKTOP / TABLET STEPPER TRACK (>= 768px) ================= -->
-  <div *ngIf="isStepper && visibleGroups.length > 1" class="d-none d-md-block stepper-desktop-card mb-4 rounded-4 bg-white border shadow-sm">
-    <div #desktopTrackScrollContainer class="stepper-desktop-track-scroll px-3 py-3">
-      <div class="stepper-track" [class.dense-track]="visibleGroups.length > 4">
-        <ng-container *ngFor="let group of visibleGroups; let idx = index">
-          
-          <!-- Step Item -->
-          <div
-            class="step-item"
-            [class.active]="idx === currentStepIndex"
-            [class.completed]="idx < currentStepIndex"
-            [class.upcoming]="idx > currentStepIndex"
-            (click)="goToStep(idx)"
-            [title]="group.title"
-          >
-            <!-- Step Circle -->
-            <div class="step-circle flex-shrink-0">
-              <i *ngIf="idx < currentStepIndex" class="bi bi-check-lg"></i>
-              <span *ngIf="idx >= currentStepIndex">{{ idx + 1 }}</span>
+  @if (isStepper && visibleGroups.length > 1) {
+    <div class="d-none d-md-block stepper-desktop-card mb-4 rounded-4 bg-white border shadow-sm">
+      <div #desktopTrackScrollContainer class="stepper-desktop-track-scroll px-3 py-3">
+        <div class="stepper-track" [class.dense-track]="visibleGroups.length > 4">
+          @for (group of visibleGroups; track group; let idx = $index) {
+            <!-- Step Item -->
+            <div
+              class="step-item"
+              [class.active]="idx === currentStepIndex"
+              [class.completed]="idx < currentStepIndex"
+              [class.upcoming]="idx > currentStepIndex"
+              (click)="goToStep(idx)"
+              [title]="group.title"
+              >
+              <!-- Step Circle -->
+              <div class="step-circle flex-shrink-0">
+                @if (idx < currentStepIndex) {
+                  <i class="bi bi-check-lg"></i>
+                }
+                @if (idx >= currentStepIndex) {
+                  <span>{{ idx + 1 }}</span>
+                }
+              </div>
+              <!-- Step Label -->
+              <div class="step-label min-w-0">
+                <span class="step-sub">Étape {{ idx + 1 }}</span>
+                <span class="step-main" [title]="group.title">{{ group.title }}</span>
+              </div>
             </div>
-
-            <!-- Step Label -->
-            <div class="step-label min-w-0">
-              <span class="step-sub">Étape {{ idx + 1 }}</span>
-              <span class="step-main" [title]="group.title">{{ group.title }}</span>
-            </div>
-          </div>
-
-          <!-- Connector Line between steps -->
-          <div
-            *ngIf="idx < visibleGroups.length - 1"
-            class="step-connector flex-shrink-0"
-            [class.filled]="idx < currentStepIndex"
-          ></div>
-
-        </ng-container>
+            <!-- Connector Line between steps -->
+            @if (idx < visibleGroups.length - 1) {
+              <div
+                class="step-connector flex-shrink-0"
+                [class.filled]="idx < currentStepIndex"
+              ></div>
+            }
+          }
+        </div>
       </div>
     </div>
-  </div>
+  }
 
   <!-- ================= 2. MOBILE STEPPER CHIPS (< 768px) ================= -->
-  <div *ngIf="isStepper && visibleGroups.length > 1" class="d-md-none stepper-mobile-cockpit mb-3 p-2 rounded-4 bg-white border shadow-sm">
-    <div #chipsScrollContainer class="mobile-chips-scroll-wrapper">
-      <div class="mobile-chips-track">
-        <button
-          *ngFor="let group of visibleGroups; let idx = index"
-          type="button"
-          class="mobile-chip-btn"
-          [class.active]="idx === currentStepIndex"
-          [class.completed]="idx < currentStepIndex"
-          [class.upcoming]="idx > currentStepIndex"
-          (click)="goToStep(idx)"
-        >
-          <div class="chip-circle">
-            <i *ngIf="idx < currentStepIndex" class="bi bi-check-lg"></i>
-            <span *ngIf="idx >= currentStepIndex">{{ idx + 1 }}</span>
-          </div>
-          <span class="chip-title">{{ group.title }}</span>
-        </button>
+  @if (isStepper && visibleGroups.length > 1) {
+    <div class="d-md-none stepper-mobile-cockpit mb-3 p-2 rounded-4 bg-white border shadow-sm">
+      <div #chipsScrollContainer class="mobile-chips-scroll-wrapper">
+        <div class="mobile-chips-track">
+          @for (group of visibleGroups; track group; let idx = $index) {
+            <button
+              type="button"
+              class="mobile-chip-btn"
+              [class.active]="idx === currentStepIndex"
+              [class.completed]="idx < currentStepIndex"
+              [class.upcoming]="idx > currentStepIndex"
+              (click)="goToStep(idx)"
+              >
+              <div class="chip-circle">
+                @if (idx < currentStepIndex) {
+                  <i class="bi bi-check-lg"></i>
+                }
+                @if (idx >= currentStepIndex) {
+                  <span>{{ idx + 1 }}</span>
+                }
+              </div>
+              <span class="chip-title">{{ group.title }}</span>
+            </button>
+          }
+        </div>
       </div>
     </div>
-  </div>
+  }
 
   <!-- ================= 3. ACTIVE FORM STEP CARD ================= -->
-  <form *ngIf="form && schema && currentGroup" [formGroup]="form" (ngSubmit)="onSubmit()" class="dynamic-form-wrapper">
-
-    <div class="card shadow-sm border rounded-4 mb-4 form-step-card bg-white animate-fade-in">
-      
-      <!-- Card Header: Only shown when stepper is NOT active (single-page or non-stepper mode) -->
-      <div *ngIf="!isStepper || visibleGroups.length <= 1" class="card-header bg-white border-bottom py-3 px-3 px-md-4 rounded-top-4">
-        <div class="d-flex align-items-start justify-content-between gap-3">
-          <div class="d-flex align-items-start flex-grow-1 min-w-0">
-            <div class="step-indicator-bar me-3 mt-1 flex-shrink-0"></div>
-            <div class="flex-grow-1 min-w-0">
-              <h4 class="card-title mb-1 fw-bold text-dark text-break">{{ currentGroup.title }}</h4>
-              <p *ngIf="currentGroup.description" class="text-muted group-desc-text mb-0 text-break">
-                {{ currentGroup.description }}
-              </p>
+  @if (form && schema && currentGroup) {
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="dynamic-form-wrapper">
+      <div class="card shadow-sm border rounded-4 mb-4 form-step-card bg-white animate-fade-in">
+        <!-- Card Header: Only shown when stepper is NOT active (single-page or non-stepper mode) -->
+        @if (!isStepper || visibleGroups.length <= 1) {
+          <div class="card-header bg-white border-bottom py-3 px-3 px-md-4 rounded-top-4">
+            <div class="d-flex align-items-start justify-content-between gap-3">
+              <div class="d-flex align-items-start flex-grow-1 min-w-0">
+                <div class="step-indicator-bar me-3 mt-1 flex-shrink-0"></div>
+                <div class="flex-grow-1 min-w-0">
+                  <h4 class="card-title mb-1 fw-bold text-dark text-break">{{ currentGroup.title }}</h4>
+                  @if (currentGroup.description) {
+                    <p class="text-muted group-desc-text mb-0 text-break">
+                      {{ currentGroup.description }}
+                    </p>
+                  }
+                </div>
+              </div>
+              <span class="badge question-count-badge flex-shrink-0 d-none d-sm-inline-block text-nowrap">
+                {{ currentGroup.fields.length }} question{{ currentGroup.fields.length > 1 ? 's' : '' }}
+              </span>
             </div>
           </div>
-          <span class="badge question-count-badge flex-shrink-0 d-none d-sm-inline-block text-nowrap">
-            {{ currentGroup.fields.length }} question{{ currentGroup.fields.length > 1 ? 's' : '' }}
-          </span>
+        }
+        <!-- Card Body (Grid of Fields) -->
+        <div class="card-body p-3 p-md-4">
+          <!-- Context description banner if present (when stepper is active) -->
+          @if (isStepper && visibleGroups.length > 1 && currentGroup.description) {
+            <div class="group-description-banner mb-3 p-3 rounded-3 bg-light border-0">
+              <p class="text-muted small mb-0">
+                <i class="bi bi-info-circle-fill text-teal me-1"></i> {{ currentGroup.description }}
+              </p>
+            </div>
+          }
+          <div class="row g-3">
+            @for (field of currentGroup.fields; track field) {
+              <div
+                [class]="field.type === 'TEXTAREA' || field.type === 'MULTI_SELECT' ? 'col-12' : 'col-md-6 col-12'"
+                >
+                <app-dynamic-field
+                  [field]="field"
+                  [formGroup]="form"
+                ></app-dynamic-field>
+              </div>
+            }
+          </div>
         </div>
       </div>
-
-      <!-- Card Body (Grid of Fields) -->
-      <div class="card-body p-3 p-md-4">
-        
-        <!-- Context description banner if present (when stepper is active) -->
-        <div *ngIf="isStepper && visibleGroups.length > 1 && currentGroup.description" class="group-description-banner mb-3 p-3 rounded-3 bg-light border-0">
-          <p class="text-muted small mb-0">
-            <i class="bi bi-info-circle-fill text-teal me-1"></i> {{ currentGroup.description }}
-          </p>
-        </div>
-
-        <div class="row g-3">
+      <!-- ================= 4. STEPPER NAVIGATION FOOTER WITH PROGRESS LINE ================= -->
+      <div class="stepper-footer-card rounded-4 bg-white border shadow-sm overflow-hidden mb-4">
+        <!-- Continuous Fluid Progress Line right above navigation controls -->
+        <div class="progress footer-progress-track">
           <div
-            *ngFor="let field of currentGroup.fields"
-            [class]="field.type === 'TEXTAREA' || field.type === 'MULTI_SELECT' ? 'col-12' : 'col-md-6 col-12'"
-          >
-            <app-dynamic-field
-              [field]="field"
-              [formGroup]="form"
-            ></app-dynamic-field>
-          </div>
+            class="progress-bar footer-progress-fill"
+            role="progressbar"
+            [style.width.%]="progressPercentage"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          ></div>
         </div>
-      </div>
-
-    </div>
-
-    <!-- ================= 4. STEPPER NAVIGATION FOOTER WITH PROGRESS LINE ================= -->
-    <div class="stepper-footer-card rounded-4 bg-white border shadow-sm overflow-hidden mb-4">
-      
-      <!-- Continuous Fluid Progress Line right above navigation controls -->
-      <div class="progress footer-progress-track">
-        <div
-          class="progress-bar footer-progress-fill"
-          role="progressbar"
-          [style.width.%]="progressPercentage"
-          aria-valuemin="0"
-          aria-valuemax="100"
-        ></div>
-      </div>
-
-      <div class="p-3 p-md-4">
-        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3">
-          
-          <!-- Précédent Button -->
-          <button
-            type="button"
-            class="btn btn-outline-secondary btn-step-nav w-100 w-sm-auto order-2 order-sm-1 text-nowrap"
-            [disabled]="currentStepIndex === 0"
-            (click)="previousStep()"
-          >
-            <i class="bi bi-arrow-left me-2"></i> Précédent
-          </button>
-
-          <!-- Progress Indicator & Percentage (Accessible on both mobile & desktop) -->
-          <div class="d-flex align-items-center justify-content-center gap-2 order-sm-2 text-muted small-text flex-shrink-0 text-nowrap">
-            <span class="step-counter-pill">
-              Étape <strong class="text-dark">{{ currentStepIndex + 1 }}</strong> sur <strong class="text-dark">{{ visibleGroups.length }}</strong>
-              <span class="ms-2 footer-percent-tag">{{ progressPercentage }}%</span>
-            </span>
-          </div>
-
-          <!-- Suivant / Soumettre Button -->
-          <div class="w-100 w-sm-auto order-1 order-sm-3">
+        <div class="p-3 p-md-4">
+          <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3">
+            <!-- Précédent Button -->
             <button
-              *ngIf="!isLastStep"
               type="button"
-              class="btn btn-teal text-white btn-step-nav w-100 w-sm-auto fw-semibold shadow-sm text-nowrap"
-              (click)="nextStep()"
-            >
-              Continuer <i class="bi bi-arrow-right ms-2"></i>
+              class="btn btn-outline-secondary btn-step-nav w-100 w-sm-auto order-2 order-sm-1 text-nowrap"
+              [disabled]="currentStepIndex === 0"
+              (click)="previousStep()"
+              >
+              <i class="bi bi-arrow-left me-2"></i> Précédent
             </button>
-
-            <button
-              *ngIf="isLastStep"
-              type="submit"
-              class="btn btn-teal text-white btn-step-nav w-100 w-sm-auto fw-semibold shadow-sm text-nowrap"
-              [disabled]="isSubmitting"
-            >
-              <span *ngIf="isSubmitting" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-              <i *ngIf="!isSubmitting" class="bi bi-check2-circle me-2"></i>
-              {{ submitButtonText }}
-            </button>
+            <!-- Progress Indicator & Percentage (Accessible on both mobile & desktop) -->
+            <div class="d-flex align-items-center justify-content-center gap-2 order-sm-2 text-muted small-text flex-shrink-0 text-nowrap">
+              <span class="step-counter-pill">
+                Étape <strong class="text-dark">{{ currentStepIndex + 1 }}</strong> sur <strong class="text-dark">{{ visibleGroups.length }}</strong>
+                <span class="ms-2 footer-percent-tag">{{ progressPercentage }}%</span>
+              </span>
+            </div>
+            <!-- Suivant / Soumettre Button -->
+            <div class="w-100 w-sm-auto order-1 order-sm-3">
+              @if (!isLastStep) {
+                <button
+                  type="button"
+                  class="btn btn-teal text-white btn-step-nav w-100 w-sm-auto fw-semibold shadow-sm text-nowrap"
+                  (click)="nextStep()"
+                  >
+                  Continuer <i class="bi bi-arrow-right ms-2"></i>
+                </button>
+              }
+              @if (isLastStep) {
+                <button
+                  type="submit"
+                  class="btn btn-teal text-white btn-step-nav w-100 w-sm-auto fw-semibold shadow-sm text-nowrap"
+                  [disabled]="isSubmitting"
+                  >
+                  @if (isSubmitting) {
+                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                  }
+                  @if (!isSubmitting) {
+                    <i class="bi bi-check2-circle me-2"></i>
+                  }
+                  {{ submitButtonText }}
+                </button>
+              }
+            </div>
           </div>
-
         </div>
       </div>
-    </div>
-
-  </form>
+    </form>
+  }
 
 </div>

@@ -1,11 +1,11 @@
-import {Component, inject, OnDestroy, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit} from '@angular/core';
 import {TableHeaderComponent} from "./table-header/table-header.component";
 import {TableBodyComponent} from "./table-body/table-body.component";
 import {TableFooterComponent} from "./table-footer/table-footer.component";
 import {MemberStateService} from "../../services/member.state.service";
 import {MemberHttpService} from "../../services/member.http.service";
-import {catchError, combineLatest, filter, firstValueFrom, forkJoin, map, Observable, of, Subject, switchMap, take, takeUntil} from "rxjs";
-import {AsyncPipe, NgIf} from "@angular/common";
+import {combineLatest, firstValueFrom, forkJoin, map, Observable, Subject, take, takeUntil} from "rxjs";
+import {AsyncPipe} from "@angular/common";
 import {ExportModalComponent} from './export-modal/export-modal.component';
 import {TableFiltersComponent} from "./table-filters/table-filters.component";
 import {FilterPanelComponent} from "./filter-panel/filter-panel.component";
@@ -14,7 +14,6 @@ import {
 } from "../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component";
 import {MemberDataResponse} from "../../../../core/models/member-data.model";
 import {AppStateService} from "../../../../core/services/app-state.service";
-import {PhaseStatus} from "../../../../core/models/phaseStatus.enum";
 import {ActivatedRoute, Router} from "@angular/router";
 import {PhaseHttpService} from "../../../configuration/periode-mandat/services/phase-http.service";
 import {SearchParams} from "../../../../core/models/SearchParams";
@@ -22,22 +21,21 @@ import {SendMessageModalComponent} from "./send-message-modal/send-message-modal
 import {ToastrService} from "ngx-toastr";
 
 @Component({
-  selector: 'app-member-list',
-  standalone: true,
-  imports: [
+    selector: 'app-member-list',
+    imports: [
     TableHeaderComponent,
     TableBodyComponent,
     TableFooterComponent,
     AsyncPipe,
-    NgIf,
     ExportModalComponent,
     SendMessageModalComponent,
     FilterPanelComponent,
     TableFiltersComponent,
     ConfirmDeleteModalComponent
-  ],
-  templateUrl: './member-list.component.html',
-  styleUrl: './member-list.component.scss'
+],
+    templateUrl: './member-list.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './member-list.component.scss'
 })
 export class MemberListComponent implements OnInit, OnDestroy {
   members$: Observable<MemberDataResponse[]>;

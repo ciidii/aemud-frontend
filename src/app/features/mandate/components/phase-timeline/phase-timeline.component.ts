@@ -1,5 +1,5 @@
-import {Component, Input, OnChanges, OnInit, SimpleChanges} from '@angular/core';
-import {CommonModule} from '@angular/common';
+import {ChangeDetectionStrategy, Component, Input, OnChanges, OnInit, SimpleChanges} from '@angular/core';
+
 
 // Assuming a simple structure for displaying phases on the timeline
 export interface TimelinePhase {
@@ -13,11 +13,11 @@ export interface TimelinePhase {
 }
 
 @Component({
-  selector: 'app-phase-timeline',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './phase-timeline.component.html',
-  styleUrls: ['./phase-timeline.component.scss']
+    selector: 'app-phase-timeline',
+    imports: [],
+    templateUrl: './phase-timeline.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./phase-timeline.component.scss']
 })
 export class PhaseTimelineComponent implements OnInit, OnChanges {
   @Input() periodeMandatStartDate!: string; // Overall mandate start date

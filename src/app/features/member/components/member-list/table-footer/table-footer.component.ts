@@ -1,22 +1,20 @@
-import {Component, EventEmitter, inject, Input, Output} from '@angular/core';
-import {AsyncPipe, CommonModule, NgFor, NgIf} from "@angular/common";
+import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, Output} from '@angular/core';
+import {AsyncPipe, CommonModule} from "@angular/common";
 import {FormsModule} from "@angular/forms";
 import {MemberStateService, PaginationInfo} from "../../../services/member.state.service";
 import {Observable} from "rxjs";
 import {take} from "rxjs/operators";
 
 @Component({
-  selector: 'app-table-footer',
-  standalone: true,
-  imports: [
+    selector: 'app-table-footer',
+    imports: [
     CommonModule,
     FormsModule,
-    NgIf,
-    NgFor,
     AsyncPipe
-  ],
-  templateUrl: './table-footer.component.html',
-  styleUrls: ['./table-footer.component.scss']
+],
+    templateUrl: './table-footer.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./table-footer.component.scss']
 })
 export class TableFooterComponent {
   @Output() exportTriggered = new EventEmitter<void>();

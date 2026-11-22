@@ -1,6 +1,6 @@
-import {Component, EventEmitter, inject, OnDestroy, OnInit, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, inject, OnDestroy, OnInit, Output} from '@angular/core';
 import {FormsModule} from "@angular/forms";
-import {CommonModule, NgFor, NgIf} from "@angular/common";
+
 import {MemberStateService} from "../../../services/member.state.service";
 import {debounceTime, distinctUntilChanged, Subject, takeUntil} from "rxjs";
 
@@ -11,16 +11,13 @@ export interface FilterChip {
 }
 
 @Component({
-  selector: 'app-table-filters',
-  standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    NgIf,
-    NgFor
-  ],
-  templateUrl: './table-filters.component.html',
-  styleUrl: './table-filters.component.scss'
+    selector: 'app-table-filters',
+    imports: [
+    FormsModule
+],
+    templateUrl: './table-filters.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './table-filters.component.scss'
 })
 export class TableFiltersComponent implements OnInit, OnDestroy {
   @Output() openFilterPanel = new EventEmitter<void>();

@@ -1,7 +1,7 @@
 import {Injectable} from '@angular/core';
 import {HttpClient, HttpParams} from "@angular/common/http";
 import {Observable} from "rxjs";
-import {ResponseEntityApi} from 'src/app/core/models/response-entity-api';
+import {ResponseEntityApi} from '../../../core/models/response-entity-api';
 import {SessionModel} from "../../../core/models/session.model";
 import {environment} from "../../../../environments/environment";
 import {MonthDataModel} from "../../../core/models/month-data.model";

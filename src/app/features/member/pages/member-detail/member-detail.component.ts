@@ -1,4 +1,4 @@
-import {Component, HostListener, inject, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, HostListener, inject, OnInit} from '@angular/core';
 import {
   AsyncPipe,
   CurrencyPipe,
@@ -20,7 +20,7 @@ import {
   PersonalInfo,
   ReligiousKnowledge,
 } from "../../../../core/models/member-data.model";
-import {combineLatest, filter, map, Observable, of, shareReplay, take} from "rxjs";
+import {filter, forkJoin, map, Observable, of, shareReplay, take} from "rxjs";
 import {PhaseStatus} from "../../../../core/models/phaseStatus.enum";
 import {ReregisterModalComponent} from "./reregister-modal/reregister-modal.component";
 import {
@@ -52,16 +52,13 @@ import {BourseModel} from "../../../../core/models/bourse.model";
 import {AppStateService} from "../../../../core/services/app-state.service";
 import {MandateTimelineItem, RegistrationOverview} from "../../../../core/models/timeline.model";
 import {ContributionCalendarComponent} from "../../components/contribution-calendar/contribution-calendar.component";
-import {
-  ContributionData,
-  ContributionMonth,
-  ContributionYear
-} from "../../../../core/models/contribution-data.model";
+import {ContributionData, ContributionMonth} from "../../../../core/models/contribution-data.model";
 import {PeriodeMandatDto} from "../../../configuration/periode-mandat/models/periode-mandat.model";
 import {PhaseModel} from "../../../configuration/periode-mandat/models/phase.model";
 import {RegistrationModel} from "../../../../core/models/RegistrationModel";
 import {SearchParams} from "../../../../core/models/SearchParams";
 import {FormSchemaService} from "../../../../core/services/form-schema.service";
+import {FormReferentialsService} from "../../../../core/services/form-referentials.service";
 import {FormSchema} from "../../../../core/models/form-schema.model";
 import {DynamicFormComponent} from "../../../../shared/components/dynamic-form/dynamic-form.component";
 import {FormsModule} from "@angular/forms";
@@ -69,11 +66,11 @@ import {SystemSettingsService} from "../../../configuration/services/system-sett
 
 
 @Component({
-  selector: 'app-member-detail',
-  standalone: true,
-  imports: [AsyncPipe, CurrencyPipe, NgIf, ReregisterModalComponent, NgForOf, ConfirmDeleteModalComponent, SendMessageModalComponent, ExportModalComponent, NgClass, RecordPaymentModalComponent, ToDatePipe, DatePipe, EditPersonalInfoModalComponent, EditContactInfoModalComponent, EditAcademicInfoModalComponent, EditEngagementsModalComponent, EditReligiousKnowledgeModalComponent, EditAddressInfoModalComponent, EditBourseInfoModalComponent, NgSwitch, NgSwitchCase, ContributionCalendarComponent, DynamicFormComponent, FormsModule],
-  templateUrl: './member-detail.component.html',
-  styleUrl: './member-detail.component.scss'
+    selector: 'app-member-detail',
+    imports: [AsyncPipe, CurrencyPipe, NgIf, ReregisterModalComponent, NgForOf, ConfirmDeleteModalComponent, SendMessageModalComponent, ExportModalComponent, NgClass, RecordPaymentModalComponent, ToDatePipe, DatePipe, EditPersonalInfoModalComponent, EditContactInfoModalComponent, EditAcademicInfoModalComponent, EditEngagementsModalComponent, EditReligiousKnowledgeModalComponent, EditAddressInfoModalComponent, EditBourseInfoModalComponent, NgSwitch, NgSwitchCase, ContributionCalendarComponent, DynamicFormComponent, FormsModule],
+    templateUrl: './member-detail.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './member-detail.component.scss'
 })
 export class MemberDetailComponent implements OnInit {
   member$!: Observable<MemberDataResponse | undefined>;
@@ -130,6 +127,7 @@ export class MemberDetailComponent implements OnInit {
   private router = inject(Router);
   private memberHttpService = inject(MemberHttpService);
   private formSchemaService = inject(FormSchemaService);
+  private formReferentialsService = inject(FormReferentialsService);
   private systemSettingsService = inject(SystemSettingsService);
   private memberStateService = inject(MemberStateService);
   private contributionService = inject(ContributionService);
@@ -602,21 +600,32 @@ export class MemberDetailComponent implements OnInit {
   // --- Dynamic Form Full Member Edition ---
   openEditFullMemberModal(): void {
     if (!this.currentMember) return;
-    this.formSchemaService.getFormSchema().subscribe({
-      next: (res) => {
-        this.fullMemberSchema = res;
+    forkJoin({
+      schema: this.formSchemaService.getFormSchema(),
+      referentials: this.formReferentialsService.getFormReferentials()
+    }).subscribe({
+      next: ({schema, referentials}) => {
+        this.fullMemberSchema = this.formReferentialsService.applyReferentialsToSchema(schema, referentials);
         this.buildPrefilledValues();
         this.isEditFullMemberModalOpen = true;
       },
       error: (err) => {
-        this.notificationService.showError("Impossible de charger le schéma du formulaire.");
-        console.error('Failed to load schema', err);
+        this.notificationService.showError("Impossible de charger le schéma et les référentiels du formulaire.");
+        console.error('Failed to load schema or referentials', err);
       }
     });
   }
 
   closeEditFullMemberModal(): void {
     this.isEditFullMemberModalOpen = false;
+  }
+
+  private normalizeGenderForForm(gender?: string): string {
+    if (!gender) return '';
+    const g = gender.trim().toUpperCase();
+    if (g === 'MALE' || g === 'HOMME' || g === 'M') return 'HOMME';
+    if (g === 'FEMALE' || g === 'FEMME' || g === 'F') return 'FEMME';
+    return gender;
   }
 
   private buildPrefilledValues(): void {
@@ -627,30 +636,35 @@ export class MemberDetailComponent implements OnInit {
     if (m.personalInfo?.birthday && Array.isArray(m.personalInfo.birthday)) {
       const [y, mon, d] = m.personalInfo.birthday;
       birthdayStr = `${y}-${String(mon).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    } else if (typeof m.personalInfo?.birthday === 'string') {
+      birthdayStr = m.personalInfo.birthday;
     }
 
     this.prefilledMemberValues = {
       firstname: m.personalInfo?.firstname || '',
       name: m.personalInfo?.name || '',
       nationality: m.personalInfo?.nationality || 'Sénégalaise',
-      gender: m.personalInfo?.gender || '',
+      gender: this.normalizeGenderForForm(m.personalInfo?.gender),
       birthday: birthdayStr,
       maritalStatus: m.personalInfo?.maritalStatus || 'SINGLE',
       email: m.contactInfo?.email || '',
       numberPhone: m.contactInfo?.numberPhone || '',
       addressInDakar: m.addressInfo?.addressInDakar || '',
       addressToCampus: m.addressInfo?.addressToCampus || '',
+      holidayAddress: (m.addressInfo as any)?.holidayAddress || '',
       isStudent: m.status !== 'ALUMNI',
       institutionName: m.academicInfo?.institutionName || '',
       studiesDomain: m.academicInfo?.studiesDomain || '',
       studiesLevel: m.academicInfo?.studiesLevel || '',
-      bourseId: m.bourse?.libelle || '',
+      bourseId: m.bourse?.id || '',
+      clubIds: m.clubs?.map(c => c.id) || [],
+      commissionIds: m.commissions?.map(c => c.id) || [],
       bacSeries: m.membershipInfo?.bacSeries || '',
       bacMention: m.membershipInfo?.bacMention || '',
       yearOfBac: m.membershipInfo?.yearOfBac || '',
       legacyInstitution: m.membershipInfo?.legacyInstitution || '',
-      arabicProficiency: m.religiousKnowledge?.arabicProficiency || '',
-      coranLevel: m.religiousKnowledge?.coranLevel || '',
+      arabicProficiency: m.religiousKnowledge?.arabicProficiency || 'CANNOT_READ',
+      coranLevel: m.religiousKnowledge?.coranLevel || 'NONE',
       currentProfession: m.alumniProfile?.currentProfession || '',
       companyOrInstitution: m.alumniProfile?.companyOrInstitution || '',
       industrySector: m.alumniProfile?.industrySector || '',
@@ -697,7 +711,8 @@ export class MemberDetailComponent implements OnInit {
       },
       addressInfo: {
         addressInDakar: formData['addressInDakar'],
-        addressToCampus: formData['addressToCampus']
+        addressToCampus: formData['addressToCampus'],
+        holidayAddress: formData['holidayAddress']
       },
       academicInfo: {
         institutionName: formData['institutionName'],
@@ -730,9 +745,9 @@ export class MemberDetailComponent implements OnInit {
         residenceCountry: formData['residenceCountry'] || this.currentMember?.alumniProfile?.residenceCountry,
         supportTypes: formData['supportTypes'] || this.currentMember?.alumniProfile?.supportTypes || []
       } : null,
-      bourse: formData['bourseId'] || this.currentMember?.bourse?.id,
-      clubs: this.currentMember?.clubs?.map(c => c.id) || [],
-      commissions: this.currentMember?.commissions?.map(c => c.id) || [],
+      bourse: formData['bourseId'] ?? this.currentMember?.bourse?.id,
+      clubs: formData['clubIds'] ?? this.currentMember?.clubs?.map(c => c.id) ?? [],
+      commissions: formData['commissionIds'] ?? this.currentMember?.commissions?.map(c => c.id) ?? [],
       dynamicAttributes: formData['dynamicAttributes'] || {}
     };
 

@@ -1,13 +1,13 @@
-import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, Output} from '@angular/core';
 import {CommonModule, DatePipe, DecimalPipe} from '@angular/common';
 import {PaymentReceiptDto} from '../../models/finance.model';
 
 @Component({
-  selector: 'app-receipt-modal',
-  standalone: true,
-  imports: [CommonModule, DatePipe, DecimalPipe],
-  templateUrl: './receipt-modal.component.html',
-  styleUrls: ['./receipt-modal.component.scss']
+    selector: 'app-receipt-modal',
+    imports: [CommonModule, DatePipe, DecimalPipe],
+    templateUrl: './receipt-modal.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./receipt-modal.component.scss']
 })
 export class ReceiptModalComponent {
   @Input() receipt: PaymentReceiptDto | null = null;

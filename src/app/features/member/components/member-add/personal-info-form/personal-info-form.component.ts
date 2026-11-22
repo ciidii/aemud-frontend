@@ -1,4 +1,4 @@
-import {Component, forwardRef, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, forwardRef, OnInit} from '@angular/core';
 import {
   AbstractControl,
   ControlValueAccessor,
@@ -11,29 +11,29 @@ import {
   Validator,
   Validators
 } from "@angular/forms";
-import {CommonModule} from "@angular/common";
+
 import {
   ValidationMessageComponent
 } from "../../../../../shared/components/validation-message/validation-message.component";
 
 @Component({
-  selector: 'app-personal-info-form',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ValidationMessageComponent],
-  templateUrl: './personal-info-form.component.html',
-  styleUrls: ['./personal-info-form.component.scss'],
-  providers: [
-    {
-      provide: NG_VALUE_ACCESSOR,
-      useExisting: forwardRef(() => PersonalInfoFormComponent),
-      multi: true
-    },
-    {
-      provide: NG_VALIDATORS,
-      useExisting: forwardRef(() => PersonalInfoFormComponent),
-      multi: true
-    }
-  ]
+    selector: 'app-personal-info-form',
+    imports: [ReactiveFormsModule, ValidationMessageComponent],
+    templateUrl: './personal-info-form.component.html',
+    styleUrls: ['./personal-info-form.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    providers: [
+        {
+            provide: NG_VALUE_ACCESSOR,
+            useExisting: forwardRef(() => PersonalInfoFormComponent),
+            multi: true
+        },
+        {
+            provide: NG_VALIDATORS,
+            useExisting: forwardRef(() => PersonalInfoFormComponent),
+            multi: true
+        }
+    ]
 })
 export class PersonalInfoFormComponent implements ControlValueAccessor, OnInit, Validator {
 

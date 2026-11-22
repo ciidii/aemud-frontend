@@ -1,21 +1,20 @@
-import {Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
-import {NgIf} from '@angular/common';
+
 import {MessageTemplate, TemplateSelectModalComponent} from '../template-select-modal/template-select-modal.component';
 import {NotificationService as SmsNotificationService} from "../../../../notification/services/notification.service";
 import {SmsModel} from "../../../../../core/models/sms.model";
 import {ToastrService} from "ngx-toastr";
 
 @Component({
-  selector: 'app-send-message-modal',
-  standalone: true,
-  imports: [
+    selector: 'app-send-message-modal',
+    imports: [
     ReactiveFormsModule,
-    NgIf,
     TemplateSelectModalComponent
-  ],
-  templateUrl: './send-message-modal.component.html',
-  styleUrl: './send-message-modal.component.scss'
+],
+    templateUrl: './send-message-modal.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './send-message-modal.component.scss'
 })
 export class SendMessageModalComponent implements OnInit {
   @Output() close = new EventEmitter<void>();

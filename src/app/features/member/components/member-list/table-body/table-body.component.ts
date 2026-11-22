@@ -1,5 +1,14 @@
-import {Component, EventEmitter, HostListener, inject, Input, OnInit, Output} from '@angular/core';
-import {AsyncPipe, CommonModule, NgClass, NgFor, NgIf} from "@angular/common";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  HostListener,
+  inject,
+  Input,
+  OnInit,
+  Output
+} from '@angular/core';
+import {AsyncPipe, CommonModule, NgClass} from "@angular/common";
 import {MemberStateService, SortDirection} from "../../../services/member.state.service";
 import {map, Observable, take} from "rxjs";
 import {SkeletonLoaderComponent} from "../../../../../shared/components/skeleton-loader/skeleton-loader.component";
@@ -7,18 +16,16 @@ import {Router} from "@angular/router";
 import {MemberDataResponse} from "../../../../../core/models/member-data.model";
 
 @Component({
-  selector: 'app-table-body',
-  standalone: true,
-  imports: [
+    selector: 'app-table-body',
+    imports: [
     CommonModule,
-    NgIf,
-    NgFor,
     AsyncPipe,
     NgClass,
     SkeletonLoaderComponent
-  ],
-  templateUrl: './table-body.component.html',
-  styleUrl: './table-body.component.scss'
+],
+    templateUrl: './table-body.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './table-body.component.scss'
 })
 export class TableBodyComponent implements OnInit {
   @Input() members: MemberDataResponse[] | null = [];
@@ -57,7 +64,7 @@ export class TableBodyComponent implements OnInit {
     );
   }
 
-  @HostListener('document:click', ['$event'])
+  @HostListener('document:click')
   onDocumentClick(): void {
     this.activeDropdownMemberId = null;
   }

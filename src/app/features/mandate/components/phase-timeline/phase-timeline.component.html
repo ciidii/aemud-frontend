@@ -5,16 +5,18 @@
     </span>
   </div>
   <div class="timeline-bar">
-    <ng-container *ngFor="let segment of timelineSegments">
+    @for (segment of timelineSegments; track segment) {
       <div
         [class.gap]="segment.type === 'gap'"
         [class.invalid-phase]="segment.type === 'phase' && segment.isInvalid"
         [class.phase]="segment.type === 'phase'"
         [style.width.%]="segment.width"
         class="timeline-segment">
-        <span *ngIf="segment.type === 'phase'" class="phase-name">{{ segment.name }}</span>
+        @if (segment.type === 'phase') {
+          <span class="phase-name">{{ segment.name }}</span>
+        }
       </div>
-    </ng-container>
+    }
   </div>
   <div class="timeline-labels">
     <span>{{ periodeMandatStartDate }}</span>

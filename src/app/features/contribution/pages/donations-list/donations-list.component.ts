@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnInit} from '@angular/core';
 import {CommonModule, DatePipe, DecimalPipe} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {RouterModule} from '@angular/router';
@@ -6,11 +6,11 @@ import {FinanceHttpService} from '../../services/finance-http.service';
 import {DonationDto} from '../../models/finance.model';
 
 @Component({
-  selector: 'app-donations-list',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, DatePipe, DecimalPipe],
-  templateUrl: './donations-list.component.html',
-  styleUrls: ['./donations-list.component.scss']
+    selector: 'app-donations-list',
+    imports: [CommonModule, FormsModule, RouterModule, DatePipe, DecimalPipe],
+    templateUrl: './donations-list.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./donations-list.component.scss']
 })
 export class DonationsListComponent implements OnInit {
 

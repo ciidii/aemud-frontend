@@ -1,5 +1,5 @@
 import {inject, Injectable} from '@angular/core';
-import {BehaviorSubject, catchError, map, Observable, of, shareReplay, tap} from "rxjs";
+import {BehaviorSubject, catchError, map, Observable, of, shareReplay} from "rxjs";
 import {PeriodeMandatDto} from "../../features/mandate/models/mandate.model";
 import {MandateHttpService} from "../../features/mandate/services/mandate-http.service";
 

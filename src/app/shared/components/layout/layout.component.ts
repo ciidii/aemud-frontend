@@ -1,8 +1,8 @@
-import {Component, inject, OnInit} from '@angular/core';
-import {RouterOutlet, RouterLink} from "@angular/router";
+import {ChangeDetectionStrategy, Component, inject, OnInit} from '@angular/core';
+import {RouterLink, RouterOutlet} from "@angular/router";
 import {SidebarService} from "../../services/sidebar.service";
 import {Observable, switchMap} from "rxjs";
-import {AsyncPipe, NgClass, NgIf} from "@angular/common";
+import {AsyncPipe} from "@angular/common";
 import {AsideBareComponent} from "../aside-bare/aside-bare.component";
 import {AppStateService} from "../../../core/services/app-state.service";
 import {
@@ -10,16 +10,14 @@ import {
 } from "../../../features/configuration/periode-mandat/services/periode-mandat-http.service";
 
 @Component({
-  selector: 'app-layout',
-  templateUrl: './layout.component.html',
-  styleUrls: ['./layout.component.scss'],
-  standalone: true,
+    selector: 'app-layout',
+    templateUrl: './layout.component.html',
+    styleUrls: ['./layout.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     RouterOutlet,
     RouterLink,
     AsyncPipe,
-    NgIf,
-    NgClass,
     AsideBareComponent
   ]
 })

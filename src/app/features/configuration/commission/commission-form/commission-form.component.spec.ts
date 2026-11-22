@@ -1,6 +1,6 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 
-import { CommissionFormComponent } from './commission-form.component';
+import {CommissionFormComponent} from './commission-form.component';
 
 describe('CommissionFormComponent', () => {
   let component: CommissionFormComponent;
@@ -11,7 +11,7 @@ describe('CommissionFormComponent', () => {
       imports: [CommissionFormComponent]
     })
     .compileComponents();
-    
+
     fixture = TestBed.createComponent(CommissionFormComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

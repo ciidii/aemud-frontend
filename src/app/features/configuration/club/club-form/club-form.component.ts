@@ -1,15 +1,17 @@
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {Club} from '../../../../core/models/member-data.model';
-import {CommonModule} from '@angular/common';
-import {ValidationMessageComponent} from '../../../../shared/components/validation-message/validation-message.component';
+
+import {
+  ValidationMessageComponent
+} from '../../../../shared/components/validation-message/validation-message.component';
 
 @Component({
-  selector: 'app-club-form',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ValidationMessageComponent],
-  templateUrl: './club-form.component.html',
-  styleUrls: ['./club-form.component.scss']
+    selector: 'app-club-form',
+    imports: [ReactiveFormsModule, ValidationMessageComponent],
+    templateUrl: './club-form.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./club-form.component.scss']
 })
 export class ClubFormComponent implements OnInit {
   @Input() club: Club | null = null;

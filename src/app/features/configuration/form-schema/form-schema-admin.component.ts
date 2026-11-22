@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnInit} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {ToastrService} from 'ngx-toastr';
@@ -13,11 +13,11 @@ import {FormSchemaService} from '../../../core/services/form-schema.service';
 import {DynamicFormComponent} from '../../../shared/components/dynamic-form/dynamic-form.component';
 
 @Component({
-  selector: 'app-form-schema-admin',
-  standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, DynamicFormComponent],
-  templateUrl: './form-schema-admin.component.html',
-  styleUrls: ['./form-schema-admin.component.scss']
+    selector: 'app-form-schema-admin',
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, DynamicFormComponent],
+    templateUrl: './form-schema-admin.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./form-schema-admin.component.scss']
 })
 export class FormSchemaAdminComponent implements OnInit {
   schema: FormSchema | null = null;

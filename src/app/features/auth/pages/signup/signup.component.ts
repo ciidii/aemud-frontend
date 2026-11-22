@@ -1,16 +1,16 @@
-import {Component, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnInit} from '@angular/core';
 import {FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators} from "@angular/forms";
 import {Router, RouterLink} from "@angular/router";
 import {AuthHttpService} from "../../services/auth-http.service";
 import {finalize} from "rxjs";
-import {NgIf} from "@angular/common";
+
 
 @Component({
-  selector: 'app-signup',
-  templateUrl: './signup.component.html',
-  styleUrls: ['./signup.component.scss'],
-  standalone: true,
-  imports: [FormsModule, ReactiveFormsModule, NgIf, RouterLink]
+    selector: 'app-signup',
+    templateUrl: './signup.component.html',
+    styleUrls: ['./signup.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [FormsModule, ReactiveFormsModule, RouterLink]
 })
 export class SignupComponent implements OnInit {
   formGroup!: FormGroup;

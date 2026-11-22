@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnInit} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
@@ -12,11 +12,11 @@ import {MemberDataResponse} from '../../../../core/models/member-data.model';
 import {SessionService} from "../../../../core/services/session.service";
 
 @Component({
-  selector: 'app-user-add',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './user-add.component.html',
-  styleUrls: ['./user-add.component.scss']
+    selector: 'app-user-add',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './user-add.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./user-add.component.scss']
 })
 export class UserAddComponent implements OnInit {
 

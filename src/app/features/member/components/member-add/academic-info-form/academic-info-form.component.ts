@@ -1,4 +1,4 @@
-import {Component, forwardRef, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, forwardRef, OnInit} from '@angular/core';
 import {
   AbstractControl,
   ControlValueAccessor,
@@ -11,29 +11,29 @@ import {
   Validator,
   Validators
 } from "@angular/forms";
-import {CommonModule} from "@angular/common";
+
 import {
   ValidationMessageComponent
 } from "../../../../../shared/components/validation-message/validation-message.component";
 
 @Component({
-  selector: 'app-academic-info-form',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ValidationMessageComponent],
-  templateUrl: './academic-info-form.component.html',
-  styleUrls: ['./academic-info-form.component.scss'],
-  providers: [
-    {
-      provide: NG_VALUE_ACCESSOR,
-      useExisting: forwardRef(() => AcademicInfoFormComponent),
-      multi: true
-    },
-    {
-      provide: NG_VALIDATORS,
-      useExisting: forwardRef(() => AcademicInfoFormComponent),
-      multi: true
-    }
-  ]
+    selector: 'app-academic-info-form',
+    imports: [ReactiveFormsModule, ValidationMessageComponent],
+    templateUrl: './academic-info-form.component.html',
+    styleUrls: ['./academic-info-form.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    providers: [
+        {
+            provide: NG_VALUE_ACCESSOR,
+            useExisting: forwardRef(() => AcademicInfoFormComponent),
+            multi: true
+        },
+        {
+            provide: NG_VALIDATORS,
+            useExisting: forwardRef(() => AcademicInfoFormComponent),
+            multi: true
+        }
+    ]
 })
 export class AcademicInfoFormComponent implements ControlValueAccessor, OnInit, Validator {
   academicInfoForm!: FormGroup;

@@ -1,4 +1,4 @@
-import {Component, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, OnInit} from '@angular/core';
 import {CommonModule, DatePipe} from '@angular/common';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
@@ -12,12 +12,12 @@ import {
 import {UAParser} from 'ua-parser-js';
 
 @Component({
-  selector: 'app-user-details',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, ConfirmDeleteModalComponent],
-  templateUrl: './user-details.component.html',
-  styleUrls: ['./user-details.component.scss'],
-  providers: [DatePipe]
+    selector: 'app-user-details',
+    imports: [CommonModule, ReactiveFormsModule, RouterLink, ConfirmDeleteModalComponent],
+    templateUrl: './user-details.component.html',
+    styleUrls: ['./user-details.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    providers: [DatePipe]
 })
 export class UserDetailsComponent implements OnInit {
 

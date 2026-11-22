@@ -1,14 +1,14 @@
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import {ContributionMonth} from "../../../../../core/models/contribution-data.model";
 
 @Component({
-  selector: 'app-record-payment-modal',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './record-payment-modal.component.html',
-  styleUrls: ['./record-payment-modal.component.scss']
+    selector: 'app-record-payment-modal',
+    imports: [CommonModule, ReactiveFormsModule],
+    templateUrl: './record-payment-modal.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./record-payment-modal.component.scss']
 })
 export class RecordPaymentModalComponent implements OnInit {
   @Input() contributions: ContributionMonth[] = [];

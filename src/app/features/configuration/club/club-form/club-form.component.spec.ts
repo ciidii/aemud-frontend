@@ -1,6 +1,6 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 
-import { ClubFormComponent } from './club-form.component';
+import {ClubFormComponent} from './club-form.component';
 
 describe('ClubFormComponent', () => {
   let component: ClubFormComponent;
@@ -11,7 +11,7 @@ describe('ClubFormComponent', () => {
       imports: [ClubFormComponent]
     })
     .compileComponents();
-    
+
     fixture = TestBed.createComponent(ClubFormComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
