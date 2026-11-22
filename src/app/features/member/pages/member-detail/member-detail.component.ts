@@ -732,7 +732,8 @@ export class MemberDetailComponent implements OnInit {
       } : null,
       bourse: formData['bourseId'] || this.currentMember?.bourse?.id,
       clubs: this.currentMember?.clubs?.map(c => c.id) || [],
-      commissions: this.currentMember?.commissions?.map(c => c.id) || []
+      commissions: this.currentMember?.commissions?.map(c => c.id) || [],
+      dynamicAttributes: formData['dynamicAttributes'] || {}
     };
 
     this.memberHttpService.updateMember(updatePayload).subscribe({

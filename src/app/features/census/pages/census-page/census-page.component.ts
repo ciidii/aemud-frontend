@@ -30,10 +30,23 @@ export interface CensusReceipt {
 }
 
 export interface CensusStatus {
-  isOpen: boolean;
+  isOpen?: boolean;
+  open?: boolean;
   message: string;
   activeMandatName: string;
   activePhaseName: string;
+}
+
+export interface CensusPublicConfig {
+  registrationFeeInitial: number;
+  registrationFeeReregistration: number;
+  wavePaymentPhone: string;
+  orangeMoneyPhone: string;
+  censusPublicAccessEnabled: boolean;
+  censusClosedMessage: string;
+  bourses: { id: string; libelle: string; montant: number }[];
+  clubs: { id: string; name: string }[];
+  commissions: { id: string; name: string }[];
 }
 
 @Component({
@@ -77,18 +90,17 @@ export class CensusPageComponent implements OnInit {
   }
 
   private loadDynamicSettings(): void {
-    this.systemSettingsService.getAllSettings().subscribe({
-      next: (settings) => {
-        const feeSetting = settings.find(s => s.key === 'REGISTRATION_FEE_INITIAL');
-        if (feeSetting && feeSetting.value) {
-          const parsed = parseFloat(feeSetting.value);
-          if (!isNaN(parsed) && parsed > 0) {
-            this.feeAmount = parsed;
+    const configUrl = `${environment.API_URL}/census/config`;
+    this.http.get<ResponseEntityApi<CensusPublicConfig>>(configUrl).subscribe({
+      next: (res) => {
+        const cfg = res.data;
+        if (cfg) {
+          if (cfg.registrationFeeInitial > 0) {
+            this.feeAmount = cfg.registrationFeeInitial;
           }
-        }
-        const waveSetting = settings.find(s => s.key === 'WAVE_PAYMENT_PHONE');
-        if (waveSetting && waveSetting.value) {
-          this.wavePaymentPhone = waveSetting.value;
+          if (cfg.wavePaymentPhone) {
+            this.wavePaymentPhone = cfg.wavePaymentPhone;
+          }
         }
       },
       error: () => {}
@@ -101,7 +113,9 @@ export class CensusPageComponent implements OnInit {
 
     this.http.get<ResponseEntityApi<CensusStatus>>(statusUrl).subscribe({
       next: (res) => {
-        this.censusStatus = res.data;
+        this.censusStatus = res.data
+          ? { ...res.data, isOpen: res.data.isOpen ?? res.data.open ?? true }
+          : null;
         if (this.censusStatus && !this.censusStatus.isOpen) {
           this.isLoading = false;
           return;
@@ -116,14 +130,16 @@ export class CensusPageComponent implements OnInit {
   }
 
   private loadSchemaAndData(): void {
+    const configUrl = `${environment.API_URL}/census/config`;
     this.formSchemaService.getFormSchema().subscribe({
       next: schema => {
-        this.bourseService.getAllBourses().subscribe({
-          next: bourses => {
+        this.http.get<ResponseEntityApi<CensusPublicConfig>>(configUrl).subscribe({
+          next: res => {
+            const bourses = res.data?.bourses || [];
             const academicGroup = schema.groups.find(g => g.code === 'ACADEMIC_INFO');
             if (academicGroup) {
               const bourseField = academicGroup.fields.find(f => f.key === 'bourseId');
-              if (bourseField && bourses && bourses.length > 0) {
+              if (bourseField && bourses.length > 0) {
                 bourseField.options = bourses.map(b => b.libelle);
               }
             }
@@ -153,7 +169,7 @@ export class CensusPageComponent implements OnInit {
         this.isSubmitting = false;
         this.submissionErrorMessage = null;
         this.submittedMember = response.data;
-        this.omPhoneNumber = payload['phoneNumber'] || '';
+        this.omPhoneNumber = payload['numberPhone'] || payload['phoneNumber'] || '';
 
         // Si Alumni : pas de frais de scolarité étudiant, direct succès
         const isStudent = payload['isStudent'] === undefined || payload['isStudent'] === true || payload['isStudent'] === 'true';

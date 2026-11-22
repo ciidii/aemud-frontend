@@ -16,9 +16,14 @@ export const authInterceptor: HttpInterceptorFn = (req: HttpRequest<unknown>, ne
 
   return next(authReq).pipe(
     catchError((error: HttpErrorResponse) => {
-      // If the cookie is expired or invalid, the API will return a 401 Unauthorized status.
-      // If the user is locked or unauthorized, the API might return a 403 Forbidden status.
-      if ((error.status === 401 || error.status === 403) && !error.url?.includes("auth/authenticate") && !error.url?.includes("auth/logout")) {
+      // Ne pas afficher "session expirée" ni forcer le logout sur les endpoints publics du recensement
+      // ou lorsque la page courante est la page publique /census.
+      const isPublicEndpoint = req.url.includes('auth/authenticate')
+        || req.url.includes('auth/logout')
+        || req.url.includes('/census/');
+      const isPublicRoute = typeof window !== 'undefined' && window.location.pathname.startsWith('/census');
+
+      if ((error.status === 401 || error.status === 403) && !isPublicEndpoint && !isPublicRoute) {
         notificationService.showWarning("Votre session a expiré ou vous n'êtes pas autorisé. Veuillez vous reconnecter !");
         authService.logout().subscribe(); // Call logout and subscribe to trigger the request
       }
