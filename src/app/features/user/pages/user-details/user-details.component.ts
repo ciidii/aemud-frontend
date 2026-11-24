@@ -24,20 +24,25 @@ import { UserModel } from '../../../../core/models/user.model';
 import { SessionService } from '../../../../core/services/session.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import {
-  ConfirmDeleteModalComponent,
-} from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
-import {
   UiAvatarComponent,
   UiBadgeComponent,
   UiBreadcrumbItem,
   UiButtonDirective,
-  UiCardComponent,
+  UiCalloutComponent,
+  UiDescriptionItemComponent,
+  UiDescriptionListComponent,
   UiDialogShellComponent,
   UiErrorStateComponent,
   UiFormFieldComponent,
+  UiListComponent,
+  UiListRowComponent,
   UiPageHeaderComponent,
   UiPageShellComponent,
+  UiSectionComponent,
   UiSkeletonComponent,
+  UiTabComponent,
+  UiTabIconDirective,
+  UiTabsComponent,
 } from '../../../../shared/ui';
 import { UserResponseDto, UserService } from '../../services/user.service';
 
@@ -46,10 +51,17 @@ import { UserResponseDto, UserService } from '../../services/user.service';
   imports: [
     ReactiveFormsModule,
     RouterLink,
-    ConfirmDeleteModalComponent,
     UiPageShellComponent,
     UiPageHeaderComponent,
-    UiCardComponent,
+    UiTabsComponent,
+    UiTabComponent,
+    UiTabIconDirective,
+    UiSectionComponent,
+    UiDescriptionListComponent,
+    UiDescriptionItemComponent,
+    UiListComponent,
+    UiListRowComponent,
+    UiCalloutComponent,
     UiAvatarComponent,
     UiBadgeComponent,
     UiButtonDirective,
@@ -86,7 +98,9 @@ export class UserDetailsComponent implements OnInit {
   readonly showPasswordModal = signal(false);
   readonly showDeleteModal = signal(false);
   readonly passwordLoading = signal(false);
+  readonly isDeleting = signal(false);
   readonly isSuperAdmin = signal(false);
+  readonly activeTab = signal<string>('compte');
 
   readonly breadcrumbs = computed<UiBreadcrumbItem[]>(() => [
     { label: 'Tableau de bord', link: '/members/dashboard' },
@@ -249,13 +263,16 @@ export class UserDetailsComponent implements OnInit {
     const u = this.user();
     if (!u) return;
 
+    this.isDeleting.set(true);
     this.userService.deleteUser(u.id).subscribe({
       next: () => {
+        this.isDeleting.set(false);
         this.toast.success('Utilisateur supprimé avec succès.');
         this.closeDeleteModal();
         this.router.navigate(['/users']);
       },
       error: err => {
+        this.isDeleting.set(false);
         console.error(err);
         this.toast.error("Erreur lors de la suppression de l'utilisateur.");
         this.closeDeleteModal();

@@ -1,15 +1,11 @@
 <app-ui-page-shell size="default">
   @if (loading()) {
     <div class="flex flex-col gap-5">
-      <app-ui-card padding="md"><app-ui-skeleton variant="text" [lines]="2" /></app-ui-card>
-      <div class="grid grid-cols-1 @lg:grid-cols-12 gap-5">
-        <div class="@lg:col-span-4">
-          <app-ui-card padding="md"><app-ui-skeleton variant="text" [lines]="5" /></app-ui-card>
-        </div>
-        <div class="@lg:col-span-8 flex flex-col gap-4">
-          <app-ui-card padding="md"><app-ui-skeleton variant="text" [lines]="3" /></app-ui-card>
-          <app-ui-card padding="md"><app-ui-skeleton variant="text" [lines]="4" /></app-ui-card>
-        </div>
+      <div class="rounded-lg border border-line bg-surface p-4">
+        <app-ui-skeleton variant="text" [lines]="2" />
+      </div>
+      <div class="rounded-lg border border-line bg-surface p-4">
+        <app-ui-skeleton variant="text" [lines]="5" />
       </div>
     </div>
   } @else if (error()) {
@@ -25,7 +21,7 @@
       </a>
     </div>
   } @else if (user(); as u) {
-    <!-- Zone 1 : En-tête unifié -->
+    <!-- Zone 1 : En-tête unifié avec avatar & actions compte -->
     <app-ui-page-header
       page-header
       eyebrow="Retour aux utilisateurs"
@@ -35,6 +31,7 @@
       subtitle="Gérez les informations, rôles et accès de ce compte utilisateur."
     >
       <ng-container title-meta>
+        <app-ui-avatar [name]="u.username" size="sm" [status]="u.locked ? 'offline' : 'online'" />
         <app-ui-badge [variant]="u.locked ? 'danger' : 'success'" [dot]="true">
           {{ u.locked ? 'Compte Verrouillé' : 'Compte Actif' }}
         </app-ui-badge>
@@ -42,203 +39,204 @@
           <app-ui-badge variant="warning">Changement MDP requis</app-ui-badge>
         }
       </ng-container>
+
+      <div actions class="flex flex-wrap items-center gap-2 w-full @md:w-auto">
+        <button
+          type="button"
+          appUiButton
+          [variant]="u.locked ? 'accent' : 'secondary'"
+          size="sm"
+          [disabled]="!canLockOrUnlockOrChangePassword()"
+          (click)="toggleLock()"
+        >
+          @if (u.locked) {
+            <svg lucideLockOpen [size]="14" />
+            <span>Déverrouiller</span>
+          } @else {
+            <svg lucideLock [size]="14" />
+            <span>Verrouiller</span>
+          }
+        </button>
+
+        <button
+          type="button"
+          appUiButton
+          variant="secondary"
+          size="sm"
+          [disabled]="canLockOrUnlockOrChangePassword()"
+          (click)="openPasswordModal()"
+        >
+          <svg lucideKeyRound [size]="14" />
+          <span>Mot de passe</span>
+        </button>
+
+        @if (isSuperAdmin()) {
+          <button
+            type="button"
+            appUiButton
+            variant="danger-soft"
+            size="icon"
+            (click)="openDeleteModal()"
+            title="Supprimer l'utilisateur"
+            aria-label="Supprimer l'utilisateur"
+          >
+            <svg lucideTrash [size]="14" />
+          </button>
+        }
+      </div>
     </app-ui-page-header>
 
-    <div class="grid grid-cols-1 @lg:grid-cols-12 gap-5 items-start">
-      <!-- Colonne Gauche : Carte Profil -->
-      <aside class="@lg:col-span-4">
-        <app-ui-card padding="lg">
-          <div class="flex flex-col items-center text-center gap-3 pb-4 border-b border-line">
-            <app-ui-avatar
-              [name]="u.username"
-              size="xl"
-              [status]="u.locked ? 'offline' : 'online'"
-            />
-            <div class="min-w-0 w-full">
-              <h2 class="font-display text-lg font-bold text-ink m-0 truncate">{{ u.username }}</h2>
-              <p class="text-xs font-mono text-ink-subtle m-0 mt-1 truncate">ID: {{ u.id }}</p>
-            </div>
-          </div>
+    <!-- Bandeau d'alerte sécurité si applicable -->
+    <div class="flex flex-col gap-4">
+      @if (u.locked) {
+        <app-ui-callout tone="danger" title="Compte actuellement verrouillé">
+          <span>Cet utilisateur ne peut plus se connecter tant que son accès n'est pas rétabli.</span>
+        </app-ui-callout>
+      } @else if (u.forcePasswordChange) {
+        <app-ui-callout tone="warning" title="Réinitialisation du mot de passe requise">
+          <span>L'utilisateur devra définir un nouveau mot de passe lors de sa prochaine connexion.</span>
+        </app-ui-callout>
+      }
 
-          <div class="flex flex-col gap-2.5 pt-4">
-            <button
-              type="button"
-              appUiButton
-              [variant]="u.locked ? 'accent' : 'secondary'"
-              size="md"
-              [fullWidth]="true"
-              [disabled]="!canLockOrUnlockOrChangePassword()"
-              (click)="toggleLock()"
-            >
-              @if (u.locked) {
-                <svg lucideLockOpen [size]="16" />
-                <span>Déverrouiller le compte</span>
-              } @else {
-                <svg lucideLock [size]="16" />
-                <span>Verrouiller le compte</span>
-              }
-            </button>
+      <!-- Dossier Épuré en Onglets -->
+      <app-ui-tabs
+        [(activeTab)]="activeTab"
+        variant="underline"
+        ariaLabel="Détails du compte utilisateur"
+      >
+        <!-- Onglet 1 : Compte, Membre & Rôles -->
+        <app-ui-tab id="compte" label="Compte & Rôles">
+          <ng-template appTabIcon><svg lucideUserCheck [size]="15" /></ng-template>
 
-            <button
-              type="button"
-              appUiButton
-              variant="secondary"
-              size="md"
-              [fullWidth]="true"
-              [disabled]="canLockOrUnlockOrChangePassword()"
-              (click)="openPasswordModal()"
-            >
-              <svg lucideKeyRound [size]="16" />
-              <span>Changer le mot de passe</span>
-            </button>
+          <div class="rounded-lg border border-line bg-surface p-4 @md:p-6 flex flex-col gap-6">
+            <app-ui-section title="Informations du Compte" surface="plain">
+              <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+                <svg lucideUserCheck [size]="16" />
+              </span>
 
-            @if (isSuperAdmin()) {
+              <app-ui-description-list layout="rows">
+                <app-ui-description-item label="Nom d'utilisateur" [value]="u.username" />
+                <app-ui-description-item label="Identifiant compte" [value]="u.id" [mono]="true" [copyable]="true" />
+                <app-ui-description-item label="Membre associé">
+                  @if (u.memberId) {
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-mono text-xs text-ink">{{ u.memberId }}</span>
+                      <button
+                        type="button"
+                        appUiButton
+                        variant="secondary"
+                        size="sm"
+                        (click)="redirectToMemberDetail(u.memberId)"
+                        title="Voir la fiche membre"
+                      >
+                        <span>Voir la fiche membre</span>
+                        <svg lucideExternalLink [size]="13" />
+                      </button>
+                    </div>
+                  } @else {
+                    <span class="text-ink-subtle italic">Aucun membre rattaché</span>
+                  }
+                </app-ui-description-item>
+              </app-ui-description-list>
+            </app-ui-section>
+
+            <app-ui-section title="Rôles & Permissions" surface="plain">
+              <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+                <svg lucideShieldCheck [size]="16" />
+              </span>
+
               <button
-                type="button"
-                appUiButton
-                variant="danger-soft"
-                size="md"
-                [fullWidth]="true"
-                (click)="openDeleteModal()"
-              >
-                <svg lucideTrash [size]="16" />
-                <span>Supprimer l'utilisateur</span>
-              </button>
-            }
-          </div>
-        </app-ui-card>
-      </aside>
-
-      <!-- Colonne Droite : Sections Métier -->
-      <div class="@lg:col-span-8 flex flex-col gap-5">
-        <!-- Membre Associé -->
-        <app-ui-card padding="lg">
-          <div class="flex items-center gap-2.5 pb-3 mb-4 border-b border-line">
-            <span class="h-9 w-9 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center shrink-0">
-              <svg lucideUserCheck [size]="17" />
-            </span>
-            <h3 class="font-display text-base font-bold text-ink m-0">Membre Associé</h3>
-          </div>
-
-          <div class="rounded-lg border border-line bg-subtle/60 p-4 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="font-display font-bold text-sm text-ink truncate">
-                Membre · {{ u.username }}
-              </div>
-              <div class="text-xs font-mono text-ink-muted truncate mt-0.5">
-                ID: {{ u.memberId || 'Non renseigné' }}
-              </div>
-            </div>
-
-            @if (u.memberId) {
-              <button
+                section-actions
                 type="button"
                 appUiButton
                 variant="secondary"
                 size="sm"
-                (click)="redirectToMemberDetail(u.memberId)"
-                title="Voir la fiche membre"
+                (click)="onRoleModify(u.id)"
               >
-                <span>Fiche</span>
-                <svg lucideExternalLink [size]="14" />
+                <svg lucidePencil [size]="14" />
+                <span>Modifier</span>
               </button>
-            }
+
+              <app-ui-list variant="divided" [bordered]="false">
+                @for (role of u.roles; track role) {
+                  <app-ui-list-row [title]="getRoleLabel(role)" [subtitle]="getRoleDescription(role)">
+                    <span
+                      row-leading
+                      class="h-8 w-8 rounded-md bg-subtle border border-line text-brand inline-flex items-center justify-center"
+                    >
+                      @switch (role) {
+                        @case ('ADMIN') {
+                          <svg lucideShieldLock [size]="15" />
+                        }
+                        @case ('SUPER_ADMIN') {
+                          <svg lucideShield [size]="15" />
+                        }
+                        @case ('GUEST') {
+                          <svg lucideEye [size]="15" />
+                        }
+                        @default {
+                          <svg lucideUser [size]="15" />
+                        }
+                      }
+                    </span>
+
+                    <app-ui-badge row-meta variant="brand" size="sm">{{ role }}</app-ui-badge>
+                  </app-ui-list-row>
+                }
+              </app-ui-list>
+            </app-ui-section>
           </div>
-        </app-ui-card>
+        </app-ui-tab>
 
-        <!-- Rôles & Permissions -->
-        <app-ui-card padding="lg">
-          <div class="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-line">
-            <div class="flex items-center gap-2.5">
-              <span class="h-9 w-9 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center shrink-0">
-                <svg lucideShieldCheck [size]="17" />
-              </span>
-              <h3 class="font-display text-base font-bold text-ink m-0">Rôles & Permissions</h3>
-            </div>
+        <!-- Onglet 2 : Activité & Sécurité Système -->
+        <app-ui-tab id="systeme" label="Activité & Sécurité">
+          <ng-template appTabIcon><svg lucideCpu [size]="15" /></ng-template>
 
-            <button
-              type="button"
-              appUiButton
-              variant="secondary"
-              size="sm"
-              (click)="onRoleModify(u.id)"
+          <div class="rounded-lg border border-line bg-surface p-4 @md:p-6 flex flex-col gap-6">
+            <app-ui-section
+              title="Dernière Activité Enregistrée"
+              subtitle="Télémétrie issue du dernier accès authentifié."
+              surface="plain"
             >
-              <svg lucidePencil [size]="14" />
-              <span>Modifier</span>
-            </button>
+              <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+                <svg lucideCpu [size]="16" />
+              </span>
+
+              <app-ui-description-list layout="rows">
+                <app-ui-description-item
+                  label="Dernière connexion"
+                  [value]="formatLoginTime(u.userLoginHistoryDTO?.loginTime)"
+                />
+                <app-ui-description-item
+                  label="Adresse IP"
+                  [value]="u.userLoginHistoryDTO?.ipAddress || null"
+                  emptyText="--"
+                  [mono]="true"
+                />
+                <app-ui-description-item
+                  label="Appareil / Navigateur"
+                  [value]="simplifyUserAgent(u.userLoginHistoryDTO?.userAgent)"
+                />
+              </app-ui-description-list>
+            </app-ui-section>
+
+            <app-ui-section title="Contrôles de Sécurité" surface="plain">
+              <app-ui-description-list layout="rows">
+                <app-ui-description-item label="Verrouillage">
+                  <app-ui-badge [variant]="u.locked ? 'danger' : 'success'" size="sm">
+                    {{ u.locked ? 'Verrouillé' : 'Actif' }}
+                  </app-ui-badge>
+                </app-ui-description-item>
+                <app-ui-description-item label="Politique mot de passe">
+                  <app-ui-badge [variant]="u.forcePasswordChange ? 'warning' : 'neutral'" size="sm">
+                    {{ u.forcePasswordChange ? 'Changement obligatoire au prochain login' : 'Standard' }}
+                  </app-ui-badge>
+                </app-ui-description-item>
+              </app-ui-description-list>
+            </app-ui-section>
           </div>
-
-          <div class="grid grid-cols-1 @sm:grid-cols-2 gap-3">
-            @for (role of u.roles; track role) {
-              <div class="rounded-lg border border-line bg-subtle/50 p-3 flex items-center gap-3">
-                <span class="h-9 w-9 rounded-md bg-surface border border-line text-brand inline-flex items-center justify-center shrink-0">
-                  @switch (role) {
-                    @case ('ADMIN') {
-                      <svg lucideShieldLock [size]="16" />
-                    }
-                    @case ('SUPER_ADMIN') {
-                      <svg lucideShield [size]="16" />
-                    }
-                    @case ('GUEST') {
-                      <svg lucideEye [size]="16" />
-                    }
-                    @default {
-                      <svg lucideUser [size]="16" />
-                    }
-                  }
-                </span>
-                <div class="min-w-0">
-                  <div class="font-display font-bold text-sm text-ink truncate">
-                    {{ getRoleLabel(role) }}
-                  </div>
-                  <div class="text-xs text-ink-muted truncate">
-                    {{ getRoleDescription(role) }}
-                  </div>
-                </div>
-              </div>
-            }
-          </div>
-        </app-ui-card>
-
-        <!-- Informations Système -->
-        <app-ui-card padding="lg">
-          <div class="flex items-center gap-2.5 pb-3 mb-4 border-b border-line">
-            <span class="h-9 w-9 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center shrink-0">
-              <svg lucideCpu [size]="17" />
-            </span>
-            <h3 class="font-display text-base font-bold text-ink m-0">Informations Système</h3>
-          </div>
-
-          <div class="grid grid-cols-1 @sm:grid-cols-3 gap-3">
-            <div class="rounded-md bg-subtle/60 border border-line p-3">
-              <span class="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                Dernière Connexion
-              </span>
-              <span class="block text-sm font-medium text-ink mt-1">
-                {{ formatLoginTime(u.userLoginHistoryDTO?.loginTime) }}
-              </span>
-            </div>
-
-            <div class="rounded-md bg-subtle/60 border border-line p-3">
-              <span class="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                IP Enregistrée
-              </span>
-              <span class="block text-sm font-mono font-medium text-ink mt-1">
-                {{ u.userLoginHistoryDTO?.ipAddress ?? '--' }}
-              </span>
-            </div>
-
-            <div class="rounded-md bg-subtle/60 border border-line p-3">
-              <span class="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                User Agent
-              </span>
-              <span class="block text-sm font-medium text-ink mt-1 break-words">
-                {{ simplifyUserAgent(u.userLoginHistoryDTO?.userAgent) }}
-              </span>
-            </div>
-          </div>
-        </app-ui-card>
-      </div>
+        </app-ui-tab>
+      </app-ui-tabs>
     </div>
   }
 </app-ui-page-shell>
@@ -324,11 +322,39 @@
   </div>
 }
 
-<!-- Delete Confirmation Modal -->
+<!-- Modale Confirmation Suppression Utilisateur -->
 @if (showDeleteModal()) {
-  <app-confirm-delete-modal
-    [itemCount]="1"
-    (close)="closeDeleteModal()"
-    (confirm)="confirmDelete()"
-  />
+  <div
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
+    (click)="$event.target === $event.currentTarget && closeDeleteModal()"
+    (keydown.escape)="closeDeleteModal()"
+  >
+    <div class="w-full md:max-w-[440px]">
+      <app-ui-dialog-shell title="Supprimer l'utilisateur" subtitle="Cette action est irréversible.">
+        <p class="text-sm text-ink-muted m-0 leading-relaxed">
+          Confirmez-vous la suppression définitive du compte
+          <strong class="text-ink">{{ user()?.username }}</strong> ?
+        </p>
+
+        <ng-container dialog-footer>
+          <button type="button" appUiButton variant="secondary" size="sm" (click)="closeDeleteModal()">
+            Annuler
+          </button>
+          <button
+            type="button"
+            appUiButton
+            variant="danger"
+            size="sm"
+            [loading]="isDeleting()"
+            (click)="confirmDelete()"
+          >
+            Supprimer
+          </button>
+        </ng-container>
+      </app-ui-dialog-shell>
+    </div>
+  </div>
 }

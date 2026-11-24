@@ -53,17 +53,17 @@
       (sortChange)="toggleSort($event)"
       (retry)="loadBourses()"
     >
-      <ng-template appUiTableCell="libelle" let-bourse>
+      <ng-template appTableCell="libelle" let-bourse>
         <span class="font-display font-semibold text-sm text-ink">{{ bourse.libelle }}</span>
       </ng-template>
 
-      <ng-template appUiTableCell="montant" let-bourse>
+      <ng-template appTableCell="montant" let-bourse>
         <span class="font-mono text-sm font-semibold text-brand">
           {{ bourse.montant | currency: 'XAF' : 'symbol' : '1.0-0' }}
         </span>
       </ng-template>
 
-      <ng-template appUiTableCell="actions" let-bourse>
+      <ng-template appTableCell="actions" let-bourse>
         <div class="inline-flex items-center justify-end gap-1">
           <button
             type="button"
@@ -90,7 +90,7 @@
         </div>
       </ng-template>
 
-      <ng-template appUiTableMobileCard let-bourse>
+      <ng-template appTableMobileCard let-bourse>
         <div class="flex items-center justify-between gap-3">
           <div class="min-w-0">
             <div class="font-display font-bold text-sm text-ink truncate">{{ bourse.libelle }}</div>

@@ -206,7 +206,18 @@
 
     <!-- Colonne Membre ID -->
     <ng-template appTableCell="memberId" let-user>
-      <span class="text-xs font-mono text-ink-muted">{{ user.memberId || '—' }}</span>
+      @if (user.memberId) {
+        <a
+          [routerLink]="['/members/details', user.memberId]"
+          (click)="$event.stopPropagation()"
+          class="text-xs font-mono font-medium text-brand hover:underline"
+          title="Ouvrir la fiche membre"
+        >
+          {{ user.memberId }}
+        </a>
+      } @else {
+        <span class="text-xs font-mono text-ink-subtle">—</span>
+      }
     </ng-template>
 
     <!-- Colonne Actions -->

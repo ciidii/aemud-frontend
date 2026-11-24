@@ -25,14 +25,12 @@ import { catchError, finalize, map } from 'rxjs/operators';
 import { AppStateService } from '../../../../core/services/app-state.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import {
-  ConfirmDeleteModalComponent,
-} from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
-import {
   UiBadgeComponent,
   UiBadgeVariant,
   UiBreadcrumbItem,
   UiButtonDirective,
   UiDataTableComponent,
+  UiDialogShellComponent,
   UiPageHeaderComponent,
   UiPageShellComponent,
   UiSortDirection,
@@ -55,7 +53,6 @@ export type MandatFilterTab = 'ALL' | 'ACTIVE' | 'DRAFT_UPCOMING' | 'ARCHIVED';
   imports: [
     FormsModule,
     DatePipe,
-    ConfirmDeleteModalComponent,
     UiPageShellComponent,
     UiPageHeaderComponent,
     UiToolbarComponent,
@@ -65,6 +62,7 @@ export type MandatFilterTab = 'ALL' | 'ACTIVE' | 'DRAFT_UPCOMING' | 'ARCHIVED';
     UiDataTableComponent,
     UiTableCellDirective,
     UiTableMobileCardDirective,
+    UiDialogShellComponent,
     UiBadgeComponent,
     UiButtonDirective,
     LucidePlus,
@@ -98,6 +96,7 @@ export class PeriodeMandatListComponent implements OnInit {
   readonly isLoading = signal(true);
   readonly hasError = signal(false);
   readonly isActivatingId = signal<string | null>(null);
+  readonly isDeleting = signal(false);
   readonly isDeleteModalOpen = signal(false);
   readonly mandatToDelete = signal<PeriodeMandatDto | null>(null);
 
@@ -326,13 +325,16 @@ export class PeriodeMandatListComponent implements OnInit {
     const target = this.mandatToDelete();
     if (!target) return;
 
+    this.isDeleting.set(true);
     this.mandateHttpService.deleteMandate(target.id).subscribe({
       next: () => {
+        this.isDeleting.set(false);
         this.toast.success(`Le mandat "${target.nom}" a été supprimé avec succès.`);
         this.closeDeleteModal();
         this.loadPeriodeMandats();
       },
       error: err => {
+        this.isDeleting.set(false);
         this.toast.error('Erreur lors de la suppression du mandat.');
         console.error('Failed to delete mandat', err);
         this.closeDeleteModal();

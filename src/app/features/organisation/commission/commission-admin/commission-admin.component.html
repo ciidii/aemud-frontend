@@ -53,11 +53,11 @@
       (sortChange)="toggleSort($event)"
       (retry)="loadCommissions()"
     >
-      <ng-template appUiTableCell="name" let-commission>
+      <ng-template appTableCell="name" let-commission>
         <span class="font-display font-semibold text-sm text-ink">{{ commission.name }}</span>
       </ng-template>
 
-      <ng-template appUiTableCell="actions" let-commission>
+      <ng-template appTableCell="actions" let-commission>
         <div class="inline-flex items-center justify-end gap-1">
           <button
             type="button"
@@ -84,7 +84,7 @@
         </div>
       </ng-template>
 
-      <ng-template appUiTableMobileCard let-commission>
+      <ng-template appTableMobileCard let-commission>
         <div class="flex items-center justify-between gap-3">
           <span class="font-display font-bold text-sm text-ink truncate">{{ commission.name }}</span>
           <div class="flex items-center gap-1 shrink-0">

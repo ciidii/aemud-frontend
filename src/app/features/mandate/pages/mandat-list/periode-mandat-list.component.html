@@ -361,9 +361,37 @@
 </app-ui-page-shell>
 
 @if (isDeleteModalOpen()) {
-  <app-confirm-delete-modal
-    [itemCount]="1"
-    (confirm)="confirmDelete()"
-    (close)="closeDeleteModal()"
-  />
+  <div
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
+    (click)="$event.target === $event.currentTarget && closeDeleteModal()"
+    (keydown.escape)="closeDeleteModal()"
+  >
+    <div class="w-full md:max-w-[440px]">
+      <app-ui-dialog-shell title="Supprimer le mandat" subtitle="Cette action est irréversible.">
+        <p class="text-sm text-ink-muted m-0 leading-relaxed">
+          Confirmez-vous la suppression définitive du mandat
+          <strong class="text-ink">{{ mandatToDelete()?.nom }}</strong> ?
+        </p>
+
+        <ng-container dialog-footer>
+          <button type="button" appUiButton variant="secondary" size="sm" (click)="closeDeleteModal()">
+            Annuler
+          </button>
+          <button
+            type="button"
+            appUiButton
+            variant="danger"
+            size="sm"
+            [loading]="isDeleting()"
+            (click)="confirmDelete()"
+          >
+            Supprimer
+          </button>
+        </ng-container>
+      </app-ui-dialog-shell>
+    </div>
+  </div>
 }

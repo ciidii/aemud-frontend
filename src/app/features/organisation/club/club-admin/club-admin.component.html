@@ -53,11 +53,11 @@
       (sortChange)="toggleSort($event)"
       (retry)="loadClubs()"
     >
-      <ng-template appUiTableCell="name" let-club>
+      <ng-template appTableCell="name" let-club>
         <span class="font-display font-semibold text-sm text-ink">{{ club.name }}</span>
       </ng-template>
 
-      <ng-template appUiTableCell="actions" let-club>
+      <ng-template appTableCell="actions" let-club>
         <div class="inline-flex items-center justify-end gap-1">
           <button
             type="button"
@@ -84,7 +84,7 @@
         </div>
       </ng-template>
 
-      <ng-template appUiTableMobileCard let-club>
+      <ng-template appTableMobileCard let-club>
         <div class="flex items-center justify-between gap-3">
           <span class="font-display font-bold text-sm text-ink truncate">{{ club.name }}</span>
           <div class="flex items-center gap-1 shrink-0">

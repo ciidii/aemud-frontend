@@ -5,7 +5,6 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideArchive,
   LucideArrowLeft,
-  LucideCalendar,
   LucideCalendarPlus,
   LucideCalendarRange,
   LucideCheck,
@@ -15,7 +14,6 @@ import {
   LucideMegaphone,
   LucidePencil,
   LucideTrash,
-  LucideUserCheck,
   LucideZap,
 } from '@lucide/angular';
 import { catchError, finalize, map, of } from 'rxjs';
@@ -23,20 +21,20 @@ import { ArrayDatePipe } from '../../../../core/pipes/array-data.pipe';
 import { AppStateService } from '../../../../core/services/app-state.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import {
-  ConfirmDeleteModalComponent,
-} from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
-import {
   UiBadgeComponent,
   UiBadgeVariant,
   UiBreadcrumbItem,
   UiButtonDirective,
-  UiCardComponent,
+  UiCalloutComponent,
+  UiDescriptionItemComponent,
+  UiDescriptionListComponent,
   UiDialogShellComponent,
   UiEmptyStateComponent,
   UiErrorStateComponent,
   UiFormFieldComponent,
   UiPageHeaderComponent,
   UiPageShellComponent,
+  UiSectionComponent,
   UiSkeletonComponent,
 } from '../../../../shared/ui';
 import { PhaseTimelineComponent, TimelinePhase } from '../../components/phase-timeline/phase-timeline.component';
@@ -53,10 +51,12 @@ import { PhaseHttpService } from '../../services/phase-http.service';
     DatePipe,
     PhaseTimelineComponent,
     ArrayDatePipe,
-    ConfirmDeleteModalComponent,
     UiPageShellComponent,
     UiPageHeaderComponent,
-    UiCardComponent,
+    UiSectionComponent,
+    UiDescriptionListComponent,
+    UiDescriptionItemComponent,
+    UiCalloutComponent,
     UiBadgeComponent,
     UiButtonDirective,
     UiSkeletonComponent,
@@ -66,7 +66,6 @@ import { PhaseHttpService } from '../../services/phase-http.service';
     UiFormFieldComponent,
     LucideArrowLeft,
     LucideCalendarRange,
-    LucideCalendar,
     LucideCalendarPlus,
     LucideLayers,
     LucideZap,
@@ -75,7 +74,6 @@ import { PhaseHttpService } from '../../services/phase-http.service';
     LucideTrash,
     LucideMegaphone,
     LucideLock,
-    LucideUserCheck,
     LucideInfo,
     LucideCheck,
   ],
@@ -91,6 +89,7 @@ export class PeriodeMandatDetailComponent implements OnInit {
 
   readonly isActivating = signal(false);
   readonly isUpdatingStatus = signal(false);
+  readonly isDeleting = signal(false);
 
   // Delete modal
   readonly isDeleteModalOpen = signal(false);
@@ -252,13 +251,16 @@ export class PeriodeMandatDetailComponent implements OnInit {
   confirmDelete(): void {
     const id = this.mandatId();
     if (!id) return;
+    this.isDeleting.set(true);
     this.mandateHttpService.deleteMandate(id).subscribe({
       next: () => {
+        this.isDeleting.set(false);
         this.toast.success('Le mandat a été supprimé avec succès.');
         this.closeDeleteModal();
         this.router.navigate(['/mandats', 'list']);
       },
       error: err => {
+        this.isDeleting.set(false);
         this.toast.error('Erreur lors de la suppression du mandat.');
         console.error('Failed to delete mandat', err);
         this.closeDeleteModal();
