@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { LucideGitBranch, LucideUsers } from '@lucide/angular';
 import {
   UiBreadcrumbItem,
-  UiCardComponent,
   UiPageHeaderComponent,
   UiPageShellComponent,
   UiTabComponent,
@@ -22,7 +21,6 @@ import { CommissionAdminComponent } from '../../commission/commission-admin/comm
     UiTabsComponent,
     UiTabComponent,
     UiTabIconDirective,
-    UiCardComponent,
     LucideUsers,
     LucideGitBranch,
   ],

@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {Injectable, inject} from '@angular/core';
 import {HttpClient, HttpParams} from "@angular/common/http";
 import {Observable} from "rxjs";
 import {ResponseEntityApi} from '../../../core/models/response-entity-api';
@@ -10,9 +10,7 @@ import {MonthDataModel} from "../../../core/models/month-data.model";
   providedIn: 'root'
 })
 export class YearOfSessionService {
-
-  constructor(private http: HttpClient) {
-  }
+  private readonly http = inject(HttpClient);
 
   public getCurrentYear(): Observable<ResponseEntityApi<SessionModel>> {
     return this.http.get<ResponseEntityApi<SessionModel>>(environment.API_URL + '/session/current');

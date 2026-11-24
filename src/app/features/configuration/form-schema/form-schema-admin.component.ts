@@ -1,431 +1,531 @@
-import {ChangeDetectionStrategy, Component, OnInit} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {FormsModule, ReactiveFormsModule} from '@angular/forms';
-import {ToastrService} from 'ngx-toastr';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import {
+  LucideArrowDown,
+  LucideArrowUp,
+  LucideCloudUpload,
+  LucideEye,
+  LucideFolderPlus,
+  LucidePencil,
+  LucidePlus,
+  LucideRotateCcw,
+  LucideSlidersHorizontal,
+  LucideTrash2,
+} from '@lucide/angular';
+import { ToastrService } from 'ngx-toastr';
 import {
   FieldCategory,
   FieldType,
   FormFieldDefinition,
   FormGroupDefinition,
-  FormSchema
+  FormSchema,
+  VisibilityCondition,
 } from '../../../core/models/form-schema.model';
-import {FormSchemaService} from '../../../core/services/form-schema.service';
-import {DynamicFormComponent} from '../../../shared/components/dynamic-form/dynamic-form.component';
+import { FormSchemaService } from '../../../core/services/form-schema.service';
+import { DynamicFormComponent } from '../../../shared/components/dynamic-form/dynamic-form.component';
+import {
+  UiAccordionComponent,
+  UiAccordionItemComponent,
+  UiBadgeComponent,
+  UiBadgeVariant,
+  UiButtonDirective,
+  UiDialogShellComponent,
+  UiEmptyStateComponent,
+  UiErrorStateComponent,
+  UiFormFieldComponent,
+  UiSectionComponent,
+  UiSkeletonComponent,
+} from '../../../shared/ui';
+
+type VisibilityTarget = 'ALL' | 'STUDENT' | 'ALUMNI';
+
+interface GroupModalForm {
+  mode: 'create' | 'edit';
+  groupCode?: string;
+  title: string;
+  description: string;
+  visibilityTarget: VisibilityTarget;
+}
+
+interface FieldModalForm {
+  mode: 'create' | 'edit';
+  groupCode: string;
+  key: string;
+  label: string;
+  category: FieldCategory;
+  type: FieldType;
+  isRequired: boolean;
+  placeholder: string;
+  optionsInput: string;
+}
+
+interface ConfirmDialogState {
+  title: string;
+  subtitle: string;
+  message: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+}
 
 @Component({
-    selector: 'app-form-schema-admin',
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, DynamicFormComponent],
-    templateUrl: './form-schema-admin.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrls: ['./form-schema-admin.component.scss']
+  selector: 'app-form-schema-admin',
+  imports: [
+    FormsModule,
+    DynamicFormComponent,
+    UiSectionComponent,
+    UiAccordionComponent,
+    UiAccordionItemComponent,
+    UiBadgeComponent,
+    UiButtonDirective,
+    UiDialogShellComponent,
+    UiFormFieldComponent,
+    UiSkeletonComponent,
+    UiEmptyStateComponent,
+    UiErrorStateComponent,
+    LucideSlidersHorizontal,
+    LucideRotateCcw,
+    LucideEye,
+    LucideFolderPlus,
+    LucidePlus,
+    LucideCloudUpload,
+    LucideArrowUp,
+    LucideArrowDown,
+    LucidePencil,
+    LucideTrash2,
+  ],
+  templateUrl: './form-schema-admin.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./form-schema-admin.component.scss'],
 })
 export class FormSchemaAdminComponent implements OnInit {
-  schema: FormSchema | null = null;
-  isLoading: boolean = true;
-  isSaving: boolean = false;
-  isPreviewModalOpen: boolean = false;
+  private readonly formSchemaService = inject(FormSchemaService);
+  readonly toastr = inject(ToastrService);
 
-  // --- Modals State ---
-  isAddFieldModalOpen: boolean = false;
-  isAddGroupModalOpen: boolean = false;
+  readonly schema = signal<FormSchema | null>(null);
+  readonly isLoading = signal<boolean>(true);
+  readonly loadError = signal<string | null>(null);
+  readonly isSaving = signal<boolean>(false);
+  readonly isPreviewModalOpen = signal<boolean>(false);
 
-  // --- New Field State ---
-  selectedGroupCode: string = '';
-  newField: {
-    key: string;
-    label: string;
-    type: FieldType;
-    isRequired: boolean;
-    placeholder: string;
-    optionsInput: string;
-    options: string[];
-  } = this.getEmptyNewField();
+  readonly groupModal = signal<GroupModalForm | null>(null);
+  readonly fieldModal = signal<FieldModalForm | null>(null);
+  readonly confirmDialog = signal<ConfirmDialogState | null>(null);
 
-  editingField: {
-    groupCode: string;
-    field: FormFieldDefinition;
-    optionsInput: string;
-  } | null = null;
-
-  // --- New / Edit Group State ---
-  newGroup: {
-    title: string;
-    description: string;
-    visibilityTarget: 'ALL' | 'STUDENT' | 'ALUMNI';
-  } = {
-    title: '',
-    description: '',
-    visibilityTarget: 'ALL'
-  };
-
-  editingGroup: {
-    group: FormGroupDefinition;
-    title: string;
-    description: string;
-    visibilityTarget: 'ALL' | 'STUDENT' | 'ALUMNI';
-  } | null = null;
-
-  availableFieldTypes: {value: FieldType; label: string}[] = [
-    {value: 'TEXT', label: 'Texte court'},
-    {value: 'TEXTAREA', label: 'Texte long (Zone de texte)'},
-    {value: 'NUMBER', label: 'Nombre'},
-    {value: 'BOOLEAN', label: 'Bouton interrupteur (Oui/Non)'},
-    {value: 'DATE', label: 'Date'},
-    {value: 'SELECT', label: 'Liste déroulante (Choix unique)'},
-    {value: 'MULTI_SELECT', label: 'Choix multiples (Cases à cocher)'},
-    {value: 'RADIO', label: 'Boutons radio (Choix unique)'}
+  readonly availableFieldTypes: { value: FieldType; label: string }[] = [
+    { value: 'TEXT', label: 'Texte court' },
+    { value: 'TEXTAREA', label: 'Texte long (Zone de texte)' },
+    { value: 'NUMBER', label: 'Nombre' },
+    { value: 'BOOLEAN', label: 'Bouton interrupteur (Oui/Non)' },
+    { value: 'DATE', label: 'Date' },
+    { value: 'SELECT', label: 'Liste déroulante (Choix unique)' },
+    { value: 'MULTI_SELECT', label: 'Choix multiples (Cases à cocher)' },
+    { value: 'RADIO', label: 'Boutons radio (Choix unique)' },
   ];
-
-  constructor(
-    private formSchemaService: FormSchemaService,
-    public toastr: ToastrService
-  ) {}
 
   ngOnInit(): void {
     this.loadSchema();
   }
 
   loadSchema(): void {
-    this.isLoading = true;
+    this.isLoading.set(true);
+    this.loadError.set(null);
     this.formSchemaService.getFormSchema().subscribe({
       next: (data: FormSchema) => {
-        this.schema = data;
-        this.isLoading = false;
+        this.schema.set(data);
+        this.isLoading.set(false);
       },
       error: () => {
+        this.loadError.set('Impossible de charger le schéma du formulaire.');
         this.toastr.error('Impossible de charger le schéma du formulaire.', 'Erreur');
-        this.isLoading = false;
-      }
+        this.isLoading.set(false);
+      },
     });
   }
 
   saveSchema(): void {
-    if (!this.schema) return;
+    const current = this.schema();
+    if (!current) return;
 
-    this.isSaving = true;
-    this.formSchemaService.updateFormSchema(this.schema).subscribe({
+    this.isSaving.set(true);
+    this.formSchemaService.updateFormSchema(current).subscribe({
       next: (updated: FormSchema) => {
-        this.schema = updated;
-        this.isSaving = false;
+        this.schema.set(updated);
+        this.isSaving.set(false);
         this.toastr.success('Schéma de formulaire enregistré avec succès !', 'Succès');
       },
-      error: (err: any) => {
-        this.isSaving = false;
+      error: (err: { error?: { message?: string } }) => {
+        this.isSaving.set(false);
         const msg = err.error?.message || 'Erreur lors de la sauvegarde du schéma.';
         this.toastr.error(msg, 'Erreur');
-      }
+      },
     });
   }
 
-  resetToDefault(): void {
-    if (!confirm('Êtes-vous sûr de vouloir réinitialiser le formulaire aux valeurs d\'usine officielles ? Tous les groupes et champs personnalisés seront réinitialisés.')) {
-      return;
-    }
+  requestResetToDefault(): void {
+    this.confirmDialog.set({
+      title: "Réinitialiser aux valeurs d'usine",
+      subtitle: 'Action irréversible sur le schéma non publié',
+      message:
+        "Êtes-vous sûr de vouloir réinitialiser le formulaire aux valeurs d'usine officielles ? Tous les groupes et champs personnalisés seront réinitialisés.",
+      confirmLabel: 'Réinitialiser',
+      onConfirm: () => this.executeResetToDefault(),
+    });
+  }
 
-    this.isSaving = true;
+  private executeResetToDefault(): void {
+    this.confirmDialog.set(null);
+    this.isSaving.set(true);
     this.formSchemaService.resetFormSchema().subscribe({
       next: (resetSchema: FormSchema) => {
-        this.schema = resetSchema;
-        this.isSaving = false;
-        this.toastr.success('Formulaire réinitialisé aux valeurs d\'usine.', 'Réinitialisation');
+        this.schema.set(resetSchema);
+        this.isSaving.set(false);
+        this.toastr.success("Formulaire réinitialisé aux valeurs d'usine.", 'Réinitialisation');
       },
       error: () => {
-        this.isSaving = false;
+        this.isSaving.set(false);
         this.toastr.error('Impossible de réinitialiser le schéma.', 'Erreur');
-      }
+      },
     });
   }
 
   // ================= GESTION DES GROUPES (SECTIONS) =================
 
   openAddGroupModal(): void {
-    this.newGroup = {
+    this.groupModal.set({
+      mode: 'create',
       title: '',
       description: '',
-      visibilityTarget: 'ALL'
-    };
-    this.isAddGroupModalOpen = true;
-  }
-
-  closeAddGroupModal(): void {
-    this.isAddGroupModalOpen = false;
-  }
-
-  submitNewGroup(): void {
-    if (!this.newGroup.title || this.newGroup.title.trim() === '') {
-      this.toastr.warning('Veuillez renseigner le nom de la section.', 'Validation');
-      return;
-    }
-
-    if (!this.schema) return;
-
-    const baseCode = this.slugify(this.newGroup.title).toUpperCase() || 'CUSTOM_GRP';
-    let uniqueCode = baseCode;
-    let counter = 1;
-    while (this.schema.groups.some(g => g.code === uniqueCode)) {
-      uniqueCode = `${baseCode}_${counter++}`;
-    }
-
-    let visibilityCondition: any = undefined;
-    if (this.newGroup.visibilityTarget === 'STUDENT') {
-      visibilityCondition = {dependsOn: 'isStudent', equals: true};
-    } else if (this.newGroup.visibilityTarget === 'ALUMNI') {
-      visibilityCondition = {dependsOn: 'isStudent', equals: false};
-    }
-
-    const groupToAdd: FormGroupDefinition = {
-      id: 'grp-' + uniqueCode.toLowerCase() + '-' + Date.now(),
-      code: uniqueCode,
-      title: this.newGroup.title.trim(),
-      description: this.newGroup.description?.trim() || undefined,
-      order: this.schema.groups.length + 1,
-      isActive: true,
-      visibilityCondition,
-      fields: []
-    };
-
-    this.schema.groups.push(groupToAdd);
-    this.closeAddGroupModal();
-    this.toastr.success(`Section "${groupToAdd.title}" créée avec succès. Vous pouvez y ajouter des champs.`, 'Section Ajoutée');
+      visibilityTarget: 'ALL',
+    });
   }
 
   openEditGroupModal(group: FormGroupDefinition): void {
-    let visibilityTarget: 'ALL' | 'STUDENT' | 'ALUMNI' = 'ALL';
+    let visibilityTarget: VisibilityTarget = 'ALL';
     if (group.visibilityCondition?.dependsOn === 'isStudent') {
       visibilityTarget = group.visibilityCondition.equals === true ? 'STUDENT' : 'ALUMNI';
     }
-
-    this.editingGroup = {
-      group,
+    this.groupModal.set({
+      mode: 'edit',
+      groupCode: group.code,
       title: group.title,
       description: group.description || '',
-      visibilityTarget
-    };
+      visibilityTarget,
+    });
   }
 
-  closeEditGroupModal(): void {
-    this.editingGroup = null;
+  closeGroupModal(): void {
+    this.groupModal.set(null);
   }
 
-  submitEditGroup(): void {
-    if (!this.editingGroup || !this.schema) return;
+  submitGroupModal(): void {
+    const modal = this.groupModal();
+    const current = this.schema();
+    if (!modal || !current) return;
 
-    if (!this.editingGroup.title || this.editingGroup.title.trim() === '') {
-      this.toastr.warning('Le titre de la section est obligatoire.', 'Validation');
+    if (!modal.title.trim()) {
+      this.toastr.warning('Veuillez renseigner le titre de la section.', 'Validation');
       return;
     }
 
-    this.editingGroup.group.title = this.editingGroup.title.trim();
-    this.editingGroup.group.description = this.editingGroup.description.trim() || undefined;
+    const visibilityCondition = this.buildVisibilityCondition(modal.visibilityTarget);
 
-    if (this.editingGroup.visibilityTarget === 'STUDENT') {
-      this.editingGroup.group.visibilityCondition = {dependsOn: 'isStudent', equals: true};
-    } else if (this.editingGroup.visibilityTarget === 'ALUMNI') {
-      this.editingGroup.group.visibilityCondition = {dependsOn: 'isStudent', equals: false};
-    } else {
-      this.editingGroup.group.visibilityCondition = undefined;
+    if (modal.mode === 'create') {
+      const baseCode = this.slugify(modal.title).toUpperCase() || 'CUSTOM_GRP';
+      let uniqueCode = baseCode;
+      let counter = 1;
+      while (current.groups.some(g => g.code === uniqueCode)) {
+        uniqueCode = `${baseCode}_${counter++}`;
+      }
+
+      const groupToAdd: FormGroupDefinition = {
+        id: 'grp-' + uniqueCode.toLowerCase() + '-' + Date.now(),
+        code: uniqueCode,
+        title: modal.title.trim(),
+        description: modal.description.trim() || undefined,
+        order: current.groups.length + 1,
+        isActive: true,
+        visibilityCondition,
+        fields: [],
+      };
+
+      this.schema.set({
+        ...current,
+        groups: [...current.groups, groupToAdd],
+      });
+      this.closeGroupModal();
+      this.toastr.success(
+        `Section "${groupToAdd.title}" créée avec succès. Vous pouvez y ajouter des champs.`,
+        'Section Ajoutée'
+      );
+      return;
     }
 
-    this.closeEditGroupModal();
+    this.schema.set({
+      ...current,
+      groups: current.groups.map(g =>
+        g.code === modal.groupCode
+          ? {
+              ...g,
+              title: modal.title.trim(),
+              description: modal.description.trim() || undefined,
+              visibilityCondition,
+            }
+          : g
+      ),
+    });
+    this.closeGroupModal();
     this.toastr.info('Section modifiée. Pensez à enregistrer vos modifications.', 'Modifié');
   }
 
-  deleteGroup(group: FormGroupDefinition): void {
+  requestDeleteGroup(group: FormGroupDefinition): void {
     if (this.isCoreGroup(group)) {
-      this.toastr.error('Cette section contient des informations système indispensables et ne peut pas être supprimée.', 'Action Interdite');
+      this.toastr.error(
+        'Cette section contient des informations système indispensables et ne peut pas être supprimée.',
+        'Action Interdite'
+      );
       return;
     }
 
-    if (!confirm(`Confirmez-vous la suppression de la section "${group.title}" et de tous ses champs associés ?`)) {
-      return;
-    }
-
-    if (!this.schema) return;
-
-    this.schema.groups = this.schema.groups.filter(g => g.code !== group.code);
-    this.reindexGroups();
-    this.toastr.warning(`Section "${group.title}" supprimée.`, 'Suppression');
+    this.confirmDialog.set({
+      title: 'Supprimer la section',
+      subtitle: 'Les questions associées seront retirées',
+      message: `Confirmez-vous la suppression de la section "${group.title}" et de tous ses champs associés ?`,
+      confirmLabel: 'Supprimer',
+      onConfirm: () => {
+        const current = this.schema();
+        if (!current) return;
+        const remaining = current.groups
+          .filter(g => g.code !== group.code)
+          .map((g, idx) => ({ ...g, order: idx + 1 }));
+        this.schema.set({ ...current, groups: remaining });
+        this.confirmDialog.set(null);
+        this.toastr.warning(`Section "${group.title}" supprimée.`, 'Suppression');
+      },
+    });
   }
 
   isCoreGroup(group: FormGroupDefinition): boolean {
     return group.fields.some(f => f.category === 'CORE');
   }
 
-  moveGroupUp(index: number): void {
-    if (!this.schema || index <= 0) return;
-    const temp = this.schema.groups[index];
-    this.schema.groups[index] = this.schema.groups[index - 1];
-    this.schema.groups[index - 1] = temp;
-    this.reindexGroups();
+  moveGroup(index: number, delta: -1 | 1): void {
+    const current = this.schema();
+    if (!current) return;
+    const target = index + delta;
+    if (target < 0 || target >= current.groups.length) return;
+
+    const groups = [...current.groups];
+    [groups[index], groups[target]] = [groups[target], groups[index]];
+    this.schema.set({
+      ...current,
+      groups: groups.map((g, idx) => ({ ...g, order: idx + 1 })),
+    });
   }
 
-  moveGroupDown(index: number): void {
-    if (!this.schema || index >= this.schema.groups.length - 1) return;
-    const temp = this.schema.groups[index];
-    this.schema.groups[index] = this.schema.groups[index + 1];
-    this.schema.groups[index + 1] = temp;
-    this.reindexGroups();
+  onGroupActiveToggle(groupCode: string, event: Event): void {
+    const active = (event.target as HTMLInputElement).checked;
+    this.setGroupActive(groupCode, active);
   }
 
-  private reindexGroups(): void {
-    if (!this.schema) return;
-    this.schema.groups.forEach((g, idx) => {
-      g.order = idx + 1;
+  setGroupActive(groupCode: string, active: boolean): void {
+    const current = this.schema();
+    if (!current) return;
+    this.schema.set({
+      ...current,
+      groups: current.groups.map(g => (g.code === groupCode ? { ...g, isActive: active, active } : g)),
     });
   }
 
   // ================= GESTION DES CHAMPS =================
 
   openAddFieldModal(groupCode?: string): void {
-    this.selectedGroupCode = groupCode || (this.schema?.groups[0]?.code || '');
-    this.newField = this.getEmptyNewField();
-    this.isAddFieldModalOpen = true;
+    const current = this.schema();
+    this.fieldModal.set({
+      mode: 'create',
+      groupCode: groupCode || current?.groups[0]?.code || '',
+      key: '',
+      label: '',
+      category: 'CUSTOM',
+      type: 'TEXT',
+      isRequired: false,
+      placeholder: '',
+      optionsInput: '',
+    });
   }
 
-  closeAddFieldModal(): void {
-    this.isAddFieldModalOpen = false;
+  openEditFieldModal(groupCode: string, field: FormFieldDefinition): void {
+    this.fieldModal.set({
+      mode: 'edit',
+      groupCode,
+      key: field.key,
+      label: field.label,
+      category: field.category,
+      type: field.type,
+      isRequired: this.isFieldMandatory(field),
+      placeholder: field.placeholder || '',
+      optionsInput: field.options ? field.options.join('\n') : '',
+    });
   }
 
-  onLabelChange(): void {
-    if (!this.newField.key || this.newField.key.trim() === '') {
-      this.newField.key = this.slugify(this.newField.label);
+  closeFieldModal(): void {
+    this.fieldModal.set(null);
+  }
+
+  onFieldLabelChange(label: string): void {
+    const modal = this.fieldModal();
+    if (!modal || modal.mode !== 'create') return;
+    if (!modal.key.trim()) {
+      this.fieldModal.set({ ...modal, label, key: this.slugify(label) });
+    } else {
+      this.fieldModal.set({ ...modal, label });
     }
   }
 
-  submitNewField(): void {
-    if (!this.newField.label || !this.selectedGroupCode) {
+  submitFieldModal(): void {
+    const modal = this.fieldModal();
+    const current = this.schema();
+    if (!modal || !current) return;
+
+    if (!modal.label.trim() || !modal.groupCode) {
       this.toastr.warning('Veuillez renseigner le libellé de la question.', 'Validation');
       return;
     }
 
-    const group = this.schema?.groups.find((g: FormGroupDefinition) => g.code === this.selectedGroupCode);
-    if (!group) return;
-
-    let autoKey = this.newField.key?.trim();
-    if (!autoKey) {
-      autoKey = this.slugify(this.newField.label);
-    }
-    if (!autoKey) {
-      autoKey = 'field_' + Date.now();
-    }
-
-    // Parse options if SELECT, RADIO, MULTI_SELECT
-    let parsedOptions: string[] | undefined = undefined;
-    if (['SELECT', 'RADIO', 'MULTI_SELECT'].includes(this.newField.type)) {
-      parsedOptions = this.newField.optionsInput
-        .split('\n')
-        .map((o: string) => o.trim())
-        .filter((o: string) => o.length > 0);
-    }
-
-    const fieldToAdd: FormFieldDefinition = {
-      key: autoKey,
-      label: this.newField.label.trim(),
-      category: 'CUSTOM',
-      type: this.newField.type,
-      isRequired: this.newField.isRequired,
-      placeholder: this.newField.placeholder?.trim() || undefined,
-      options: parsedOptions,
-      order: group.fields.length + 1
-    };
-
-    group.fields.push(fieldToAdd);
-    this.closeAddFieldModal();
-    this.toastr.info(`Question "${fieldToAdd.label}" ajoutée. N'oubliez pas d'enregistrer les modifications.`, 'Ajouté');
-  }
-
-  openEditFieldModal(groupCode: string, field: FormFieldDefinition): void {
-    this.editingField = {
-      groupCode,
-      field: JSON.parse(JSON.stringify(field)),
-      optionsInput: field.options ? field.options.join('\n') : ''
-    };
-  }
-
-  closeEditFieldModal(): void {
-    this.editingField = null;
-  }
-
-  submitEditField(): void {
-    if (!this.editingField || !this.schema) return;
-
-    const group = this.schema.groups.find((g: FormGroupDefinition) => g.code === this.editingField!.groupCode);
-    if (!group) return;
-
-    const index = group.fields.findIndex((f: FormFieldDefinition) => f.key === this.editingField!.field.key);
-    if (index !== -1) {
-      if (['SELECT', 'RADIO', 'MULTI_SELECT'].includes(this.editingField.field.type)) {
-        this.editingField.field.options = this.editingField.optionsInput
+    const parsedOptions = this.isChoiceType(modal.type)
+      ? modal.optionsInput
           .split('\n')
-          .map((o: string) => o.trim())
-          .filter((o: string) => o.length > 0);
-      }
-      group.fields[index] = this.editingField.field;
-      this.toastr.info('Question modifiée.', 'Modifié');
+          .map(o => o.trim())
+          .filter(o => o.length > 0)
+      : undefined;
+
+    if (modal.mode === 'create') {
+      const autoKey = modal.key.trim() || this.slugify(modal.label) || 'field_' + Date.now();
+      this.schema.set({
+        ...current,
+        groups: current.groups.map(g => {
+          if (g.code !== modal.groupCode) return g;
+          const fieldToAdd: FormFieldDefinition = {
+            key: autoKey,
+            label: modal.label.trim(),
+            category: 'CUSTOM',
+            type: modal.type,
+            isRequired: modal.isRequired,
+            placeholder: modal.placeholder.trim() || undefined,
+            options: parsedOptions,
+            order: g.fields.length + 1,
+          };
+          return { ...g, fields: [...g.fields, fieldToAdd] };
+        }),
+      });
+      this.closeFieldModal();
+      this.toastr.info(
+        `Question "${modal.label.trim()}" ajoutée. N'oubliez pas d'enregistrer les modifications.`,
+        'Ajouté'
+      );
+      return;
     }
 
-    this.closeEditFieldModal();
+    this.schema.set({
+      ...current,
+      groups: current.groups.map(g => {
+        if (g.code !== modal.groupCode) return g;
+        return {
+          ...g,
+          fields: g.fields.map(f =>
+            f.key === modal.key
+              ? {
+                  ...f,
+                  label: modal.label.trim(),
+                  placeholder: modal.placeholder.trim() || undefined,
+                  isRequired: modal.category === 'CORE' ? f.isRequired : modal.isRequired,
+                  options: parsedOptions,
+                }
+              : f
+          ),
+        };
+      }),
+    });
+    this.closeFieldModal();
+    this.toastr.info('Question modifiée.', 'Modifié');
   }
 
-  deleteField(group: FormGroupDefinition, field: FormFieldDefinition): void {
+  requestDeleteField(group: FormGroupDefinition, field: FormFieldDefinition): void {
     if (field.category === 'CORE') {
-      this.toastr.error('Les champs Système indispensables ne peuvent pas être supprimés.', 'Action Interdite');
+      this.toastr.error(
+        'Les champs Système indispensables ne peuvent pas être supprimés.',
+        'Action Interdite'
+      );
       return;
     }
 
-    if (!confirm(`Confirmez-vous la suppression de la question "${field.label}" ?`)) {
-      return;
-    }
-
-    group.fields = group.fields.filter((f: FormFieldDefinition) => f.key !== field.key);
-    this.toastr.warning(`Question "${field.label}" supprimée de la section.`, 'Suppression');
-  }
-
-  moveFieldUp(group: FormGroupDefinition, index: number): void {
-    if (index <= 0) return;
-    const temp = group.fields[index];
-    group.fields[index] = group.fields[index - 1];
-    group.fields[index - 1] = temp;
-    this.reindexFields(group);
-  }
-
-  moveFieldDown(group: FormGroupDefinition, index: number): void {
-    if (index >= group.fields.length - 1) return;
-    const temp = group.fields[index];
-    group.fields[index] = group.fields[index + 1];
-    group.fields[index + 1] = temp;
-    this.reindexFields(group);
-  }
-
-  private reindexFields(group: FormGroupDefinition): void {
-    group.fields.forEach((f: FormFieldDefinition, idx: number) => {
-      f.order = idx + 1;
+    this.confirmDialog.set({
+      title: 'Supprimer la question',
+      subtitle: group.title,
+      message: `Confirmez-vous la suppression de la question "${field.label}" ?`,
+      confirmLabel: 'Supprimer',
+      onConfirm: () => {
+        const current = this.schema();
+        if (!current) return;
+        this.schema.set({
+          ...current,
+          groups: current.groups.map(g =>
+            g.code === group.code
+              ? {
+                  ...g,
+                  fields: g.fields
+                    .filter(f => f.key !== field.key)
+                    .map((f, idx) => ({ ...f, order: idx + 1 })),
+                }
+              : g
+          ),
+        });
+        this.confirmDialog.set(null);
+        this.toastr.warning(`Question "${field.label}" supprimée de la section.`, 'Suppression');
+      },
     });
   }
 
-  // --- Prévisualisation ---
+  moveField(groupCode: string, index: number, delta: -1 | 1): void {
+    const current = this.schema();
+    if (!current) return;
+
+    this.schema.set({
+      ...current,
+      groups: current.groups.map(g => {
+        if (g.code !== groupCode) return g;
+        const target = index + delta;
+        if (target < 0 || target >= g.fields.length) return g;
+        const fields = [...g.fields];
+        [fields[index], fields[target]] = [fields[target], fields[index]];
+        return { ...g, fields: fields.map((f, idx) => ({ ...f, order: idx + 1 })) };
+      }),
+    });
+  }
+
+  // ================= PRÉVISUALISATION & CONFIRMATIONS =================
+
   openPreviewModal(): void {
-    this.isPreviewModalOpen = true;
+    this.isPreviewModalOpen.set(true);
   }
 
   closePreviewModal(): void {
-    this.isPreviewModalOpen = false;
+    this.isPreviewModalOpen.set(false);
   }
 
-  // --- Utilitaires ---
-  private getEmptyNewField() {
-    return {
-      key: '',
-      label: '',
-      type: 'TEXT' as FieldType,
-      isRequired: false,
-      placeholder: '',
-      optionsInput: '',
-      options: []
-    };
+  closeConfirmDialog(): void {
+    this.confirmDialog.set(null);
   }
 
-  // --- Libellés Métier Accessibles & Non Techniques ---
+  // ================= UTILITAIRES =================
+
+  isChoiceType(type: FieldType): boolean {
+    return type === 'SELECT' || type === 'RADIO' || type === 'MULTI_SELECT';
+  }
+
+  isTextLikeType(type: FieldType): boolean {
+    return type === 'TEXT' || type === 'TEXTAREA' || type === 'NUMBER';
+  }
+
   getCategoryLabel(category: FieldCategory): string {
     switch (category) {
       case 'CORE':
@@ -434,8 +534,17 @@ export class FormSchemaAdminComponent implements OnInit {
         return 'Standard';
       case 'CUSTOM':
         return 'Personnalisé';
-      default:
-        return category;
+    }
+  }
+
+  getCategoryBadgeVariant(category: FieldCategory): UiBadgeVariant {
+    switch (category) {
+      case 'CORE':
+        return 'info';
+      case 'PRESET':
+        return 'warning';
+      case 'CUSTOM':
+        return 'success';
     }
   }
 
@@ -457,19 +566,15 @@ export class FormSchemaAdminComponent implements OnInit {
         return 'Choix multiples';
       case 'RADIO':
         return 'Choix unique';
-      default:
-        return type;
     }
   }
 
-  getVisibilityConditionLabel(condition: any): string {
+  getVisibilityConditionLabel(condition?: VisibilityCondition): string {
     if (!condition) return '';
     if (condition.dependsOn === 'isStudent') {
-      return condition.equals === true
-        ? 'Visible pour les étudiants'
-        : 'Visible pour les diplômés (Alumni)';
+      return condition.equals === true ? 'Étudiants uniquement' : 'Alumni uniquement';
     }
-    return `Condition : ${condition.dependsOn} = ${condition.equals}`;
+    return `${condition.dependsOn} = ${String(condition.equals)}`;
   }
 
   isGroupActive(group: FormGroupDefinition): boolean {
@@ -480,9 +585,10 @@ export class FormSchemaAdminComponent implements OnInit {
     return field.isRequired ?? field.required ?? false;
   }
 
-  setGroupActive(group: FormGroupDefinition, val: boolean): void {
-    group.isActive = val;
-    group.active = val;
+  private buildVisibilityCondition(target: VisibilityTarget): VisibilityCondition | undefined {
+    if (target === 'STUDENT') return { dependsOn: 'isStudent', equals: true };
+    if (target === 'ALUMNI') return { dependsOn: 'isStudent', equals: false };
+    return undefined;
   }
 
   private slugify(text: string): string {
@@ -493,7 +599,7 @@ export class FormSchemaAdminComponent implements OnInit {
       .toLowerCase()
       .trim()
       .replace(/[^a-z0-9 ]/g, '')
-      .replace(/\s+(.)/g, (_, c) => c.toUpperCase())
+      .replace(/\s+(.)/g, (_, c: string) => c.toUpperCase())
       .replace(/\s+/g, '');
   }
 }

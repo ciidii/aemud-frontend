@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {Injectable, inject} from '@angular/core';
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {map} from 'rxjs/operators';
@@ -15,10 +15,8 @@ export interface ClubDto {
   providedIn: 'root'
 })
 export class ClubService {
+  private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.API_URL}/clubs`;
-
-  constructor(private http: HttpClient) {
-  }
 
   getAllClubs(): Observable<Club[]> {
     return this.http.get<ResponseEntityApi<Club[]>>(`${this.apiUrl}/all`).pipe(

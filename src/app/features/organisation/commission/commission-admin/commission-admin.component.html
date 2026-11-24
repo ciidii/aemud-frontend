@@ -1,69 +1,179 @@
-<div class="card">
-  <div class="card-header d-flex justify-content-between align-items-center">
-    <h5 class="mb-0">Liste des commissions</h5>
-    <button class="btn btn-primary btn-sm" (click)="openCommissionModal()">
-      <i class="bi bi-plus-lg me-2"></i>
-      Ajouter une commission
-    </button>
+<app-ui-section
+  title="Référentiel des commissions"
+  subtitle="Organes thématiques et commissions de travail du bureau."
+  surface="plain"
+  [divided]="false"
+>
+  <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+    <svg lucideGitBranch [size]="16" />
+  </span>
+
+  <ng-container section-meta>
+    <app-ui-badge variant="neutral" size="sm">
+      {{ commissions().length }} commission{{ commissions().length > 1 ? 's' : '' }}
+    </app-ui-badge>
+  </ng-container>
+
+  <button section-actions type="button" appUiButton variant="primary" size="sm" (click)="openCommissionModal()">
+    <svg lucidePlus [size]="15" />
+    <span>Ajouter une commission</span>
+  </button>
+
+  <div class="flex flex-col gap-3">
+    <app-ui-toolbar>
+      <div search class="relative w-full">
+        <svg
+          lucideSearch
+          [size]="16"
+          class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
+        />
+        <input
+          type="search"
+          [value]="searchTerm()"
+          (input)="onSearchInput($event)"
+          placeholder="Filtrer les commissions par nom..."
+          aria-label="Filtrer les commissions"
+          class="w-full h-10 pl-9 pr-3 rounded-md border border-line-strong bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-brand transition-colors"
+        />
+      </div>
+    </app-ui-toolbar>
+
+    <app-ui-data-table
+      [items]="filteredCommissions()"
+      [columns]="columns"
+      [loading]="loading()"
+      [error]="errorMessage()"
+      [clickableRows]="false"
+      sortColumn="name"
+      [sortDirection]="sortDirection()"
+      [skeletonRows]="4"
+      itemLabel="commissions"
+      emptyTitle="Aucune commission enregistrée"
+      emptyDescription="Ajoutez une première commission ou ajustez votre recherche."
+      (sortChange)="toggleSort($event)"
+      (retry)="loadCommissions()"
+    >
+      <ng-template appUiTableCell="name" let-commission>
+        <span class="font-display font-semibold text-sm text-ink">{{ commission.name }}</span>
+      </ng-template>
+
+      <ng-template appUiTableCell="actions" let-commission>
+        <div class="inline-flex items-center justify-end gap-1">
+          <button
+            type="button"
+            appUiButton
+            variant="ghost"
+            size="icon"
+            title="Modifier la commission"
+            aria-label="Modifier la commission"
+            (click)="openCommissionModal(commission)"
+          >
+            <svg lucidePencil [size]="15" />
+          </button>
+          <button
+            type="button"
+            appUiButton
+            variant="danger-soft"
+            size="icon"
+            title="Supprimer la commission"
+            aria-label="Supprimer la commission"
+            (click)="openDeleteConfirm(commission)"
+          >
+            <svg lucideTrash2 [size]="15" />
+          </button>
+        </div>
+      </ng-template>
+
+      <ng-template appUiTableMobileCard let-commission>
+        <div class="flex items-center justify-between gap-3">
+          <span class="font-display font-bold text-sm text-ink truncate">{{ commission.name }}</span>
+          <div class="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              appUiButton
+              variant="ghost"
+              size="icon"
+              aria-label="Modifier la commission"
+              (click)="openCommissionModal(commission)"
+            >
+              <svg lucidePencil [size]="15" />
+            </button>
+            <button
+              type="button"
+              appUiButton
+              variant="danger-soft"
+              size="icon"
+              aria-label="Supprimer la commission"
+              (click)="openDeleteConfirm(commission)"
+            >
+              <svg lucideTrash2 [size]="15" />
+            </button>
+          </div>
+        </div>
+      </ng-template>
+    </app-ui-data-table>
   </div>
-  <div class="card-body">
-    <div class="table-responsive">
-      <table class="table table-striped table-hover">
-        <thead>
-          <tr>
-            <th scope="col">Nom</th>
-            <th scope="col" class="text-end">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          @if (commissions$ | async; as commissions) {
-            @for (commission of commissions; track commission) {
-              <tr>
-                <td>{{ commission.name }}</td>
-                <td class="text-end">
-                  <button class="btn btn-link btn-sm text-primary" (click)="openCommissionModal(commission)">
-                    <i class="bi bi-pencil-fill"></i>
-                  </button>
-                  <button class="btn btn-link btn-sm text-danger" (click)="openDeleteConfirm(commission)">
-                    <i class="bi bi-trash-fill"></i>
-                  </button>
-                </td>
-              </tr>
-            }
-            @if (commissions.length === 0) {
-              <tr>
-                <td colspan="2" class="text-center p-5 text-muted">
-                  Aucune commission n'a été ajoutée pour le moment.
-                </td>
-              </tr>
-            }
-          } @else {
-            <tr app-skeleton-loader></tr>
-            <tr app-skeleton-loader></tr>
-            <tr app-skeleton-loader></tr>
-          }
-        </tbody>
-      </table>
+</app-ui-section>
+
+<!-- Modale Création / Édition Commission -->
+@if (isModalOpen()) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
+    (click)="$event.target === $event.currentTarget && closeCommissionModal()"
+    (keydown.escape)="closeCommissionModal()"
+  >
+    <div class="w-full md:max-w-[460px]">
+      <app-ui-dialog-shell
+        [title]="selectedCommission() ? 'Modifier la commission' : 'Ajouter une commission'"
+        subtitle="Renseignez la dénomination officielle de la commission."
+      >
+        <app-commission-form
+          [commission]="selectedCommission()"
+          [isSaving]="isSaving()"
+          (save)="onSaveCommission($event)"
+          (closeModal)="closeCommissionModal()"
+        />
+      </app-ui-dialog-shell>
     </div>
   </div>
-</div>
-
-<!-- Modale pour Ajouter/Modifier une commission -->
-@if (isModalOpen) {
-  <app-modal (closeModal)="closeCommissionModal()" [title]="selectedCommission ? 'Modifier la commission' : 'Ajouter une commission'">
-    <app-commission-form
-      [commission]="selectedCommission"
-      [isSaving]="isSaving"
-      (save)="onSaveCommission($event)"
-      (closeModal)="closeCommissionModal()">
-    </app-commission-form>
-  </app-modal>
 }
 
-<!-- Modale de confirmation de suppression -->
-@if (isConfirmOpen) {
-  <app-confirm-delete-modal
-    (closeModal)="closeDeleteConfirm()"
-    (confirmDelete)="onDeleteCommission()">
-  </app-confirm-delete-modal>
+<!-- Modale Confirmation Suppression -->
+@if (isConfirmOpen()) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
+    (click)="$event.target === $event.currentTarget && closeDeleteConfirm()"
+    (keydown.escape)="closeDeleteConfirm()"
+  >
+    <div class="w-full md:max-w-[440px]">
+      <app-ui-dialog-shell title="Supprimer la commission" subtitle="Cette action est irréversible.">
+        <p class="text-sm text-ink-muted m-0 leading-relaxed">
+          Confirmez-vous la suppression de la commission
+          <strong class="text-ink">{{ selectedCommission()?.name }}</strong> ?
+        </p>
+
+        <ng-container dialog-footer>
+          <button type="button" appUiButton variant="secondary" size="sm" (click)="closeDeleteConfirm()">
+            Annuler
+          </button>
+          <button
+            type="button"
+            appUiButton
+            variant="danger"
+            size="sm"
+            [loading]="isDeleting()"
+            (click)="onDeleteCommission()"
+          >
+            Supprimer
+          </button>
+        </ng-container>
+      </app-ui-dialog-shell>
+    </div>
+  </div>
 }

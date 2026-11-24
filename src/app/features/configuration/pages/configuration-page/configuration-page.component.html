@@ -16,35 +16,26 @@
   >
     <app-ui-tab id="bourses" label="Référentiels (Bourses)">
       <ng-template appTabIcon><svg lucideAward [size]="15" /></ng-template>
-      <app-ui-card padding="lg">
-        <app-bourse-admin />
-      </app-ui-card>
+      <app-bourse-admin />
     </app-ui-tab>
 
     <app-ui-tab id="forms" label="Formulaire d'Inscription">
       <ng-template appTabIcon><svg lucideClipboardList [size]="15" /></ng-template>
-      <app-ui-card padding="lg">
-        <app-form-schema-admin />
-      </app-ui-card>
+      <app-form-schema-admin />
     </app-ui-tab>
 
     <app-ui-tab id="settings" label="Frais & Paramètres SG">
       <ng-template appTabIcon><svg lucideSlidersHorizontal [size]="15" /></ng-template>
-      <app-ui-card padding="lg">
-        <app-system-settings-admin />
-      </app-ui-card>
+      <app-system-settings-admin />
     </app-ui-tab>
 
     <app-ui-tab id="appearance" label="Apparence">
       <ng-template appTabIcon><svg lucidePalette [size]="15" /></ng-template>
-      <app-ui-card padding="lg">
-        <h2 class="font-display text-lg @md:text-xl font-bold text-ink m-0">
-          Apparence de l'interface
-        </h2>
-        <p class="text-sm text-ink-muted mt-1 mb-5">
-          Choisissez le thème visuel appliqué à votre espace (préférence enregistrée sur cet appareil).
-        </p>
-
+      <app-ui-section
+        title="Apparence de l'interface"
+        subtitle="Choisissez le thème visuel appliqué à votre espace (préférence enregistrée sur cet appareil)."
+        surface="bordered"
+      >
         <div class="grid grid-cols-1 @sm:grid-cols-2 gap-4 max-w-[680px]">
           <button
             type="button"
@@ -92,7 +83,7 @@
             </div>
           </button>
         </div>
-      </app-ui-card>
+      </app-ui-section>
     </app-ui-tab>
   </app-ui-tabs>
 </app-ui-page-shell>

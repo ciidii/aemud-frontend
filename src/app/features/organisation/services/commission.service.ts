@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {Injectable, inject} from '@angular/core';
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {map} from 'rxjs/operators';
@@ -15,10 +15,8 @@ export interface CommissionDto {
   providedIn: 'root'
 })
 export class CommissionService {
+  private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.API_URL}/commissions`;
-
-  constructor(private http: HttpClient) {
-  }
 
   getAllCommissions(): Observable<Commission[]> {
     return this.http.get<ResponseEntityApi<Commission[]>>(`${this.apiUrl}/all`).pipe(

@@ -1,25 +1,32 @@
-<form [formGroup]="clubForm" (ngSubmit)="onSubmit()">
-  <div class="modal-body">
-    <p class="text-muted fst-italic">Les champs marqués d'un <span class="required-asterisk">*</span> sont obligatoires.</p>
-    <div class="form-floating mb-3">
-      <input type="text" class="form-control" id="name" placeholder="Nom du club" formControlName="name">
-      <label for="name">Nom du club <span class="required-asterisk">*</span></label>
-      <app-validation-message [control]="clubForm.get('name')!"></app-validation-message>
-    </div>
+<form [formGroup]="clubForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
+  <p class="text-xs text-ink-muted m-0">
+    Les champs marqués d'un <span class="text-danger-500 font-semibold">*</span> sont obligatoires.
+  </p>
 
-  </div>
-  <div class="modal-footer">
-    <button type="button" class="btn btn-secondary" (click)="closeModal.emit()">Annuler</button>
-    <button type="submit" class="btn btn-primary" [disabled]="clubForm.invalid">
-      @if (isSaving) {
-        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-      }
-      @if (isSaving) {
-        <span role="status"> Enregistrement...</span>
-      }
-      @if (!isSaving) {
-        <span>Enregistrer</span>
-      }
+  <app-ui-form-field label="Nom du club" htmlFor="clubNameInput" [required]="true">
+    <input
+      id="clubNameInput"
+      type="text"
+      formControlName="name"
+      placeholder="Ex: Club Informatique, Club Coranique..."
+      class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-brand transition-colors"
+    />
+    <app-validation-message [control]="clubForm.get('name')!" />
+  </app-ui-form-field>
+
+  <div class="pt-3 border-t border-line flex flex-wrap items-center justify-end gap-2">
+    <button type="button" appUiButton variant="secondary" size="sm" (click)="closeModal.emit()">
+      Annuler
+    </button>
+    <button
+      type="submit"
+      appUiButton
+      variant="primary"
+      size="sm"
+      [loading]="isSaving"
+      [disabled]="clubForm.invalid"
+    >
+      <span>{{ isSaving ? 'Enregistrement...' : 'Enregistrer' }}</span>
     </button>
   </div>
 </form>
