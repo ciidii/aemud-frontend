@@ -1,169 +1,229 @@
-<div class="user-add-container">
+<app-ui-page-shell size="narrow">
+  <!-- Zone 1 : En-tête unifié -->
+  <app-ui-page-header
+    page-header
+    eyebrow="Retour aux utilisateurs"
+    backLink="/users"
+    [title]="pageTitle()"
+    [subtitle]="pageSubtitle()"
+  />
 
-  <!-- Header -->
-  <div class="page-header">
-    <div class="header-content">
-      <div class="breadcrumbs">
-        <span>Utilisateurs</span>
-        <i class="bi bi-chevron-right"></i>
-        <span class="active">{{ breadcrumbActive }}</span>
+  <form (ngSubmit)="onSubmit()" [formGroup]="form" class="flex flex-col gap-5">
+    <!-- Section 1 : Sélection du Membre -->
+    <app-ui-card padding="lg">
+      <div class="flex items-center gap-3 pb-4 mb-4 border-b border-line">
+        <app-ui-badge variant="brand" size="sm">1</app-ui-badge>
+        <div>
+          <h2 class="font-display text-lg font-bold text-ink m-0">Sélection du Membre</h2>
+          <p class="text-xs text-ink-muted m-0 mt-0.5">
+            @if (!isEditMode()) {
+              Recherchez le membre à qui vous souhaitez donner accès.
+            } @else {
+              Le compte utilisateur est associé au membre suivant.
+            }
+          </p>
+        </div>
       </div>
-      <h1 class="page-title">{{ pageTitle }}</h1>
-      <p class="page-subtitle">{{ pageSubtitle }}</p>
-    </div>
-  </div>
 
-  <form (ngSubmit)="onSubmit()" [formGroup]="form" class="user-add-form">
+      <div class="flex flex-col gap-4">
+        @if (!isEditMode()) {
+          <div class="relative">
+            <svg
+              lucideSearch
+              [size]="16"
+              class="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
+            />
+            <input
+              type="text"
+              formControlName="memberSearch"
+              (input)="onSearchMember()"
+              autocomplete="off"
+              placeholder="Rechercher par nom, prénom ou email..."
+              class="w-full h-11 pl-10 pr-3 rounded-md border border-line-strong bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-brand transition-colors"
+            />
 
-    <div class="form-layout">
-      <!-- Left Column: Member Selection -->
-      <div class="form-column">
-        <section class="step-card">
-          <div class="step-header">
-            <div class="step-number">1</div>
-            <h3 class="step-title">Sélection du Membre</h3>
-          </div>
-
-          <div class="step-content">
-            @if (!isEditMode) {
-              <p class="step-description">Recherchez le membre à qui vous souhaitez donner accès.</p>
-            }
-            @if (isEditMode) {
-              <p class="step-description">Le compte utilisateur est associé au membre suivant.</p>
-            }
-
-            <!-- Search Input -->
-            @if (!isEditMode) {
-              <div [class.has-results]="memberResults.length > 0" class="search-hero">
-                <i class="bi bi-search search-icon"></i>
-                <input (input)="onSearchMember()" [disabled]="isEditMode" autocomplete="off" class="hero-input" formControlName="memberSearch"
-                  placeholder="Rechercher par nom, email..." type="text"/>
-                  @if (false) {
-                    <div class="spinner-border text-primary spinner-sm"></div>
-                    } <!-- Placeholder for loading -->
-                    <!-- Search Results Dropdown -->
-                    @if (memberResults.length > 0) {
-                      <div class="search-results-dropdown">
-                        @for (member of memberResults; track member) {
-                          <div (click)="selectMember(member)" class="result-item">
-                            <div class="result-avatar">
-                              {{ member.personalInfo.firstname.charAt(0) }}
-                            </div>
-                            <div class="result-info">
-                              <div class="result-name">
-                                {{ member.personalInfo.firstname }} {{ member.personalInfo.name }}
-                              </div>
-                              <div class="result-meta">
-                                {{ member.contactInfo.email }}
-                              </div>
-                            </div>
-                            <i class="bi bi-chevron-right result-arrow"></i>
-                          </div>
-                        }
-                      </div>
-                    }
-                  </div>
-                }
-
-                <!-- Selected Member Card -->
-                @if (selectedMember) {
-                  <div class="selected-member-card">
-                    <div class="card-content">
-                      <div class="member-avatar-large">
-                        {{ selectedMember.personalInfo.firstname.charAt(0) }}
-                        <div class="check-badge"><i class="bi bi-check-lg"></i></div>
-                      </div>
-                      <div class="member-info-large">
-                        <h4>{{ selectedMember.personalInfo.firstname }} {{ selectedMember.personalInfo.name }}</h4>
-                        <p>{{ selectedMember.contactInfo.email }}</p>
-                        <span class="member-id">ID: {{ selectedMember.contactInfo.numberPhone }}</span>
-                      </div>
-                    </div>
-                    @if (!isEditMode) {
-                      <button (click)="selectedMember = null; form.get('memberSearch')?.setValue('')" class="btn-change"
-                        type="button">
-                        Changer
-                      </button>
-                    }
-                  </div>
-                }
-
-                @if (form.get('memberId')?.invalid && form.get('memberId')?.touched && !isEditMode) {
-                  <div class="error-message">
-                    <i class="bi bi-exclamation-circle"></i> Merci de sélectionner un membre.
-                  </div>
-                }
-              </div>
-            </section>
-          </div>
-
-          <!-- Right Column: Roles -->
-          <div class="form-column">
-            <section class="step-card">
-              <div class="step-header">
-                <div class="step-number">2</div>
-                <h3 class="step-title">Définition des Rôles</h3>
-              </div>
-
-              <div class="step-content">
-                <p class="step-description">Choisissez les niveaux d'autorisation pour cet utilisateur.</p>
-
-                <div class="roles-grid">
-                  @for (role of roleDefinitions; track role) {
-                    <div (click)="toggleRoleCard(role.value)" [class.selected]="isRoleSelected(role.value)"
-                      class="role-card">
-                      <div class="role-icon">
-                        <i [ngClass]="role.icon" class="bi"></i>
-                      </div>
-                      <div class="role-content">
-                        <div class="role-header">
-                          <span class="role-name">{{ role.label }}</span>
-                          @if (isRoleSelected(role.value)) {
-                            <i class="bi bi-check-circle-fill check-icon"></i>
-                          }
+            @if (memberResults().length > 0) {
+              <div class="absolute left-0 right-0 top-[calc(100%+6px)] z-30 max-h-64 overflow-y-auto rounded-lg border border-line bg-elevated shadow-ds-lg p-1.5 flex flex-col gap-1">
+                @for (member of memberResults(); track member.id) {
+                  <button
+                    type="button"
+                    (click)="selectMember(member)"
+                    class="w-full text-left px-3 py-2 rounded-md border-0 bg-transparent hover:bg-subtle flex items-center justify-between gap-3 transition-colors cursor-pointer"
+                  >
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <app-ui-avatar
+                        [name]="member.personalInfo.firstname + ' ' + member.personalInfo.name"
+                        size="sm"
+                      />
+                      <div class="min-w-0">
+                        <div class="font-display font-semibold text-sm text-ink truncate">
+                          {{ member.personalInfo.firstname }} {{ member.personalInfo.name }}
                         </div>
-                        <p class="role-desc">{{ role.description }}</p>
+                        <div class="text-xs text-ink-muted truncate">
+                          {{ member.contactInfo.email }}
+                        </div>
                       </div>
                     </div>
+                    <svg lucideChevronRight [size]="15" class="text-ink-subtle shrink-0" />
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        @if (selectedMember(); as member) {
+          <div class="rounded-lg border border-teal-200 dark:border-teal-700/40 bg-brand-soft p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <app-ui-avatar
+                [name]="member.personalInfo.firstname + ' ' + member.personalInfo.name"
+                size="md"
+              />
+              <div class="min-w-0">
+                <div class="font-display font-bold text-sm text-ink truncate">
+                  {{ member.personalInfo.firstname }} {{ member.personalInfo.name }}
+                </div>
+                <div class="text-xs text-ink-muted truncate">{{ member.contactInfo.email }}</div>
+                <div class="text-[11px] font-mono text-ink-subtle mt-0.5">
+                  Tél : {{ member.contactInfo.numberPhone }}
+                </div>
+              </div>
+            </div>
+
+            @if (!isEditMode()) {
+              <button
+                type="button"
+                appUiButton
+                variant="secondary"
+                size="sm"
+                (click)="clearSelectedMember()"
+              >
+                Changer
+              </button>
+            }
+          </div>
+        }
+
+        @if (form.get('memberId')?.invalid && form.get('memberId')?.touched && !isEditMode()) {
+          <div class="inline-flex items-center gap-1.5 text-xs font-medium text-danger-700 dark:text-red-300">
+            <svg lucideCircleAlert [size]="14" />
+            <span>Merci de sélectionner un membre.</span>
+          </div>
+        }
+      </div>
+    </app-ui-card>
+
+    <!-- Section 2 : Définition des Rôles -->
+    <app-ui-card padding="lg">
+      <div class="flex items-center gap-3 pb-4 mb-4 border-b border-line">
+        <app-ui-badge variant="brand" size="sm">2</app-ui-badge>
+        <div>
+          <h2 class="font-display text-lg font-bold text-ink m-0">Définition des Rôles & Sécurité</h2>
+          <p class="text-xs text-ink-muted m-0 mt-0.5">
+            Choisissez les niveaux d'autorisation pour cet utilisateur.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-4">
+        <div class="grid grid-cols-1 @sm:grid-cols-2 gap-3">
+          @for (role of roleDefinitions; track role.value) {
+            @let selected = isRoleSelected(role.value);
+            <button
+              type="button"
+              (click)="toggleRoleCard(role.value)"
+              class="text-left rounded-lg border p-3.5 flex items-start gap-3 transition-colors cursor-pointer"
+              [class.border-brand]="selected"
+              [class.bg-brand-soft]="selected"
+              [class.border-line]="!selected"
+              [class.bg-subtle/50]="!selected"
+              [class.hover:border-line-strong]="!selected"
+            >
+              <span
+                class="h-9 w-9 rounded-md border inline-flex items-center justify-center shrink-0"
+                [class.bg-brand]="selected"
+                [class.text-white]="selected"
+                [class.border-brand]="selected"
+                [class.bg-surface]="!selected"
+                [class.text-ink-muted]="!selected"
+                [class.border-line]="!selected"
+              >
+                @switch (role.value) {
+                  @case ('ADMIN') {
+                    <svg lucideShieldLock [size]="16" />
+                  }
+                  @case ('SUPER_ADMIN') {
+                    <svg lucideShield [size]="16" />
+                  }
+                  @case ('GUEST') {
+                    <svg lucideEye [size]="16" />
+                  }
+                  @default {
+                    <svg lucideUser [size]="16" />
+                  }
+                }
+              </span>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-display font-bold text-sm text-ink">{{ role.label }}</span>
+                  @if (selected) {
+                    <svg lucideCircleCheck [size]="16" class="text-brand shrink-0" />
                   }
                 </div>
-
-                @if (form.get('roles')?.invalid && form.get('roles')?.touched) {
-                  <div class="error-message">
-                    <i class="bi bi-exclamation-circle"></i> Sélectionnez au moins un rôle.
-                  </div>
-                }
-
-                <div class="form-check-group">
-                  <input class="form-check-input" type="checkbox" id="forcePasswordChange" formControlName="forcePasswordChange">
-                  <label class="form-check-label" for="forcePasswordChange">
-                    Forcer le changement de mot de passe à la première connexion
-                  </label>
-                </div>
-
-                <div class="info-box">
-                  <i class="bi bi-info-circle-fill"></i>
-                  <p>Un email contenant les instructions de connexion sera envoyé automatiquement au membre.</p>
-                </div>
+                <p class="text-xs text-ink-muted m-0 mt-0.5 leading-snug">{{ role.description }}</p>
               </div>
-            </section>
+            </button>
+          }
+        </div>
+
+        @if (form.get('roles')?.invalid && form.get('roles')?.touched) {
+          <div class="inline-flex items-center gap-1.5 text-xs font-medium text-danger-700 dark:text-red-300">
+            <svg lucideCircleAlert [size]="14" />
+            <span>Sélectionnez au moins un rôle.</span>
           </div>
-        </div>
+        }
 
-        <!-- Actions Footer -->
-        <div class="form-footer">
-          <button (click)="onCancel()" class="btn-cancel" type="button">
-            Annuler
-          </button>
-          <button [disabled]="loading || form.invalid" class="btn-submit" type="submit">
-            @if (!loading) {
-              <span>{{ submitButtonText }}</span>
-            }
-            @if (loading) {
-              <span><span class="spinner-border spinner-border-sm me-2"></span>{{ loadingText }}</span>
-            }
-          </button>
-        </div>
+        <label
+          for="forcePasswordChange"
+          class="flex items-center gap-2.5 rounded-md border border-line bg-subtle/40 px-3.5 py-3 text-sm text-ink cursor-pointer"
+        >
+          <input
+            id="forcePasswordChange"
+            type="checkbox"
+            formControlName="forcePasswordChange"
+            class="h-4 w-4 rounded border-line-strong accent-teal-600 cursor-pointer"
+          />
+          <span>Forcer le changement de mot de passe à la première connexion</span>
+        </label>
 
-      </form>
+        <div class="rounded-md border border-info-500/30 bg-info-50 dark:bg-sky-500/10 p-3 flex items-start gap-2 text-xs text-info-700 dark:text-sky-300">
+          <svg lucideInfo [size]="15" class="shrink-0 mt-0.5" />
+          <span>Un email contenant les instructions de connexion sera envoyé automatiquement au membre.</span>
+        </div>
+      </div>
+    </app-ui-card>
+
+    <!-- Zone 5 : Barre d'actions collante -->
+    <div
+      page-footer
+      class="sticky bottom-[72px] lg:bottom-4 z-20 rounded-lg border border-line bg-surface/95 backdrop-blur px-4 py-3 shadow-ds-md flex items-center justify-end gap-2.5"
+    >
+      <button type="button" appUiButton variant="secondary" size="md" (click)="onCancel()">
+        Annuler
+      </button>
+      <button
+        type="submit"
+        appUiButton
+        variant="primary"
+        size="md"
+        class="flex-1 @sm:flex-initial"
+        [loading]="loading()"
+        [disabled]="form.invalid"
+      >
+        <svg lucideCheck [size]="16" />
+        <span>{{ submitButtonText() }}</span>
+      </button>
     </div>
+  </form>
+</app-ui-page-shell>

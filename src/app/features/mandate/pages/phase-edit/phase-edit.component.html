@@ -1,209 +1,189 @@
-<div class="phase-form-page">
-  <!-- Sticky Page Header (Identique aux autres pages du module mandats) -->
-  <header class="page-header">
-    <div class="header-container">
-      <div class="top-row">
-        <div class="left-section">
-          <button (click)="navigateBack()" type="button" class="btn-back-nav" title="Retour aux détails du mandat">
-            <i class="bi bi-arrow-left"></i>
-          </button>
-          <div class="title-block">
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-              <h1 class="page-title">Modifier la Phase</h1>
-              @if (phaseData) {
-                <span
-                  class="phase-status-badge"
-                  [ngClass]="getPhaseStatusBadge(phaseData.status).class">
-                  <i class="bi" [ngClass]="getPhaseStatusBadge(phaseData.status).icon"></i>
-                  {{ getPhaseStatusBadge(phaseData.status).label }}
-                </span>
-              }
-            </div>
-            <p class="page-subtitle">
-              @if (phaseData) {
-                <span>Ajustez la dénomination, le calendrier et les inscriptions pour « <strong>{{ phaseData.nom }}</strong> ».</span>
-              }
-              @if (!phaseData) {
-                <span>Mise à jour des paramètres de la phase administrative.</span>
-              }
+<app-ui-page-shell size="narrow">
+  @let phase = phaseData();
+
+  <!-- Zone 1 : En-tête unifié -->
+  <app-ui-page-header
+    page-header
+    [eyebrow]="periodeMandatId() ? 'Retour au mandat' : 'Retour aux mandats'"
+    [backLink]="backRoute"
+    title="Modifier la Phase"
+    [subtitle]="
+      phase
+        ? 'Ajustez la dénomination, le calendrier et les inscriptions pour « ' + phase.nom + ' ».'
+        : 'Mise à jour des paramètres de la phase administrative.'
+    "
+  >
+    <ng-container title-meta>
+      @if (phase) {
+        @let statusBadge = getPhaseStatusBadge(phase.status);
+        <app-ui-badge [variant]="statusBadge.variant" [dot]="true">
+          {{ statusBadge.label }}
+        </app-ui-badge>
+      }
+    </ng-container>
+
+    <div actions class="hidden @md:flex items-center gap-2">
+      <button type="button" appUiButton variant="secondary" size="sm" (click)="navigateBack()">
+        Annuler
+      </button>
+      <button
+        type="button"
+        appUiButton
+        variant="primary"
+        size="sm"
+        [loading]="isSaving()"
+        [disabled]="phaseForm.invalid || isLoading()"
+        (click)="onSubmit()"
+      >
+        <svg lucideCheck [size]="15" />
+        <span>Enregistrer</span>
+      </button>
+    </div>
+  </app-ui-page-header>
+
+  @if (isLoading()) {
+    <div class="flex flex-col gap-4">
+      <app-ui-card padding="md"><app-ui-skeleton variant="text" [lines]="3" /></app-ui-card>
+      <app-ui-card padding="md"><app-ui-skeleton variant="text" [lines]="4" /></app-ui-card>
+    </div>
+  } @else {
+    <form [formGroup]="phaseForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-5">
+      <!-- Section 1 : Identification -->
+      <app-ui-card padding="lg">
+        <div class="flex items-start gap-3 pb-4 mb-4 border-b border-line">
+          <span class="h-10 w-10 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center shrink-0">
+            <svg lucideTag [size]="18" />
+          </span>
+          <div>
+            <h2 class="font-display text-lg font-bold text-ink m-0">Identification de la Phase</h2>
+            <p class="text-xs text-ink-muted m-0 mt-0.5">
+              Désignation officielle telle qu'affichée sur la chronologie et les relevés administratifs.
             </p>
           </div>
         </div>
 
-        <div class="right-section">
-          <button (click)="navigateBack()" type="button" class="btn-action btn-secondary">
-            <i class="bi bi-x-lg"></i>
-            <span>Annuler</span>
-          </button>
-          <button (click)="onSubmit()"
-            [disabled]="phaseForm.invalid || isSaving || isLoading"
-            type="button"
-            class="btn-action btn-primary">
-            @if (isSaving) {
-              <span class="spinner-border spinner-border-sm me-1"></span>
-            }
-            @if (!isSaving) {
-              <i class="bi bi-check-lg"></i>
-            }
-            <span>{{ isSaving ? 'Enregistrement...' : 'Enregistrer' }}</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </header>
+        <app-ui-form-field
+          label="Nom de la phase"
+          htmlFor="nom"
+          [required]="true"
+          [error]="phaseForm.get('nom')?.invalid && phaseForm.get('nom')?.touched ? 'Le nom de la phase est requis (2 caractères min.).' : null"
+        >
+          <input
+            id="nom"
+            type="text"
+            formControlName="nom"
+            placeholder="Ex: Premier Semestre / Phase 1"
+            class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-brand"
+          />
+        </app-ui-form-field>
+      </app-ui-card>
 
-  <!-- Page Content -->
-  <main class="page-content">
-    <!-- Loading State -->
-    @if (isLoading) {
-      <div class="loading-state">
-        <div class="spinner-border text-primary" role="status">
-          <span class="visually-hidden">Chargement...</span>
+      <!-- Section 2 : Calendrier -->
+      <app-ui-card padding="lg">
+        <div class="flex items-start gap-3 pb-4 mb-4 border-b border-line">
+          <span class="h-10 w-10 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center shrink-0">
+            <svg lucideCalendarRange [size]="18" />
+          </span>
+          <div>
+            <h2 class="font-display text-lg font-bold text-ink m-0">Calendrier de la Phase</h2>
+            <p class="text-xs text-ink-muted m-0 mt-0.5">
+              Définissez l'intervalle temporel de validité de cette phase au sein du mandat.
+            </p>
+          </div>
         </div>
-        <p class="loading-text">Chargement des paramètres de la phase...</p>
-      </div>
-    }
 
-    <!-- Edit Form Layout -->
-    @if (!isLoading) {
-      <form [formGroup]="phaseForm" (ngSubmit)="onSubmit()" class="phase-edit-layout">
-        <!-- Section 1: Identification de la Phase -->
-        <section class="section-card">
-          <div class="card-section-header">
-            <div class="header-icon">
-              <i class="bi bi-tag-fill"></i>
-            </div>
-            <div>
-              <h3 class="section-title">Identification de la Phase</h3>
-              <p class="section-subtitle">Désignation officielle telle qu'affichée sur la chronologie et les relevés administratifs.</p>
-            </div>
+        <div class="grid grid-cols-1 @sm:grid-cols-2 gap-4">
+          <app-ui-form-field
+            label="Date de début"
+            htmlFor="dateDebut"
+            [required]="true"
+            [error]="phaseForm.get('dateDebut')?.invalid && phaseForm.get('dateDebut')?.touched ? 'La date de début est requise.' : null"
+          >
+            <input
+              id="dateDebut"
+              type="date"
+              formControlName="dateDebut"
+              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
+            />
+          </app-ui-form-field>
+
+          <app-ui-form-field
+            label="Date de fin"
+            htmlFor="dateFin"
+            [required]="true"
+            [error]="phaseForm.get('dateFin')?.invalid && phaseForm.get('dateFin')?.touched ? 'La date de fin est requise.' : null"
+          >
+            <input
+              id="dateFin"
+              type="date"
+              formControlName="dateFin"
+              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
+            />
+          </app-ui-form-field>
+        </div>
+
+        <div class="mt-4 rounded-md border border-info-500/30 bg-info-50 dark:bg-sky-500/10 p-3 flex items-start gap-2 text-xs text-info-700 dark:text-sky-300">
+          <svg lucideInfo [size]="15" class="shrink-0 mt-0.5" />
+          <span>La chronologie globale du mandat sera automatiquement réajustée selon ces dates.</span>
+        </div>
+      </app-ui-card>
+
+      <!-- Section 3 : Campagne d'Adhésion -->
+      <app-ui-card padding="lg">
+        <div class="flex items-start gap-3 pb-4 mb-4 border-b border-line">
+          <span class="h-10 w-10 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center shrink-0">
+            <svg lucideMegaphone [size]="18" />
+          </span>
+          <div>
+            <h2 class="font-display text-lg font-bold text-ink m-0">Campagne d'Adhésion & Inscriptions</h2>
+            <p class="text-xs text-ink-muted m-0 mt-0.5">
+              Période pendant laquelle les membres peuvent soumettre leur adhésion ou renouvellement.
+            </p>
           </div>
-          <div class="form-body">
-            <div class="form-group">
-              <label for="nom" class="form-label">
-                Nom de la phase <span class="text-danger">*</span>
-              </label>
-              <input id="nom"
-                type="text"
-                formControlName="nom"
-                class="form-control"
-                placeholder="Ex: Premier Semestre / Phase 1"
-                [class.is-invalid]="phaseForm.get('nom')?.invalid && phaseForm.get('nom')?.touched">
-                @if (phaseForm.get('nom')?.invalid && phaseForm.get('nom')?.touched) {
-                  <div class="error-message">
-                    <i class="bi bi-exclamation-circle-fill"></i> Le nom de la phase est requis (au moins 2 caractères).
-                  </div>
-                }
-              </div>
-            </div>
-          </section>
-          <!-- Section 2: Calendrier & Période d'Application -->
-          <section class="section-card">
-            <div class="card-section-header">
-              <div class="header-icon">
-                <i class="bi bi-calendar-range-fill"></i>
-              </div>
-              <div>
-                <h3 class="section-title">Calendrier de la Phase</h3>
-                <p class="section-subtitle">Définissez l'intervalle temporel de validité de cette phase au sein du mandat.</p>
-              </div>
-            </div>
-            <div class="form-body">
-              <div class="dates-grid">
-                <div class="form-group">
-                  <label for="dateDebut" class="form-label">
-                    Date de début <span class="text-danger">*</span>
-                  </label>
-                  <input id="dateDebut"
-                    type="date"
-                    formControlName="dateDebut"
-                    class="form-control"
-                    [class.is-invalid]="phaseForm.get('dateDebut')?.invalid && phaseForm.get('dateDebut')?.touched">
-                    @if (phaseForm.get('dateDebut')?.invalid && phaseForm.get('dateDebut')?.touched) {
-                      <div class="error-message">
-                        <i class="bi bi-exclamation-circle-fill"></i> La date de début est requise.
-                      </div>
-                    }
-                  </div>
-                  <div class="form-group">
-                    <label for="dateFin" class="form-label">
-                      Date de fin <span class="text-danger">*</span>
-                    </label>
-                    <input id="dateFin"
-                      type="date"
-                      formControlName="dateFin"
-                      class="form-control"
-                      [class.is-invalid]="phaseForm.get('dateFin')?.invalid && phaseForm.get('dateFin')?.touched">
-                      @if (phaseForm.get('dateFin')?.invalid && phaseForm.get('dateFin')?.touched) {
-                        <div class="error-message">
-                          <i class="bi bi-exclamation-circle-fill"></i> La date de fin est requise.
-                        </div>
-                      }
-                    </div>
-                  </div>
-                  <div class="info-alert mt-3">
-                    <i class="bi bi-info-circle-fill flex-shrink-0"></i>
-                    <span>La chronologie globale du mandat sera automatiquement réajustée selon ces dates.</span>
-                  </div>
-                </div>
-              </section>
-              <!-- Section 3: Campagne d'Adhésion & Inscriptions -->
-              <section class="section-card">
-                <div class="card-section-header">
-                  <div class="header-icon">
-                    <i class="bi bi-megaphone-fill"></i>
-                  </div>
-                  <div>
-                    <h3 class="section-title">Campagne d'Adhésion & Inscriptions</h3>
-                    <p class="section-subtitle">Période pendant laquelle les membres peuvent soumettre leur adhésion ou renouvellement.</p>
-                  </div>
-                </div>
-                <div class="form-body">
-                  <div class="dates-grid">
-                    <div class="form-group">
-                      <label for="dateDebutInscription" class="form-label text-muted">
-                        Début des inscriptions <small>(optionnel)</small>
-                      </label>
-                      <input id="dateDebutInscription"
-                        type="date"
-                        formControlName="dateDebutInscription"
-                        class="form-control">
-                      </div>
-                      <div class="form-group">
-                        <label for="dateFinInscription" class="form-label text-muted">
-                          Fin des inscriptions <small>(optionnel)</small>
-                        </label>
-                        <input id="dateFinInscription"
-                          type="date"
-                          formControlName="dateFinInscription"
-                          class="form-control">
-                        </div>
-                      </div>
-                      <small class="form-hint mt-2 d-block text-muted">
-                        <i class="bi bi-lightbulb me-1 text-warning"></i>
-                        Vous pouvez également lancer ou prolonger une campagne directement depuis la page de détails du mandat.
-                      </small>
-                    </div>
-                  </section>
-                  <!-- Bottom Action Bar -->
-                  <div class="form-bottom-actions">
-                    <button (click)="navigateBack()" type="button" class="btn-action btn-secondary">
-                      <i class="bi bi-x-lg"></i>
-                      <span>Annuler</span>
-                    </button>
-                    <button type="submit"
-                      [disabled]="phaseForm.invalid || isSaving"
-                      class="btn-action btn-primary">
-                      @if (isSaving) {
-                        <span class="spinner-border spinner-border-sm me-1"></span>
-                      }
-                      @if (!isSaving) {
-                        <i class="bi bi-check-lg"></i>
-                      }
-                      <span>{{ isSaving ? 'Enregistrement...' : 'Enregistrer les modifications' }}</span>
-                    </button>
-                  </div>
-                </form>
-              }
-            </main>
-          </div>
+        </div>
+
+        <div class="grid grid-cols-1 @sm:grid-cols-2 gap-4">
+          <app-ui-form-field label="Début des inscriptions (optionnel)" htmlFor="dateDebutInscription">
+            <input
+              id="dateDebutInscription"
+              type="date"
+              formControlName="dateDebutInscription"
+              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
+            />
+          </app-ui-form-field>
+
+          <app-ui-form-field label="Fin des inscriptions (optionnel)" htmlFor="dateFinInscription">
+            <input
+              id="dateFinInscription"
+              type="date"
+              formControlName="dateFinInscription"
+              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
+            />
+          </app-ui-form-field>
+        </div>
+      </app-ui-card>
+
+      <!-- Barre de validation collante -->
+      <div
+        page-footer
+        class="sticky bottom-[72px] lg:bottom-4 z-20 rounded-lg border border-line bg-surface/95 backdrop-blur px-4 py-3 shadow-ds-md flex items-center justify-end gap-2.5"
+      >
+        <button type="button" appUiButton variant="secondary" size="md" (click)="navigateBack()">
+          Annuler
+        </button>
+        <button
+          type="submit"
+          appUiButton
+          variant="primary"
+          size="md"
+          class="flex-1 @sm:flex-initial"
+          [loading]="isSaving()"
+          [disabled]="phaseForm.invalid"
+        >
+          <svg lucideCheck [size]="16" />
+          <span>Enregistrer les modifications</span>
+        </button>
+      </div>
+    </form>
+  }
+</app-ui-page-shell>

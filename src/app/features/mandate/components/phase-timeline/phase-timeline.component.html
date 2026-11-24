@@ -1,25 +1,45 @@
-<div class="phase-timeline-container">
-  <div class="timeline-header">
-    <span [class.invalid]="!isTimelineValid" [class.valid]="isTimelineValid" class="timeline-status">
-      {{ timelineMessage }}
-    </span>
-  </div>
-  <div class="timeline-bar">
-    @for (segment of timelineSegments; track segment) {
-      <div
-        [class.gap]="segment.type === 'gap'"
-        [class.invalid-phase]="segment.type === 'phase' && segment.isInvalid"
-        [class.phase]="segment.type === 'phase'"
-        [style.width.%]="segment.width"
-        class="timeline-segment">
-        @if (segment.type === 'phase') {
-          <span class="phase-name">{{ segment.name }}</span>
-        }
-      </div>
+<div class="rounded-lg border border-line bg-subtle/60 p-3.5 flex flex-col gap-2.5">
+  @if (timelineMessage) {
+    <div
+      class="inline-flex items-center gap-1.5 text-xs font-semibold"
+      [class.text-success-700]="isTimelineValid"
+      [class.dark:text-emerald-300]="isTimelineValid"
+      [class.text-danger-700]="!isTimelineValid"
+      [class.dark:text-red-300]="!isTimelineValid"
+    >
+      @if (isTimelineValid) {
+        <svg lucideCircleCheck [size]="14" class="shrink-0" />
+      } @else {
+        <svg lucideCircleAlert [size]="14" class="shrink-0" />
+      }
+      <span>{{ timelineMessage }}</span>
+    </div>
+  }
+
+  <div class="w-full h-9 rounded-md bg-surface border border-line overflow-hidden flex items-stretch">
+    @for (segment of timelineSegments; track $index) {
+      @if (segment.type === 'phase') {
+        <div
+          class="h-full px-2 flex items-center justify-center text-xs font-semibold text-white truncate transition-all border-r border-white/20 last:border-r-0"
+          [class.bg-brand]="segment.isValid !== false"
+          [class.bg-danger-500]="segment.isValid === false"
+          [style.width.%]="segment.width"
+          [title]="(segment.name || 'Phase') + ' (' + (segment.duration | number: '1.0-0') + ' j)'"
+        >
+          <span class="truncate">{{ segment.name }}</span>
+        </div>
+      } @else {
+        <div
+          class="h-full bg-subtle/80 border-r border-line last:border-r-0"
+          [style.width.%]="segment.width"
+          title="Période inter-phase"
+        ></div>
+      }
     }
   </div>
-  <div class="timeline-labels">
-    <span>{{ periodeMandatStartDate }}</span>
-    <span>{{ periodeMandatEndDate }}</span>
+
+  <div class="flex items-center justify-between text-[11px] font-mono text-ink-muted">
+    <span>{{ periodeMandatStartDate || '—' }}</span>
+    <span>{{ periodeMandatEndDate || '—' }}</span>
   </div>
 </div>

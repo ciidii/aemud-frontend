@@ -1,21 +1,26 @@
-import {ChangeDetectionStrategy, Component, EventEmitter, Input, Output} from '@angular/core';
-import {FormGroup, ReactiveFormsModule} from '@angular/forms';
-
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { LucideTag, LucideTrash } from '@lucide/angular';
+import { UiBadgeComponent, UiButtonDirective, UiFormFieldComponent } from '../../../../shared/ui';
 
 @Component({
-    selector: 'app-phase-form-item',
-    imports: [ReactiveFormsModule],
-    templateUrl: './phase-form-item.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrls: ['./phase-form-item.component.scss']
+  selector: 'app-phase-form-item',
+  imports: [
+    ReactiveFormsModule,
+    UiBadgeComponent,
+    UiButtonDirective,
+    UiFormFieldComponent,
+    LucideTag,
+    LucideTrash,
+  ],
+  templateUrl: './phase-form-item.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./phase-form-item.component.scss'],
 })
 export class PhaseFormItemComponent {
   @Input() phaseForm!: FormGroup;
   @Input() index!: number;
   @Output() delete = new EventEmitter<number>();
-
-  constructor() {
-  }
 
   onDelete(): void {
     this.delete.emit(this.index);

@@ -64,8 +64,8 @@ Phase 0 (Assainissement) ──> Phase 1 (Socle Tokens & Outils) ──> Phase 2
 ## Phase 4 — Modules Secondaires & Finalisation
 *Terminer la bascule et supprimer définitivement l'ancienne stack.*
 
-- [ ] Migrer **Gouvernance & Mandats** (`mandate/*` : timeline responsive).
-- [ ] Migrer **Notifications** (`notification/*`), **Paramétrage** (`configuration/*`) et **Utilisateurs** (`user/*`).
+- [x] Migrer **Gouvernance & Mandats** (`mandate/*` : `periode-mandat-list` sur `app-ui-data-table`, `periode-mandat-detail`, `periode-mandat-add-edit`, `phase-edit` et timeline responsive).
+- [ ] Migrer **Notifications** (`notification/*`), **Paramétrage** (`configuration/*`) — **Utilisateurs** (`user/*` : `user-list` KPIs + `app-ui-data-table`, `user-details`, `user-add`) déjà migré.
 - [ ] Migrer les dernières icônes `bi-*` vers `lucide-angular`.
 - [ ] **Retirer définitivement** `bootstrap`, `bootstrap-icons`, `@popperjs/core`, `ngx-toastr` et réactiver `preflight: true` dans Tailwind + normaliser `html { font-size: 100%; }` (`1rem = 16px`).
 - [ ] Mettre en place **Storybook** pour documenter les composants `shared/ui/` de façon vivante.

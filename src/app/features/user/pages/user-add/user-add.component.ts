@@ -1,54 +1,84 @@
-import {ChangeDetectionStrategy, Component, OnInit} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
-import {ActivatedRoute, Router} from '@angular/router';
-import {forkJoin} from "rxjs";
-
-import {CreateUserRequest, UserResponseDto, UserService} from '../../services/user.service';
-import {NotificationService} from '../../../../core/services/notification.service';
-import {MemberHttpService} from '../../../member/services/member.http.service';
-import {ResponsePageableApi} from '../../../../core/models/response-pageable-api';
-import {MemberDataResponse} from '../../../../core/models/member-data.model';
-import {SessionService} from "../../../../core/services/session.service";
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import {
+  LucideCheck,
+  LucideChevronRight,
+  LucideCircleAlert,
+  LucideCircleCheck,
+  LucideEye,
+  LucideInfo,
+  LucideSearch,
+  LucideShield,
+  LucideShieldLock,
+  LucideUser,
+} from '@lucide/angular';
+import { forkJoin } from 'rxjs';
+import { MemberDataResponse } from '../../../../core/models/member-data.model';
+import { ResponsePageableApi } from '../../../../core/models/response-pageable-api';
+import { SessionService } from '../../../../core/services/session.service';
+import { ToastService } from '../../../../core/services/toast.service';
+import {
+  UiAvatarComponent,
+  UiBadgeComponent,
+  UiButtonDirective,
+  UiCardComponent,
+  UiPageHeaderComponent,
+  UiPageShellComponent,
+} from '../../../../shared/ui';
+import { MemberHttpService } from '../../../member/services/member.http.service';
+import { CreateUserRequest, UserResponseDto, UserService } from '../../services/user.service';
 
 @Component({
-    selector: 'app-user-add',
-    imports: [CommonModule, ReactiveFormsModule],
-    templateUrl: './user-add.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrls: ['./user-add.component.scss']
+  selector: 'app-user-add',
+  imports: [
+    ReactiveFormsModule,
+    UiPageShellComponent,
+    UiPageHeaderComponent,
+    UiCardComponent,
+    UiAvatarComponent,
+    UiBadgeComponent,
+    UiButtonDirective,
+    LucideSearch,
+    LucideChevronRight,
+    LucideCheck,
+    LucideCircleAlert,
+    LucideCircleCheck,
+    LucideInfo,
+    LucideUser,
+    LucideShieldLock,
+    LucideShield,
+    LucideEye,
+  ],
+  templateUrl: './user-add.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./user-add.component.scss'],
 })
 export class UserAddComponent implements OnInit {
-
   form!: FormGroup;
 
-  // State management
-  isEditMode = false;
-  pageTitle = 'Créer un utilisateur';
-  pageSubtitle = 'Configurez l\'accès et les permissions pour un nouveau membre.';
-  breadcrumbActive = 'Nouveau';
-  submitButtonText = "Créer l'utilisateur";
-  loadingText = 'Création...';
+  readonly isEditMode = signal(false);
+  readonly pageTitle = signal('Créer un utilisateur');
+  readonly pageSubtitle = signal("Configurez l'accès et les permissions pour un nouveau membre.");
+  readonly submitButtonText = signal("Créer l'utilisateur");
 
-  memberResults: MemberDataResponse[] = [];
-  selectedMember: MemberDataResponse | null = null;
-  userId: string | null = null;
+  readonly memberResults = signal<MemberDataResponse[]>([]);
+  readonly selectedMember = signal<MemberDataResponse | null>(null);
+  readonly userId = signal<string | null>(null);
+  readonly loading = signal(false);
+
   initialUserRoles: string[] = [];
   initialForcePasswordChange = true;
-
-  roleDefinitions: { value: string, label: string, description: string, icon: string }[] = [];
+  roleDefinitions: { value: string; label: string; description: string }[] = [];
   canManageSuperAdmin = false;
-  loading = false;
 
-  constructor(
-    private fb: FormBuilder,
-    private userService: UserService,
-    private memberHttpService: MemberHttpService,
-    private notificationService: NotificationService,
-    private router: Router,
-    private route: ActivatedRoute,
-    private sessionService: SessionService,
-  ) {}
+  private readonly fb = inject(FormBuilder);
+  private readonly userService = inject(UserService);
+  private readonly memberHttpService = inject(MemberHttpService);
+  private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly sessionService = inject(SessionService);
 
   ngOnInit(): void {
     this.canManageSuperAdmin = this.sessionService.isSuperAdmin();
@@ -59,17 +89,15 @@ export class UserAddComponent implements OnInit {
 
   private initializeRoles(): void {
     const allRoles = [
-      { value: 'USER', label: 'Utilisateur', description: 'Accès standard aux fonctionnalités de base.', icon: 'bi-person' },
-      { value: 'ADMIN', label: 'Administrateur', description: 'Gestion des utilisateurs et configuration globale.', icon: 'bi-shield-lock' },
-      { value: 'SUPER_ADMIN', label: 'Super Admin', description: 'Accès total au système.', icon: 'bi-shield-fill' },
-      { value: 'GUEST', label: 'Invité', description: 'Accès limité en lecture seule.', icon: 'bi-eye' }
+      { value: 'USER', label: 'Utilisateur', description: 'Accès standard aux fonctionnalités de base.' },
+      { value: 'ADMIN', label: 'Administrateur', description: 'Gestion des utilisateurs et configuration globale.' },
+      { value: 'SUPER_ADMIN', label: 'Super Admin', description: 'Accès total au système.' },
+      { value: 'GUEST', label: 'Invité', description: 'Accès limité en lecture seule.' },
     ];
 
-    if (this.canManageSuperAdmin) {
-      this.roleDefinitions = allRoles;
-    } else {
-      this.roleDefinitions = allRoles.filter(role => role.value !== 'SUPER_ADMIN');
-    }
+    this.roleDefinitions = this.canManageSuperAdmin
+      ? allRoles
+      : allRoles.filter(role => role.value !== 'SUPER_ADMIN');
   }
 
   private initForm(): void {
@@ -82,24 +110,22 @@ export class UserAddComponent implements OnInit {
   }
 
   private checkRoute(): void {
-    this.userId = this.route.snapshot.paramMap.get('id');
+    const id = this.route.snapshot.paramMap.get('id');
+    this.userId.set(id);
 
-    if (this.userId) {
-      this.isEditMode = true;
-      this.pageTitle = 'Modifier l\'utilisateur';
-      this.pageSubtitle = 'Mettez à jour les rôles et les paramètres de l\'utilisateur.';
-      this.breadcrumbActive = 'Modification';
-      this.submitButtonText = 'Enregistrer les modifications';
-      this.loadingText = 'Enregistrement...';
-      this.loadUser(this.userId);
+    if (id) {
+      this.isEditMode.set(true);
+      this.pageTitle.set("Modifier l'utilisateur");
+      this.pageSubtitle.set("Mettez à jour les rôles et les paramètres de l'utilisateur.");
+      this.submitButtonText.set('Enregistrer les modifications');
+      this.loadUser(id);
     }
   }
 
   private loadUser(id: string): void {
-    this.loading = true;
+    this.loading.set(true);
     this.userService.getUserById(id).subscribe({
       next: resp => {
-        // Store initial values to compare on submit
         this.initialUserRoles = resp.data.roles;
         this.initialForcePasswordChange = resp.data.forcePasswordChange;
 
@@ -107,24 +133,26 @@ export class UserAddComponent implements OnInit {
         if (resp.data.memberId) {
           this.loadMemberInfo(resp.data.memberId);
         }
-        this.loading = false;
+        this.loading.set(false);
       },
       error: err => {
-        this.loading = false;
+        this.loading.set(false);
         console.error('Erreur chargement user', err);
-        this.notificationService.showError('Erreur lors du chargement des informations de l\'utilisateur.');
+        this.toast.error("Erreur lors du chargement des informations de l'utilisateur.");
         this.router.navigate(['/users']);
-      }
+      },
     });
   }
 
   private loadMemberInfo(memberId: string): void {
-    this.memberHttpService.searchMember({ id: memberId, page: 1, rpp: 1 } as any)
+    this.memberHttpService
+      .searchMember({ id: memberId, page: 1, rpp: 1 } as never)
       .subscribe((res: ResponsePageableApi<MemberDataResponse[]>) => {
         if (res.items && res.items.length > 0) {
-          this.selectedMember = res.items[0];
+          const member = res.items[0];
+          this.selectedMember.set(member);
           this.form.get('memberSearch')?.setValue(
-            `${this.selectedMember.personalInfo.firstname} ${this.selectedMember.personalInfo.name}`,
+            `${member.personalInfo.firstname} ${member.personalInfo.name}`,
             { emitEvent: false }
           );
         }
@@ -137,7 +165,7 @@ export class UserAddComponent implements OnInit {
       roles: user.roles,
       forcePasswordChange: user.forcePasswordChange,
     });
-    if (this.isEditMode) {
+    if (this.isEditMode()) {
       this.form.get('memberSearch')?.disable();
       this.form.get('memberId')?.clearValidators();
       this.form.get('memberId')?.updateValueAndValidity();
@@ -145,34 +173,39 @@ export class UserAddComponent implements OnInit {
   }
 
   onSearchMember(): void {
-    if (this.isEditMode) return;
+    if (this.isEditMode()) return;
     const keyword = this.form.get('memberSearch')?.value;
     if (!keyword) {
-      this.memberResults = [];
+      this.memberResults.set([]);
       return;
     }
 
-    this.memberHttpService.searchMember({ page: 1, rpp: 10, keyword } as any)
+    this.memberHttpService
+      .searchMember({ page: 1, rpp: 10, keyword } as never)
       .subscribe((res: ResponsePageableApi<MemberDataResponse[]>) => {
-        this.memberResults = res.items || [];
+        this.memberResults.set(res.items || []);
       });
   }
 
   selectMember(member: MemberDataResponse): void {
-    this.selectedMember = member;
+    this.selectedMember.set(member);
     this.form.patchValue({
       memberId: member.id,
       memberSearch: `${member.personalInfo.firstname} ${member.personalInfo.name} (${member.contactInfo.email})`,
     });
-    this.memberResults = [];
+    this.memberResults.set([]);
+  }
+
+  clearSelectedMember(): void {
+    this.selectedMember.set(null);
+    this.form.patchValue({ memberId: null, memberSearch: '' });
   }
 
   toggleRoleCard(role: string): void {
     const currentRoles: string[] = this.form.get('roles')?.value || [];
     if (currentRoles.includes(role)) {
       this.form.get('roles')?.setValue(currentRoles.filter(r => r !== role));
-    }
-    else {
+    } else {
       this.form.get('roles')?.setValue([...currentRoles, role]);
     }
   }
@@ -188,41 +221,40 @@ export class UserAddComponent implements OnInit {
       return;
     }
 
-    this.loading = true;
+    this.loading.set(true);
+    const id = this.userId();
 
-    if (this.isEditMode && this.userId) {
+    if (this.isEditMode() && id) {
       const observables = [];
       const newRoles = this.form.value.roles;
       const newForcePasswordChange = this.form.value.forcePasswordChange;
 
-      // Only call API if roles have changed
-      if (JSON.stringify(newRoles.sort()) !== JSON.stringify(this.initialUserRoles.sort())) {
-        observables.push(this.userService.updateRoles(this.userId, newRoles));
+      if (JSON.stringify([...newRoles].sort()) !== JSON.stringify([...this.initialUserRoles].sort())) {
+        observables.push(this.userService.updateRoles(id, newRoles));
       }
 
-      // Only call API if forcePasswordChange has changed
       if (newForcePasswordChange !== this.initialForcePasswordChange) {
-        observables.push(this.userService.forcePasswordChange(this.userId, newForcePasswordChange));
+        observables.push(this.userService.forcePasswordChange(id, newForcePasswordChange));
       }
 
       if (observables.length === 0) {
-        this.loading = false;
-        this.notificationService.showSuccess('Aucune modification détectée.');
-        this.router.navigate(['/users', 'details', this.userId]);
+        this.loading.set(false);
+        this.toast.success('Aucune modification détectée.');
+        this.router.navigate(['/users', 'details', id]);
         return;
       }
 
       forkJoin(observables).subscribe({
         next: () => {
-          this.loading = false;
-          this.notificationService.showSuccess('Utilisateur mis à jour avec succès.');
-          this.router.navigate(['/users', 'details', this.userId]);
+          this.loading.set(false);
+          this.toast.success('Utilisateur mis à jour avec succès.');
+          this.router.navigate(['/users', 'details', id]);
         },
-        error: (err: any) => {
-          this.loading = false;
+        error: err => {
+          this.loading.set(false);
           console.error(err);
-          this.notificationService.showError("Erreur lors de la mise à jour de l'utilisateur.");
-        }
+          this.toast.error("Erreur lors de la mise à jour de l'utilisateur.");
+        },
       });
     } else {
       const payload: CreateUserRequest = {
@@ -233,26 +265,25 @@ export class UserAddComponent implements OnInit {
 
       this.userService.createUser(payload).subscribe({
         next: () => {
-          this.loading = false;
-          this.notificationService.showSuccess('Utilisateur créé avec succès.');
+          this.loading.set(false);
+          this.toast.success('Utilisateur créé avec succès.');
           this.router.navigate(['/users']);
         },
-        error: (err) => {
-          this.loading = false;
+        error: err => {
+          this.loading.set(false);
           console.error(err);
-          this.notificationService.showError("Erreur lors de la création de l'utilisateur.");
-        }
+          this.toast.error("Erreur lors de la création de l'utilisateur.");
+        },
       });
     }
   }
 
   onCancel(): void {
-    if (this.isEditMode && this.userId) {
-      this.router.navigate(['/users', 'details', this.userId]);
+    const id = this.userId();
+    if (this.isEditMode() && id) {
+      this.router.navigate(['/users', 'details', id]);
     } else {
       this.router.navigate(['/users']);
     }
   }
-
 }
-

@@ -1,33 +1,39 @@
-import {ChangeDetectionStrategy, Component, Input, OnChanges, OnInit, SimpleChanges} from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import { LucideCircleAlert, LucideCircleCheck } from '@lucide/angular';
 
-
-// Assuming a simple structure for displaying phases on the timeline
 export interface TimelinePhase {
   nom: string;
-  dateDebut: string; // YYYY-MM-DD
-  dateFin: string;   // YYYY-MM-DD
-  isValid: boolean; // Indicates if this phase is valid (e.g., no overlap, within mandate dates)
-  isOverlapping?: boolean; // New: indicates if this phase overlaps with another
-  isOutsideMandate?: boolean; // New: indicates if this phase is outside mandate dates
-  isDateOrderInvalid?: boolean; // New: indicates if phase start date is after end date
+  dateDebut: string;
+  dateFin: string;
+  isValid: boolean;
+  isOverlapping?: boolean;
+  isOutsideMandate?: boolean;
+  isDateOrderInvalid?: boolean;
 }
 
 @Component({
-    selector: 'app-phase-timeline',
-    imports: [],
-    templateUrl: './phase-timeline.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrls: ['./phase-timeline.component.scss']
+  selector: 'app-phase-timeline',
+  imports: [DecimalPipe, LucideCircleCheck, LucideCircleAlert],
+  templateUrl: './phase-timeline.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./phase-timeline.component.scss'],
 })
 export class PhaseTimelineComponent implements OnInit, OnChanges {
-  @Input() periodeMandatStartDate!: string; // Overall mandate start date
-  @Input() periodeMandatEndDate!: string;   // Overall mandate end date
-  @Input() phases: TimelinePhase[] = []; // List of phases to display
+  @Input() periodeMandatStartDate = '';
+  @Input() periodeMandatEndDate = '';
+  @Input() phases: TimelinePhase[] = [];
 
-  timelineSegments: any[] = []; // Calculated segments for the timeline display
-  totalPeriodeMandatDurationDays: number = 0;
-  timelineMessage: string = '';
-  isTimelineValid: boolean = true;
+  timelineSegments: {
+    type: 'phase' | 'gap';
+    name?: string;
+    duration: number;
+    width: number;
+    isValid?: boolean;
+  }[] = [];
+  totalPeriodeMandatDurationDays = 0;
+  timelineMessage = '';
+  isTimelineValid = true;
 
   ngOnInit(): void {
     this.calculateTimeline();
@@ -57,7 +63,8 @@ export class PhaseTimelineComponent implements OnInit, OnChanges {
       return;
     }
 
-    this.totalPeriodeMandatDurationDays = (periodeMandatEnd.getTime() - periodeMandatStart.getTime()) / (1000 * 3600 * 24);
+    this.totalPeriodeMandatDurationDays =
+      (periodeMandatEnd.getTime() - periodeMandatStart.getTime()) / (1000 * 3600 * 24);
 
     if (this.totalPeriodeMandatDurationDays <= 0) {
       this.timelineSegments = [];
@@ -66,23 +73,20 @@ export class PhaseTimelineComponent implements OnInit, OnChanges {
       return;
     }
 
-    // Sort phases by start date for easier processing
-    const sortedPhases = [...this.phases].sort((a, b) => new Date(a.dateDebut).getTime() - new Date(b.dateDebut).getTime());
+    const sortedPhases = [...this.phases].sort(
+      (a, b) => new Date(a.dateDebut).getTime() - new Date(b.dateDebut).getTime()
+    );
 
     this.timelineSegments = [];
-    let currentPosition = 0; // Represents days from periodeMandatStart
-    let coverageDays = 0;
-    this.isTimelineValid = true; // Assume valid until proven otherwise
+    let currentPosition = 0;
+    this.isTimelineValid = true;
 
-    // Variables to track validation state
     let hasOverlap = false;
-    let hasGap = false;
     let hasPhaseOutsideMandate = false;
     let hasPhaseDateOrderInvalid = false;
-    let totalCoveredDuration = 0;
 
-    for (let i = 0; i < sortedPhases.length; i++) {
-      const phase = sortedPhases[i];
+    for (const phase of sortedPhases) {
+      if (!phase.dateDebut || !phase.dateFin) continue;
       const phaseStart = new Date(phase.dateDebut);
       const phaseEnd = new Date(phase.dateFin);
 
@@ -90,60 +94,49 @@ export class PhaseTimelineComponent implements OnInit, OnChanges {
       const phaseEndDays = (phaseEnd.getTime() - periodeMandatStart.getTime()) / (1000 * 3600 * 24);
       const phaseDuration = phaseEndDays - phaseStartDays;
 
-      // Update global validation flags from individual phase flags
       if (phase.isOverlapping) hasOverlap = true;
       if (phase.isOutsideMandate) hasPhaseOutsideMandate = true;
       if (phase.isDateOrderInvalid) hasPhaseDateOrderInvalid = true;
 
-      // Add gap before current phase if any (using currentPosition from timeline calculation)
       if (phaseStartDays > currentPosition) {
         const gapDuration = phaseStartDays - currentPosition;
         this.timelineSegments.push({
           type: 'gap',
           duration: gapDuration,
-          width: (gapDuration / this.totalPeriodeMandatDurationDays) * 100
+          width: (gapDuration / this.totalPeriodeMandatDurationDays) * 100,
         });
-        hasGap = true;
       }
 
-      // Add phase segment
       if (phaseDuration > 0) {
         this.timelineSegments.push({
           type: 'phase',
           name: phase.nom,
           duration: phaseDuration,
           width: (phaseDuration / this.totalPeriodeMandatDurationDays) * 100,
-          isValid: phase.isValid && !phase.isOverlapping && !phase.isOutsideMandate && !phase.isDateOrderInvalid,
-          isOverlapping: phase.isOverlapping,
-          isOutsideMandate: phase.isOutsideMandate,
-          isDateOrderInvalid: phase.isDateOrderInvalid,
+          isValid:
+            phase.isValid &&
+            !phase.isOverlapping &&
+            !phase.isOutsideMandate &&
+            !phase.isDateOrderInvalid,
         });
-        totalCoveredDuration += phaseDuration;
       } else {
-        // Invalid phase duration (start >= end) - handled by isDateOrderInvalid
         hasPhaseDateOrderInvalid = true;
       }
 
       currentPosition = Math.max(currentPosition, phaseEndDays);
     }
 
-    // Add remaining gap after last phase if any
     if (currentPosition < this.totalPeriodeMandatDurationDays) {
       const remainingGap = this.totalPeriodeMandatDurationDays - currentPosition;
       this.timelineSegments.push({
         type: 'gap',
         duration: remainingGap,
-        width: (remainingGap / this.totalPeriodeMandatDurationDays) * 100
+        width: (remainingGap / this.totalPeriodeMandatDurationDays) * 100,
       });
-      hasGap = true;
     }
 
-    // Determine overall timeline validity and message
     if (hasPhaseDateOrderInvalid) {
       this.timelineMessage = 'Certaines phases ont une date de début postérieure à leur date de fin.';
-      this.isTimelineValid = false;
-    } else if (periodeMandatStart > periodeMandatEnd) {
-      this.timelineMessage = 'La date de début de la période de mandat doit être antérieure à la date de fin.';
       this.isTimelineValid = false;
     } else if (hasPhaseOutsideMandate) {
       this.timelineMessage = 'Certaines phases dépassent les limites de la période de mandat.';
@@ -151,11 +144,16 @@ export class PhaseTimelineComponent implements OnInit, OnChanges {
     } else if (hasOverlap) {
       this.timelineMessage = 'Des phases se chevauchent.';
       this.isTimelineValid = false;
+    } else if (this.phases.length === 0) {
+      this.timelineMessage = 'Aucune phase planifiée sur cette période.';
+    } else {
+      this.timelineMessage = `${this.phases.length} phase${this.phases.length > 1 ? 's' : ''} planifiée${this.phases.length > 1 ? 's' : ''} sur ${Math.round(this.totalPeriodeMandatDurationDays)} jours.`;
     }
   }
+
   public dateArrayToString(dateArray: [number, number, number]): string {
     const [year, month, day] = dateArray;
-    const pad = (num: number) => num < 10 ? '0' + num : '' + num;
+    const pad = (num: number) => (num < 10 ? '0' + num : '' + num);
     return `${year}-${pad(month)}-${pad(day)}`;
   }
 }

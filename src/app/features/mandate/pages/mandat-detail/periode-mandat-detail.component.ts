@@ -1,131 +1,200 @@
-import {ChangeDetectionStrategy, Component, inject, OnInit} from '@angular/core';
-import {AsyncPipe, CommonModule, DatePipe} from '@angular/common';
-import {ActivatedRoute, Router, RouterLink} from '@angular/router';
-import {Observable, of} from 'rxjs';
-import {catchError, finalize, map, tap} from 'rxjs/operators';
-import {FormsModule} from '@angular/forms';
-import {MandateHttpService} from '../../services/mandate-http.service';
-import {PhaseHttpService} from '../../services/phase-http.service';
-import {MandateModel, MandateStatus, PeriodeMandatDto} from '../../models/mandate.model';
-import {PhaseModel} from '../../models/phase.model';
-import {PhaseTimelineComponent} from '../../components/phase-timeline/phase-timeline.component';
-import {ArrayDatePipe} from '../../../../core/pipes/array-data.pipe';
-import {NotificationService} from '../../../../core/services/notification.service';
-import {AppStateService} from '../../../../core/services/app-state.service';
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
-  ConfirmDeleteModalComponent
+  LucideArchive,
+  LucideArrowLeft,
+  LucideCalendar,
+  LucideCalendarPlus,
+  LucideCalendarRange,
+  LucideCheck,
+  LucideInfo,
+  LucideLayers,
+  LucideLock,
+  LucideMegaphone,
+  LucidePencil,
+  LucideTrash,
+  LucideUserCheck,
+  LucideZap,
+} from '@lucide/angular';
+import { catchError, finalize, map, of } from 'rxjs';
+import { ArrayDatePipe } from '../../../../core/pipes/array-data.pipe';
+import { AppStateService } from '../../../../core/services/app-state.service';
+import { ToastService } from '../../../../core/services/toast.service';
+import {
+  ConfirmDeleteModalComponent,
 } from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import {
+  UiBadgeComponent,
+  UiBadgeVariant,
+  UiBreadcrumbItem,
+  UiButtonDirective,
+  UiCardComponent,
+  UiDialogShellComponent,
+  UiEmptyStateComponent,
+  UiErrorStateComponent,
+  UiFormFieldComponent,
+  UiPageHeaderComponent,
+  UiPageShellComponent,
+  UiSkeletonComponent,
+} from '../../../../shared/ui';
+import { PhaseTimelineComponent, TimelinePhase } from '../../components/phase-timeline/phase-timeline.component';
+import { MandateModel, MandateStatus, PeriodeMandatDto } from '../../models/mandate.model';
+import { PhaseModel } from '../../models/phase.model';
+import { MandateHttpService } from '../../services/mandate-http.service';
+import { PhaseHttpService } from '../../services/phase-http.service';
 
 @Component({
-    selector: 'app-periode-mandat-detail',
-    imports: [
-    CommonModule,
+  selector: 'app-periode-mandat-detail',
+  imports: [
     RouterLink,
-    AsyncPipe,
     FormsModule,
     DatePipe,
     PhaseTimelineComponent,
     ArrayDatePipe,
-    ConfirmDeleteModalComponent
-],
-    templateUrl: './periode-mandat-detail.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrls: ['./periode-mandat-detail.component.scss']
+    ConfirmDeleteModalComponent,
+    UiPageShellComponent,
+    UiPageHeaderComponent,
+    UiCardComponent,
+    UiBadgeComponent,
+    UiButtonDirective,
+    UiSkeletonComponent,
+    UiErrorStateComponent,
+    UiEmptyStateComponent,
+    UiDialogShellComponent,
+    UiFormFieldComponent,
+    LucideArrowLeft,
+    LucideCalendarRange,
+    LucideCalendar,
+    LucideCalendarPlus,
+    LucideLayers,
+    LucideZap,
+    LucideArchive,
+    LucidePencil,
+    LucideTrash,
+    LucideMegaphone,
+    LucideLock,
+    LucideUserCheck,
+    LucideInfo,
+    LucideCheck,
+  ],
+  templateUrl: './periode-mandat-detail.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./periode-mandat-detail.component.scss'],
 })
 export class PeriodeMandatDetailComponent implements OnInit {
-  periodeMandat$: Observable<MandateModel | null> | undefined;
-  isLoading = true;
-  hasError = false;
-  currentMandat: MandateModel | null = null;
-  mandatId: string | null = null;
+  readonly periodeMandat = signal<MandateModel | null>(null);
+  readonly isLoading = signal(true);
+  readonly hasError = signal(false);
+  readonly mandatId = signal<string | null>(null);
 
-  // Activation & Status transition state
-  isActivating = false;
-  isUpdatingStatus = false;
+  readonly isActivating = signal(false);
+  readonly isUpdatingStatus = signal(false);
 
   // Delete modal
-  isDeleteModalOpen = false;
+  readonly isDeleteModalOpen = signal(false);
 
-  // Open Campaign modal
-  isCampaignModalOpen = false;
-  selectedPhaseForCampaign: PhaseModel | null = null;
-  campaignStartDate = '';
-  campaignEndDate = '';
-  isSubmittingCampaign = false;
+  // Open Campaign dialog
+  readonly isCampaignModalOpen = signal(false);
+  readonly selectedPhaseForCampaign = signal<PhaseModel | null>(null);
+  readonly campaignStartDate = signal('');
+  readonly campaignEndDate = signal('');
+  readonly isSubmittingCampaign = signal(false);
 
-  // Prolong Campaign modal
-  isProlongModalOpen = false;
-  selectedPhaseForProlong: PhaseModel | null = null;
-  prolongEndDate = '';
-  prolongMotif = '';
-  isSubmittingProlong = false;
+  // Prolong Campaign dialog
+  readonly isProlongModalOpen = signal(false);
+  readonly selectedPhaseForProlong = signal<PhaseModel | null>(null);
+  readonly prolongEndDate = signal('');
+  readonly prolongMotif = signal('');
+  readonly isSubmittingProlong = signal(false);
 
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
-  private mandateHttpService = inject(MandateHttpService);
-  private phaseHttpService = inject(PhaseHttpService);
-  private appStateService = inject(AppStateService);
-  private notificationService = inject(NotificationService);
+  readonly breadcrumbs = computed<UiBreadcrumbItem[]>(() => [
+    { label: 'Mandats', link: '/mandats/list' },
+    { label: this.periodeMandat()?.nom ?? 'Détails' },
+  ]);
+
+  readonly timelinePhases = computed<TimelinePhase[]>(() => {
+    const mandat = this.periodeMandat();
+    if (!mandat?.phases) return [];
+    return mandat.phases.map(p => ({
+      nom: p.nom,
+      dateDebut: this.dateArrayToString(p.dateDebut),
+      dateFin: this.dateArrayToString(p.dateFin),
+      isValid: true,
+    }));
+  });
+
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly mandateHttpService = inject(MandateHttpService);
+  private readonly phaseHttpService = inject(PhaseHttpService);
+  private readonly appStateService = inject(AppStateService);
+  private readonly toast = inject(ToastService);
 
   ngOnInit(): void {
-    this.mandatId = this.route.snapshot.paramMap.get('id');
+    this.mandatId.set(this.route.snapshot.paramMap.get('id'));
     this.loadMandat();
   }
 
   loadMandat(): void {
-    if (!this.mandatId) {
-      this.hasError = true;
-      this.notificationService.showError('ID de période de mandat non fourni.');
+    const id = this.mandatId();
+    if (!id) {
+      this.hasError.set(true);
+      this.isLoading.set(false);
+      this.toast.error('ID de période de mandat non fourni.');
       return;
     }
 
-    this.isLoading = true;
-    this.hasError = false;
-    this.periodeMandat$ = this.mandateHttpService.getMandateById(this.mandatId).pipe(
-      map(response => response.data),
-      tap(mandat => {
-        this.currentMandat = mandat;
-      }),
-      finalize(() => this.isLoading = false),
-      catchError(err => {
-        console.error('Error fetching periode mandat details:', err);
-        this.notificationService.showError('Erreur lors de la récupération du détail de la période de mandat.');
-        this.hasError = true;
-        return of(null);
-      })
-    );
+    this.isLoading.set(true);
+    this.hasError.set(false);
+    this.mandateHttpService
+      .getMandateById(id)
+      .pipe(
+        map(response => response.data),
+        finalize(() => this.isLoading.set(false)),
+        catchError(err => {
+          console.error('Error fetching periode mandat details:', err);
+          this.toast.error('Erreur lors de la récupération du détail du mandat.');
+          this.hasError.set(true);
+          return of(null);
+        })
+      )
+      .subscribe(mandat => {
+        this.periodeMandat.set(mandat);
+      });
   }
 
-  getMandatStatusBadge(mandat: PeriodeMandatDto): { label: string; class: string; icon: string } {
+  getMandatStatusBadge(mandat: PeriodeMandatDto): { label: string; variant: UiBadgeVariant } {
     const status = mandat.status || (mandat.estActif ? 'ACTIVE' : 'CLOSED_ARCHIVED');
     switch (status) {
       case 'ACTIVE':
-        return { label: 'Mandat Actif', class: 'badge-active', icon: 'bi-check-circle-fill' };
+        return { label: 'Mandat Actif', variant: 'success' };
       case 'DRAFT':
-        return { label: 'Brouillon', class: 'badge-draft', icon: 'bi-pencil-fill' };
+        return { label: 'Brouillon', variant: 'warning' };
       case 'UPCOMING':
-        return { label: 'À venir', class: 'badge-upcoming', icon: 'bi-calendar-plus' };
+        return { label: 'À venir', variant: 'info' };
       case 'CLOSED_ARCHIVED':
       default:
-        return { label: 'Archivé', class: 'badge-archived', icon: 'bi-archive-fill' };
+        return { label: 'Archivé', variant: 'neutral' };
     }
   }
 
-  getPhaseStatusBadge(phase: PhaseModel): { label: string; class: string } {
+  getPhaseStatusBadge(phase: PhaseModel): { label: string; variant: UiBadgeVariant } {
     const s = phase.status ? phase.status.toUpperCase() : 'FUTURE';
     switch (s) {
       case 'CURRENT':
       case 'ACTIVE':
-        return { label: 'En cours', class: 'status-current' };
+        return { label: 'En cours', variant: 'success' };
       case 'EXTENDED':
-        return { label: 'Prolongée', class: 'status-extended' };
+        return { label: 'Prolongée', variant: 'brand' };
       case 'CLOSED':
       case 'PASSED':
-        return { label: 'Terminée', class: 'status-passed' };
+        return { label: 'Terminée', variant: 'neutral' };
       case 'FUTURE':
       case 'PLANNED':
       default:
-        return { label: 'À venir', class: 'status-future' };
+        return { label: 'À venir', variant: 'info' };
     }
   }
 
@@ -135,154 +204,158 @@ export class PeriodeMandatDetailComponent implements OnInit {
 
   activateMandat(mandat: MandateModel): void {
     if (mandat.status === 'ACTIVE' || mandat.estActif) return;
-    this.isActivating = true;
+    this.isActivating.set(true);
     this.mandateHttpService.activateMandate(mandat.id).subscribe({
-      next: (res) => {
-        this.isActivating = false;
-        this.notificationService.showSuccess(`Le mandat "${mandat.nom}" a été activé avec succès.`);
+      next: res => {
+        this.isActivating.set(false);
+        this.toast.success(`Le mandat "${mandat.nom}" a été activé avec succès.`);
         if (res.data) {
           this.appStateService.setSelectedMandat(res.data);
         }
         this.loadMandat();
       },
-      error: (err) => {
-        this.isActivating = false;
-        this.notificationService.showError("Impossible d'activer ce mandat.");
+      error: err => {
+        this.isActivating.set(false);
+        this.toast.error("Impossible d'activer ce mandat.");
         console.error('Failed to activate mandat', err);
-      }
+      },
     });
   }
 
   updateMandatStatus(status: MandateStatus): void {
-    if (!this.currentMandat) return;
-    this.isUpdatingStatus = true;
-    this.mandateHttpService.updateMandateStatus(this.currentMandat.id, status).subscribe({
+    const current = this.periodeMandat();
+    if (!current) return;
+    this.isUpdatingStatus.set(true);
+    this.mandateHttpService.updateMandateStatus(current.id, status).subscribe({
       next: () => {
-        this.isUpdatingStatus = false;
-        this.notificationService.showSuccess(`Le statut du mandat a été mis à jour.`);
+        this.isUpdatingStatus.set(false);
+        this.toast.success('Le statut du mandat a été mis à jour.');
         this.loadMandat();
       },
-      error: (err) => {
-        this.isUpdatingStatus = false;
-        this.notificationService.showError("Erreur lors du changement de statut.");
+      error: err => {
+        this.isUpdatingStatus.set(false);
+        this.toast.error('Erreur lors du changement de statut.');
         console.error('Failed to update status', err);
-      }
+      },
     });
   }
 
   openDeleteModal(): void {
-    this.isDeleteModalOpen = true;
+    this.isDeleteModalOpen.set(true);
   }
 
   closeDeleteModal(): void {
-    this.isDeleteModalOpen = false;
+    this.isDeleteModalOpen.set(false);
   }
 
   confirmDelete(): void {
-    if (!this.mandatId) return;
-    this.mandateHttpService.deleteMandate(this.mandatId).subscribe({
+    const id = this.mandatId();
+    if (!id) return;
+    this.mandateHttpService.deleteMandate(id).subscribe({
       next: () => {
-        this.notificationService.showSuccess("Le mandat a été supprimé avec succès.");
+        this.toast.success('Le mandat a été supprimé avec succès.');
         this.closeDeleteModal();
         this.router.navigate(['/mandats', 'list']);
       },
-      error: (err) => {
-        this.notificationService.showError("Erreur lors de la suppression du mandat.");
+      error: err => {
+        this.toast.error('Erreur lors de la suppression du mandat.');
         console.error('Failed to delete mandat', err);
         this.closeDeleteModal();
-      }
+      },
     });
   }
 
-  // Campaign management (Open)
   openCampaignModal(phase: PhaseModel): void {
-    this.selectedPhaseForCampaign = phase;
-    this.campaignStartDate = this.dateArrayToString(phase.dateDebutInscription) || this.dateArrayToString(phase.dateDebut);
-    this.campaignEndDate = this.dateArrayToString(phase.dateFinInscription) || this.dateArrayToString(phase.dateFin);
-    this.isCampaignModalOpen = true;
+    this.selectedPhaseForCampaign.set(phase);
+    this.campaignStartDate.set(
+      this.dateArrayToString(phase.dateDebutInscription) || this.dateArrayToString(phase.dateDebut)
+    );
+    this.campaignEndDate.set(
+      this.dateArrayToString(phase.dateFinInscription) || this.dateArrayToString(phase.dateFin)
+    );
+    this.isCampaignModalOpen.set(true);
   }
 
   closeCampaignModal(): void {
-    this.isCampaignModalOpen = false;
-    this.selectedPhaseForCampaign = null;
+    this.isCampaignModalOpen.set(false);
+    this.selectedPhaseForCampaign.set(null);
   }
 
   submitOpenCampaign(): void {
-    if (!this.selectedPhaseForCampaign || !this.campaignStartDate || !this.campaignEndDate) {
-      this.notificationService.showError("Veuillez renseigner les dates de début et de fin de campagne.");
+    const phase = this.selectedPhaseForCampaign();
+    const start = this.campaignStartDate();
+    const end = this.campaignEndDate();
+    if (!phase || !start || !end) {
+      this.toast.error('Veuillez renseigner les dates de début et de fin de campagne.');
       return;
     }
 
-    this.isSubmittingCampaign = true;
-    this.phaseHttpService.openRegistrationCampaign(
-      this.selectedPhaseForCampaign.id,
-      this.campaignStartDate,
-      this.campaignEndDate
-    ).subscribe({
+    this.isSubmittingCampaign.set(true);
+    this.phaseHttpService.openRegistrationCampaign(phase.id, start, end).subscribe({
       next: () => {
-        this.isSubmittingCampaign = false;
-        this.notificationService.showSuccess(`Campagne d'adhésion pour la phase "${this.selectedPhaseForCampaign?.nom}" ouverte avec succès !`);
+        this.isSubmittingCampaign.set(false);
+        this.toast.success(`Campagne d'adhésion pour "${phase.nom}" ouverte avec succès !`);
         this.closeCampaignModal();
         this.loadMandat();
       },
-      error: (err) => {
-        this.isSubmittingCampaign = false;
-        this.notificationService.showError("Échec de l'ouverture de la campagne d'adhésion.");
+      error: err => {
+        this.isSubmittingCampaign.set(false);
+        this.toast.error("Échec de l'ouverture de la campagne d'adhésion.");
         console.error('Failed to open campaign', err);
-      }
+      },
     });
   }
 
-  // Campaign management (Prolong)
   openProlongModal(phase: PhaseModel): void {
-    this.selectedPhaseForProlong = phase;
-    this.prolongEndDate = this.dateArrayToString(phase.dateFinInscription) || this.dateArrayToString(phase.dateFin);
-    this.prolongMotif = phase.motifProlongation || '';
-    this.isProlongModalOpen = true;
+    this.selectedPhaseForProlong.set(phase);
+    this.prolongEndDate.set(
+      this.dateArrayToString(phase.dateFinInscription) || this.dateArrayToString(phase.dateFin)
+    );
+    this.prolongMotif.set(phase.motifProlongation || '');
+    this.isProlongModalOpen.set(true);
   }
 
   closeProlongModal(): void {
-    this.isProlongModalOpen = false;
-    this.selectedPhaseForProlong = null;
-    this.prolongMotif = '';
+    this.isProlongModalOpen.set(false);
+    this.selectedPhaseForProlong.set(null);
+    this.prolongMotif.set('');
   }
 
   submitProlongCampaign(): void {
-    if (!this.selectedPhaseForProlong || !this.prolongEndDate || !this.prolongMotif.trim()) {
-      this.notificationService.showError("Veuillez préciser la nouvelle date de fin et le motif officiel.");
+    const phase = this.selectedPhaseForProlong();
+    const end = this.prolongEndDate();
+    const motif = this.prolongMotif().trim();
+    if (!phase || !end || !motif) {
+      this.toast.error('Veuillez préciser la nouvelle date de fin et le motif officiel.');
       return;
     }
 
-    this.isSubmittingProlong = true;
-    this.phaseHttpService.prolongRegistrationCampaign(
-      this.selectedPhaseForProlong.id,
-      this.prolongEndDate,
-      this.prolongMotif.trim()
-    ).subscribe({
+    this.isSubmittingProlong.set(true);
+    this.phaseHttpService.prolongRegistrationCampaign(phase.id, end, motif).subscribe({
       next: () => {
-        this.isSubmittingProlong = false;
-        this.notificationService.showSuccess(`Campagne d'adhésion prolongée avec succès !`);
+        this.isSubmittingProlong.set(false);
+        this.toast.success("Campagne d'adhésion prolongée avec succès !");
         this.closeProlongModal();
         this.loadMandat();
       },
-      error: (err) => {
-        this.isSubmittingProlong = false;
-        this.notificationService.showError("Échec de la prolongation de la campagne.");
+      error: err => {
+        this.isSubmittingProlong.set(false);
+        this.toast.error('Échec de la prolongation de la campagne.');
         console.error('Failed to prolong campaign', err);
-      }
+      },
     });
   }
 
   closeCampaign(phase: PhaseModel): void {
     this.phaseHttpService.closeRegistrationCampaign(phase.id).subscribe({
       next: () => {
-        this.notificationService.showSuccess(`La campagne d'inscription de la phase "${phase.nom}" a été clôturée.`);
+        this.toast.success(`La campagne d'inscription de la phase "${phase.nom}" a été clôturée.`);
         this.loadMandat();
       },
-      error: (err) => {
-        this.notificationService.showError("Impossible de clôturer la campagne.");
+      error: err => {
+        this.toast.error('Impossible de clôturer la campagne.');
         console.error('Failed to close campaign', err);
-      }
+      },
     });
   }
 
@@ -295,10 +368,10 @@ export class PeriodeMandatDetailComponent implements OnInit {
     return now >= start && now <= end;
   }
 
-  public dateArrayToString(dateArray: [number, number, number] | number[] | null | undefined): string {
+  dateArrayToString(dateArray: [number, number, number] | number[] | null | undefined): string {
     if (!dateArray || !Array.isArray(dateArray) || dateArray.length < 3) return '';
     const [year, month, day] = dateArray;
-    const pad = (num: number) => num < 10 ? '0' + num : '' + num;
+    const pad = (num: number) => (num < 10 ? '0' + num : '' + num);
     return `${year}-${pad(month)}-${pad(day)}`;
   }
 }
