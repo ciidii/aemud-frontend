@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -13,6 +13,7 @@ import { ToastService } from '../../../../core/services/toast.service';
 import {
   UiBadgeComponent,
   UiBadgeVariant,
+  UiBreadcrumbItem,
   UiButtonDirective,
   UiCardComponent,
   UiFormFieldComponent,
@@ -52,6 +53,19 @@ export class PhaseEditComponent implements OnInit, OnDestroy {
 
   readonly isLoading = signal(true);
   readonly isSaving = signal(false);
+
+  readonly breadcrumbs = computed<UiBreadcrumbItem[]>(() => {
+    const pmId = this.periodeMandatId();
+    const list: UiBreadcrumbItem[] = [
+      { label: 'Tableau de bord', link: '/members/dashboard' },
+      { label: 'Mandats', link: '/mandats/list' },
+    ];
+    if (pmId) {
+      list.push({ label: 'Détails du mandat', link: `/mandats/${pmId}` });
+    }
+    list.push({ label: this.phaseData()?.nom ?? 'Modifier la phase' });
+    return list;
+  });
 
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);

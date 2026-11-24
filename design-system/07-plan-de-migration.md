@@ -56,7 +56,7 @@ Phase 0 (Assainissement) ──> Phase 1 (Socle Tokens & Outils) ──> Phase 2
 *Appliquer le Design System sur les parcours essentiels autour des membres.*
 
 1. [x] **Auth** (`auth-layout`, `image-panel`, `login`, `password-forgotten`, `first-connection-password`, `change-password`, `signup`, `unauthorized`) : split screen desktop + hero mobile natif, thème Light/Dark, `appUiButton` + `app-ui-card` + `app-ui-form-field`.
-2. [~] **Membres** (`member-list` migré sur `<app-ui-data-table>`, restant : `member-dashboard`, `member-detail`, `member-add`).
+2. [~] **Membres** (`member-list`, `member-detail` avec `<app-ui-tabs>` + modales `<app-ui-dialog-shell>`, `member-dashboard` sur App Shell + KPIs + `<app-ui-data-table>`, restant : `member-add`).
 3. [x] **Gouvernance & Mandats** (`mandate/*` : `periode-mandat-list` sur `<app-ui-data-table>`, `periode-mandat-detail`, `periode-mandat-add-edit`, `phase-edit` et timeline responsive).
 4. [x] **Utilisateurs** (`user/*` : `user-list` KPIs + `<app-ui-data-table>`, `user-details`, `user-add`).
 

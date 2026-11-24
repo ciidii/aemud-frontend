@@ -3,10 +3,12 @@ import { RouterLink } from '@angular/router';
 import {
   LucideArrowLeft,
   LucideCalendarRange,
+  LucideGitBranch,
   LucideLayers,
   LucideMonitor,
   LucideMoon,
   LucidePalette,
+  LucidePencil,
   LucidePlus,
   LucideSearch,
   LucideSend,
@@ -15,25 +17,35 @@ import {
   LucideSmartphone,
   LucideSun,
   LucideTablet,
+  LucideTrash,
   LucideTrendingUp,
+  LucideUser,
   LucideUsers,
 } from '@lucide/angular';
 import { ThemeService } from '../../../core/services/theme.service';
 import { ToastService } from '../../../core/services/toast.service';
 import {
+  UiAccordionComponent,
+  UiAccordionItemComponent,
   UiAvatarComponent,
   UiBadgeComponent,
   UiBreadcrumbItem,
   UiButtonDirective,
+  UiCalloutComponent,
   UiCardComponent,
   UiDataTableComponent,
+  UiDescriptionItemComponent,
+  UiDescriptionListComponent,
   UiDialogService,
   UiEmptyStateComponent,
   UiErrorStateComponent,
   UiFormFieldComponent,
   UiKpiCardComponent,
+  UiListComponent,
+  UiListRowComponent,
   UiPageHeaderComponent,
   UiPageShellComponent,
+  UiSectionComponent,
   UiSkeletonComponent,
   UiTabComponent,
   UiTabIconDirective,
@@ -45,7 +57,7 @@ import {
 import { DesignSystemDemoDialogComponent } from './design-system-demo-dialog.component';
 
 type PreviewViewport = 'desktop' | 'tablet' | 'mobile';
-type ShowcaseSection = 'all' | 'structure' | 'foundations' | 'atoms' | 'feedback' | 'patterns';
+type ShowcaseSection = 'all' | 'structure' | 'display' | 'foundations' | 'atoms' | 'feedback' | 'patterns';
 
 @Component({
   selector: 'app-design-system-showcase',
@@ -65,6 +77,10 @@ type ShowcaseSection = 'all' | 'structure' | 'foundations' | 'atoms' | 'feedback
     LucideSend,
     LucideTrendingUp,
     LucideUsers,
+    LucideUser,
+    LucideGitBranch,
+    LucidePencil,
+    LucideTrash,
     LucideLayers,
     LucideCalendarRange,
     LucideShieldCheck,
@@ -77,6 +93,14 @@ type ShowcaseSection = 'all' | 'structure' | 'foundations' | 'atoms' | 'feedback
     UiKpiCardComponent,
     UiDataTableComponent,
     UiTableCellDirective,
+    UiSectionComponent,
+    UiDescriptionListComponent,
+    UiDescriptionItemComponent,
+    UiListComponent,
+    UiListRowComponent,
+    UiAccordionComponent,
+    UiAccordionItemComponent,
+    UiCalloutComponent,
     UiCardComponent,
     UiButtonDirective,
     UiBadgeComponent,
@@ -213,6 +237,7 @@ type ShowcaseSection = 'all' | 'structure' | 'foundations' | 'atoms' | 'feedback
                   <!-- Zone 1 : Header uniforme -->
                   <app-ui-page-header
                     page-header
+                    backLink="/members/dashboard"
                     [breadcrumbs]="demoBreadcrumbs"
                     title="Annuaire des Membres"
                     subtitle="Structure type partagée : Fil d'Ariane, Onglets, KPIs, Barre d'outils, Contenu adaptatif et Pied de page."
@@ -395,6 +420,124 @@ type ShowcaseSection = 'all' | 'structure' | 'foundations' | 'atoms' | 'feedback
                   </div>
                 </div>
               </app-ui-card>
+            </section>
+          }
+
+          @if (showSection('display')) {
+            <section class="flex flex-col gap-5">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="font-display text-lg @md:text-xl font-bold text-ink m-0">
+                  Affichage Structuré (Alternatif aux Cartes)
+                </h2>
+                <app-ui-badge variant="brand" size="sm">Sections · Clé/Valeur · Listes · Accordéon</app-ui-badge>
+              </div>
+
+              <!-- 1. Section plate sans boîte + Description List en grille -->
+              <div class="rounded-xl border border-dashed border-line-strong bg-surface/60 p-4 @md:p-5 flex flex-col gap-6">
+                <app-ui-section
+                  title="Identité & Coordonnées"
+                  subtitle="Mise en page ouverte (surface='plain') avec liste clé/valeur et copie en 1 clic."
+                  surface="plain"
+                >
+                  <span section-icon class="h-9 w-9 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+                    <svg lucideUser [size]="17" />
+                  </span>
+                  <app-ui-badge section-meta variant="success" size="sm">Actif</app-ui-badge>
+                  <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="toast.info('Édition de section')">
+                    <svg lucidePencil [size]="14" />
+                    <span>Modifier</span>
+                  </button>
+
+                  <app-ui-description-list layout="grid" [columns]="2">
+                    <app-ui-description-item label="Nom complet" value="Fatou Diagne" />
+                    <app-ui-description-item label="Matricule" value="AEM-2026-042" [mono]="true" [copyable]="true" />
+                    <app-ui-description-item label="Téléphone" value="+221 77 123 45 67" [copyable]="true" />
+                    <app-ui-description-item label="Établissement" value="FST — Master 2 Informatique" />
+                    <app-ui-description-item label="Adresse" value="" emptyText="Non renseignée" [span]="2" />
+                  </app-ui-description-list>
+                </app-ui-section>
+
+                <!-- 2. Section subtile + Description List en lignes horizontales -->
+                <app-ui-section
+                  title="Récapitulatif d'Adhésion (layout='rows')"
+                  subtitle="Idéal pour résumés, quittances et paramètres."
+                  surface="subtle"
+                >
+                  <app-ui-description-list layout="rows">
+                    <app-ui-description-item label="Mandat" value="Mandat 2025 — 2026" />
+                    <app-ui-description-item label="Frais d'inscription" value="2 000 FCFA" [mono]="true" />
+                    <app-ui-description-item label="Statut">
+                      <app-ui-badge variant="success" [dot]="true" size="sm">Validé</app-ui-badge>
+                    </app-ui-description-item>
+                  </app-ui-description-list>
+                </app-ui-section>
+              </div>
+
+              <!-- 3. Liste Simple à Lignes + Callouts + Accordéon -->
+              <div class="grid grid-cols-1 @lg:grid-cols-2 gap-5 items-start">
+                <app-ui-section
+                  title="Référentiels (app-ui-list)"
+                  subtitle="Alternative légère au tableau pour Clubs, Commissions & Bourses."
+                >
+                  <button section-actions type="button" appUiButton variant="primary" size="sm" (click)="toast.info('Ajout rapide')">
+                    <svg lucidePlus [size]="14" />
+                    <span>Ajouter</span>
+                  </button>
+
+                  <app-ui-list variant="divided" [bordered]="true">
+                    <app-ui-list-row title="Commission Pédagogique" subtitle="18 membres actifs" [interactive]="true" (rowClick)="toast.info('Ouverture Commission')">
+                      <span row-leading class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+                        <svg lucideGitBranch [size]="15" />
+                      </span>
+                      <app-ui-badge row-meta variant="neutral" size="sm">Actif</app-ui-badge>
+                      <div row-actions class="flex items-center gap-1">
+                        <button type="button" appUiButton variant="ghost" size="icon" aria-label="Modifier"><svg lucidePencil [size]="14" /></button>
+                        <button type="button" appUiButton variant="danger-soft" size="icon" aria-label="Supprimer"><svg lucideTrash [size]="14" /></button>
+                      </div>
+                    </app-ui-list-row>
+
+                    <app-ui-list-row title="Club Informatique & Innovation" subtitle="24 membres actifs">
+                      <span row-leading class="h-8 w-8 rounded-md bg-gold-50 text-gold-700 inline-flex items-center justify-center">
+                        <svg lucideUsers [size]="15" />
+                      </span>
+                      <app-ui-badge row-meta variant="gold" size="sm">Club</app-ui-badge>
+                      <div row-actions class="flex items-center gap-1">
+                        <button type="button" appUiButton variant="ghost" size="icon" aria-label="Modifier"><svg lucidePencil [size]="14" /></button>
+                        <button type="button" appUiButton variant="danger-soft" size="icon" aria-label="Supprimer"><svg lucideTrash [size]="14" /></button>
+                      </div>
+                    </app-ui-list-row>
+                  </app-ui-list>
+                </app-ui-section>
+
+                <div class="flex flex-col gap-4">
+                  <app-ui-section title="Accordéon & Callouts" [divided]="false">
+                    <app-ui-accordion variant="separated">
+                      <app-ui-accordion-item title="Section 1 : Identité" subtitle="6 champs configurés" [badge]="'Obligatoire'" [expanded]="true">
+                        <button accordion-actions type="button" appUiButton variant="ghost" size="icon" aria-label="Éditer section">
+                          <svg lucidePencil [size]="14" />
+                        </button>
+                        <div class="text-xs text-ink-muted">
+                          Contenu déplié sans dépendance Bootstrap (attributs aria-expanded natifs).
+                        </div>
+                      </app-ui-accordion-item>
+                      <app-ui-accordion-item title="Section 2 : Cursus Académique" subtitle="3 champs configurés">
+                        <div class="text-xs text-ink-muted">
+                          Panneau secondaire replié par défaut.
+                        </div>
+                      </app-ui-accordion-item>
+                    </app-ui-accordion>
+
+                    <div class="flex flex-col gap-2.5 mt-3">
+                      <app-ui-callout tone="info" title="Information">
+                        Bandeau sémantique unifié pour guider l'utilisateur.
+                      </app-ui-callout>
+                      <app-ui-callout tone="warning">
+                        Vérifiez les dates de fin de phase avant validation.
+                      </app-ui-callout>
+                    </div>
+                  </app-ui-section>
+                </div>
+              </div>
             </section>
           }
 
@@ -649,6 +792,7 @@ export class DesignSystemShowcaseComponent {
   readonly tabs: { id: ShowcaseSection; label: string }[] = [
     { id: 'all', label: 'Tout voir' },
     { id: 'structure', label: 'Structure de Page' },
+    { id: 'display', label: 'Affichage Structuré' },
     { id: 'foundations', label: 'Fondations' },
     { id: 'atoms', label: 'Atomes & Forms' },
     { id: 'feedback', label: 'États & Feedback' },

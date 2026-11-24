@@ -1,17 +1,38 @@
-import {ChangeDetectionStrategy, Component, HostListener, inject, OnInit} from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, HostListener, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
-  AsyncPipe,
-  CurrencyPipe,
-  DatePipe,
-  Location,
-  NgClass,
-  NgForOf,
-  NgIf,
-  NgSwitch,
-  NgSwitchCase
-} from "@angular/common";
-import {ActivatedRoute, Router} from "@angular/router";
-import {MemberHttpService} from "../../services/member.http.service";
+  LucideArrowLeft,
+  LucideAward,
+  LucideBanknote,
+  LucideBookOpen,
+  LucideBriefcase,
+  LucideCalendarRange,
+  LucideCheck,
+  LucideCircleCheck,
+  LucideCopy,
+  LucideDownload,
+  LucideEllipsisVertical,
+  LucideGraduationCap,
+  LucideInfo,
+  LucideMapPin,
+  LucideMessageCircle,
+  LucidePencil,
+  LucidePhone,
+  LucidePrinter,
+  LucideReceipt,
+  LucideRefreshCw,
+  LucideShieldCheck,
+  LucideSlidersHorizontal,
+  LucideTrash,
+  LucideUser,
+  LucideUserPlus,
+  LucideWallet,
+} from '@lucide/angular';
+import { filter, forkJoin, shareReplay, take } from 'rxjs';
+import { BourseModel } from '../../../../core/models/bourse.model';
+import { FormSchema } from '../../../../core/models/form-schema.model';
 import {
   AcademicInfoRequest,
   ContactInfoRequest,
@@ -19,146 +40,216 @@ import {
   MembershipInfo,
   PersonalInfo,
   ReligiousKnowledge,
-} from "../../../../core/models/member-data.model";
-import {filter, forkJoin, Observable, of, shareReplay, take} from "rxjs";
-import {PhaseStatus} from "../../../../core/models/phaseStatus.enum";
-import {ReregisterModalComponent} from "./reregister-modal/reregister-modal.component";
+} from '../../../../core/models/member-data.model';
+import { RegistrationModel } from '../../../../core/models/RegistrationModel';
+import { SearchParams } from '../../../../core/models/SearchParams';
+import { MandateTimelineItem, RegistrationOverview } from '../../../../core/models/timeline.model';
+import { AppStateService } from '../../../../core/services/app-state.service';
+import { FormReferentialsService } from '../../../../core/services/form-referentials.service';
+import { FormSchemaService } from '../../../../core/services/form-schema.service';
+import { ToastService } from '../../../../core/services/toast.service';
 import {
-  ConfirmDeleteModalComponent
-} from "../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component";
-import {MemberStateService} from "../../services/member.state.service";
-import {ExportModalComponent} from "../../components/member-list/export-modal/export-modal.component";
-import {NotificationService} from "../../../../core/services/notification.service";
-import {ToDatePipe} from "../../../../shared/pipes/to-date.pipe";
-import {EditPersonalInfoModalComponent} from "./edit-personal-info-modal/edit-personal-info-modal.component";
-import {EditContactInfoModalComponent} from "./edit-contact-info-modal/edit-contact-info-modal.component";
+  ConfirmDeleteModalComponent,
+} from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import { DynamicFormComponent } from '../../../../shared/components/dynamic-form/dynamic-form.component';
 import {
-  AcademicAndMembershipData,
-  EditAcademicInfoModalComponent
-} from "./edit-academic-info-modal/edit-academic-info-modal.component";
-import {
-  EditEngagementsModalComponent,
-  EngagementsData
-} from "./edit-engagements-modal/edit-engagements-modal.component";
-import {
-  EditReligiousKnowledgeModalComponent
-} from "./edit-religious-knowledge-modal/edit-religious-knowledge-modal.component";
-import {AddressInfo, EditAddressInfoModalComponent} from "./edit-address-info-modal/edit-address-info-modal.component";
-import {EditBourseInfoModalComponent} from "./edit-bourse-info-modal/edit-bourse-info-modal.component";
-import {BourseModel} from "../../../../core/models/bourse.model";
-import {AppStateService} from "../../../../core/services/app-state.service";
-import {MandateTimelineItem, RegistrationOverview} from "../../../../core/models/timeline.model";
-import {PeriodeMandatDto} from "../../../configuration/periode-mandat/models/periode-mandat.model";
-import {PhaseModel} from "../../../configuration/periode-mandat/models/phase.model";
-import {RegistrationModel} from "../../../../core/models/RegistrationModel";
-import {SearchParams} from "../../../../core/models/SearchParams";
-import {FormSchemaService} from "../../../../core/services/form-schema.service";
-import {FormReferentialsService} from "../../../../core/services/form-referentials.service";
-import {FormSchema} from "../../../../core/models/form-schema.model";
-import {DynamicFormComponent} from "../../../../shared/components/dynamic-form/dynamic-form.component";
-import {FormsModule} from "@angular/forms";
-import {SystemSettingsService} from "../../../configuration/services/system-settings.service";
-
+  UiAccordionComponent,
+  UiAccordionItemComponent,
+  UiBadgeComponent,
+  UiBadgeVariant,
+  UiBreadcrumbItem,
+  UiButtonDirective,
+  UiCalloutComponent,
+  UiCardComponent,
+  UiDescriptionItemComponent,
+  UiDescriptionListComponent,
+  UiDialogShellComponent,
+  UiErrorStateComponent,
+  UiFormFieldComponent,
+  UiListComponent,
+  UiListRowComponent,
+  UiPageHeaderComponent,
+  UiPageShellComponent,
+  UiSectionComponent,
+  UiSkeletonComponent,
+  UiTabComponent,
+  UiTabIconDirective,
+  UiTabsComponent,
+} from '../../../../shared/ui';
+import { PeriodeMandatDto } from '../../../configuration/periode-mandat/models/periode-mandat.model';
+import { PhaseModel } from '../../../configuration/periode-mandat/models/phase.model';
+import { SystemSettingsService } from '../../../configuration/services/system-settings.service';
+import { ExportModalComponent } from '../../components/member-list/export-modal/export-modal.component';
+import { MemberHttpService } from '../../services/member.http.service';
+import { AcademicAndMembershipData, EditAcademicInfoModalComponent } from './edit-academic-info-modal/edit-academic-info-modal.component';
+import { AddressInfo, EditAddressInfoModalComponent } from './edit-address-info-modal/edit-address-info-modal.component';
+import { EditBourseInfoModalComponent } from './edit-bourse-info-modal/edit-bourse-info-modal.component';
+import { EditContactInfoModalComponent } from './edit-contact-info-modal/edit-contact-info-modal.component';
+import { EditEngagementsModalComponent, EngagementsData } from './edit-engagements-modal/edit-engagements-modal.component';
+import { EditPersonalInfoModalComponent } from './edit-personal-info-modal/edit-personal-info-modal.component';
+import { EditReligiousKnowledgeModalComponent } from './edit-religious-knowledge-modal/edit-religious-knowledge-modal.component';
+import { ReregisterModalComponent } from './reregister-modal/reregister-modal.component';
 
 @Component({
-    selector: 'app-member-detail',
-    imports: [AsyncPipe, CurrencyPipe, NgIf, ReregisterModalComponent, NgForOf, ConfirmDeleteModalComponent, ExportModalComponent, NgClass, ToDatePipe, DatePipe, EditPersonalInfoModalComponent, EditContactInfoModalComponent, EditAcademicInfoModalComponent, EditEngagementsModalComponent, EditReligiousKnowledgeModalComponent, EditAddressInfoModalComponent, EditBourseInfoModalComponent, NgSwitch, NgSwitchCase, DynamicFormComponent, FormsModule],
-    templateUrl: './member-detail.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrl: './member-detail.component.scss'
+  selector: 'app-member-detail',
+  imports: [
+    CurrencyPipe,
+    FormsModule,
+    ReregisterModalComponent,
+    ConfirmDeleteModalComponent,
+    ExportModalComponent,
+    EditPersonalInfoModalComponent,
+    EditContactInfoModalComponent,
+    EditAcademicInfoModalComponent,
+    EditEngagementsModalComponent,
+    EditReligiousKnowledgeModalComponent,
+    EditAddressInfoModalComponent,
+    EditBourseInfoModalComponent,
+    DynamicFormComponent,
+    UiPageShellComponent,
+    UiPageHeaderComponent,
+    UiTabsComponent,
+    UiTabComponent,
+    UiTabIconDirective,
+    UiSectionComponent,
+    UiDescriptionListComponent,
+    UiDescriptionItemComponent,
+    UiListComponent,
+    UiListRowComponent,
+    UiAccordionComponent,
+    UiAccordionItemComponent,
+    UiCalloutComponent,
+    UiCardComponent,
+    UiBadgeComponent,
+    UiButtonDirective,
+    UiSkeletonComponent,
+    UiErrorStateComponent,
+    UiDialogShellComponent,
+    UiFormFieldComponent,
+    LucideArrowLeft,
+    LucidePhone,
+    LucideMessageCircle,
+    LucidePencil,
+    LucideEllipsisVertical,
+    LucideRefreshCw,
+    LucideDownload,
+    LucideTrash,
+    LucideCopy,
+    LucideBriefcase,
+    LucideUser,
+    LucideMapPin,
+    LucideGraduationCap,
+    LucideShieldCheck,
+    LucideBookOpen,
+    LucideAward,
+    LucideSlidersHorizontal,
+    LucideCalendarRange,
+    LucideCheck,
+    LucideCircleCheck,
+    LucideInfo,
+    LucideWallet,
+    LucidePrinter,
+    LucideReceipt,
+    LucideBanknote,
+    LucideUserPlus,
+  ],
+  templateUrl: './member-detail.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './member-detail.component.scss',
 })
 export class MemberDetailComponent implements OnInit {
-  member$!: Observable<MemberDataResponse | undefined>;
-  registrationOverview: RegistrationOverview | null = null;
-  timeline$!: Observable<MandateTimelineItem[]>;
-  isReregisterModalOpen = false;
-  isDeleteModalOpen = false;
-  isExportModalOpen = false;
-  isActionsDropdownOpen = false;
-  isSidebarCollapsed = false;
-  isEditPersonalInfoModalOpen = false;
-  isEditContactInfoModalOpen = false;
-  isEditAcademicInfoModalOpen = false;
-  isEditEngagementsModalOpen = false;
-  isEditReligiousKnowledgeModalOpen = false;
-  isEditAddressInfoModalOpen = false;
-  isEditBourseInfoModalOpen = false;
+  readonly member = signal<MemberDataResponse | null>(null);
+  readonly isLoading = signal(true);
+  readonly loadError = signal<string | null>(null);
+  readonly registrationOverview = signal<RegistrationOverview | null>(null);
+  readonly timeline = signal<MandateTimelineItem[] | null>(null);
+  readonly isTimelineLoading = signal(false);
 
-  // Mobile Segmented Tab state
-  activeMobileTab: 'profile' | 'network' | 'timeline' = 'profile';
+  readonly activeTab = signal<string>('profil');
+  readonly isActionsDropdownOpen = signal(false);
+
+  readonly isReregisterModalOpen = signal(false);
+  readonly isDeleteModalOpen = signal(false);
+  readonly isExportModalOpen = signal(false);
+  readonly isEditPersonalInfoModalOpen = signal(false);
+  readonly isEditContactInfoModalOpen = signal(false);
+  readonly isEditAcademicInfoModalOpen = signal(false);
+  readonly isEditEngagementsModalOpen = signal(false);
+  readonly isEditReligiousKnowledgeModalOpen = signal(false);
+  readonly isEditAddressInfoModalOpen = signal(false);
+  readonly isEditBourseInfoModalOpen = signal(false);
 
   // Fee payment modal
-  isPayFeeModalOpen = false;
-  selectedRegistrationForFee: RegistrationModel | null = null;
-  feeAmount: number = 2000;
-  feePaymentMethod: string = 'CASH';
-  feeNotes: string = '';
-  isSubmittingFee = false;
-  isReceiptModalOpen = false;
-  receiptRegistration: RegistrationModel | null = null;
+  readonly isPayFeeModalOpen = signal(false);
+  readonly selectedRegistrationForFee = signal<RegistrationModel | null>(null);
+  readonly feeAmount = signal<number>(2000);
+  readonly feePaymentMethod = signal<string>('CASH');
+  readonly feeNotes = signal<string>('');
+  readonly isSubmittingFee = signal(false);
+  readonly isReceiptModalOpen = signal(false);
+  readonly receiptRegistration = signal<RegistrationModel | null>(null);
   private initialRegistrationFee = 2000;
   private reregistrationFee = 1000;
 
   // Full Member Dynamic Form Edit
-  isEditFullMemberModalOpen = false;
-  fullMemberSchema: FormSchema | null = null;
-  prefilledMemberValues: Record<string, any> = {};
-  isUpdatingMember = false;
+  readonly isEditFullMemberModalOpen = signal(false);
+  readonly fullMemberSchema = signal<FormSchema | null>(null);
+  readonly prefilledMemberValues = signal<Record<string, unknown>>({});
+  readonly isUpdatingMember = signal(false);
 
-  currentMember: MemberDataResponse | null = null;
-  selectedPhaseId: string | null = null;
-  availableMandats: PeriodeMandatDto[] = [];
-  activeMandat: PeriodeMandatDto | null = null;
-  searchParamsForExport: Partial<SearchParams> = {}; // Initialize here
-  appStateService = inject(AppStateService);
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
-  private memberHttpService = inject(MemberHttpService);
-  private formSchemaService = inject(FormSchemaService);
-  private formReferentialsService = inject(FormReferentialsService);
-  private systemSettingsService = inject(SystemSettingsService);
-  private memberStateService = inject(MemberStateService);
-  private notificationService = inject(NotificationService);
-  private location = inject(Location)
+  // Change Status modal
+  readonly isChangeStatusModalOpen = signal(false);
+  readonly selectedNewStatus = signal<string>('ACTIVE');
+  readonly isUpdatingStatus = signal(false);
+  readonly statusOptions = [
+    { value: 'ACTIVE', label: 'Étudiant Actif', hint: 'Étudiant poursuivant son cursus' },
+    { value: 'ALUMNI', label: 'Alumni / Diplômé', hint: 'Diplômé / Insertion professionnelle' },
+    { value: 'INACTIVE', label: 'Inactif', hint: "Adhérent n'ayant pas renouvelé son inscription" },
+    { value: 'SUSPENDED', label: 'Suspendu', hint: 'Adhésion suspendue temporairement' },
+    { value: 'HONORARY', label: "Membre d'Honneur", hint: "Membre bienfaiteur d'honneur" },
+  ];
+
+  readonly availableMandats = signal<PeriodeMandatDto[]>([]);
+  readonly activeMandat = signal<PeriodeMandatDto | null>(null);
+  searchParamsForExport: Partial<SearchParams> = {};
+
+  readonly breadcrumbs = computed<UiBreadcrumbItem[]>(() => [
+    { label: 'Tableau de bord', link: '/members/dashboard' },
+    { label: 'Membres', link: '/members/list-members' },
+    { label: this.member() ? this.getFullName(this.member()!) : 'Fiche membre' },
+  ]);
+
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly memberHttpService = inject(MemberHttpService);
+  private readonly formSchemaService = inject(FormSchemaService);
+  private readonly formReferentialsService = inject(FormReferentialsService);
+  private readonly systemSettingsService = inject(SystemSettingsService);
+  private readonly appStateService = inject(AppStateService);
+  private readonly toast = inject(ToastService);
   private memberId: string | null = null;
 
-  setActiveMobileTab(tab: 'profile' | 'network' | 'timeline'): void {
-    this.activeMobileTab = tab;
-  }
-
-  getInitials(firstname?: string, name?: string): string {
-    const f = (firstname || '').trim().charAt(0);
-    const n = (name || '').trim().charAt(0);
-    return (f + n).toUpperCase() || 'M';
-  }
-
-  getAvatarColor(name?: string): { bg: string, color: string } {
-    const colors = [
-      { bg: '#e0f2fe', color: '#0369a1' }, // Blue
-      { bg: '#fef3c7', color: '#b45309' }, // Amber
-      { bg: '#dcfce7', color: '#15803d' }, // Green
-      { bg: '#f0fdfa', color: '#0f766e' }, // Teal
-      { bg: '#ede9fe', color: '#6d28d9' }, // Purple
-      { bg: '#fee2e2', color: '#b91c1c' }, // Red
-      { bg: '#ffedd5', color: '#c2410c' }  // Orange
-    ];
-    const charCode = (name || 'A').charCodeAt(0);
-    return colors[charCode % colors.length];
-  }
-
-  getStatusBadge(member: MemberDataResponse): { label: string, cssClass: string, icon: string } {
+  getStatusBadge(member: MemberDataResponse): { label: string; variant: UiBadgeVariant } {
     if (member.status === 'ALUMNI') {
-      return { label: 'Alumni / Diplômé', cssClass: 'badge-alumni', icon: 'bi-briefcase-fill' };
+      return { label: 'Alumni / Diplômé', variant: 'gold' };
     }
     if (member.status === 'INACTIVE') {
-      return { label: 'Inactif', cssClass: 'badge-inactive', icon: 'bi-pause-circle-fill' };
+      return { label: 'Inactif', variant: 'neutral' };
     }
-    return { label: 'Étudiant Actif', cssClass: 'badge-active', icon: 'bi-mortarboard-fill' };
+    if (member.status === 'SUSPENDED') {
+      return { label: 'Suspendu', variant: 'danger' };
+    }
+    return { label: 'Étudiant Actif', variant: 'success' };
   }
 
-  isAlumni(member?: MemberDataResponse): boolean {
-    if (!member) return false;
-    return member.status === 'ALUMNI';
+  isAlumni(member?: MemberDataResponse | null): boolean {
+    return member?.status === 'ALUMNI';
+  }
+
+  getFullName(member: MemberDataResponse): string {
+    const f = member.personalInfo?.firstname || '';
+    const n = member.personalInfo?.name || '';
+    return `${f} ${n}`.trim() || 'Fiche Membre';
   }
 
   getWhatsAppUrl(phone?: string): string {
@@ -173,186 +264,190 @@ export class MemberDetailComponent implements OnInit {
   ngOnInit(): void {
     this.memberId = this.route.snapshot.paramMap.get('id');
     if (this.memberId) {
-      this.searchParamsForExport = { keyword: this.memberId }; // Set it here
+      this.searchParamsForExport = { keyword: this.memberId };
       this.loadData();
     } else {
-      this.notificationService.showError("ID de membre manquant.");
+      this.isLoading.set(false);
+      this.loadError.set('Identifiant de membre manquant.');
+      this.toast.error('ID de membre manquant.');
     }
     this.loadFeeSettings();
   }
 
   private loadFeeSettings(): void {
     this.systemSettingsService.getAllSettings().subscribe({
-      next: (settings) => {
+      next: settings => {
         const initFee = settings.find(s => s.key === 'REGISTRATION_FEE_INITIAL');
-        if (initFee && initFee.value) {
+        if (initFee?.value) {
           const val = parseFloat(initFee.value);
           if (!isNaN(val) && val > 0) this.initialRegistrationFee = val;
         }
         const reregFee = settings.find(s => s.key === 'REGISTRATION_FEE_REREGISTRATION');
-        if (reregFee && reregFee.value) {
+        if (reregFee?.value) {
           const val = parseFloat(reregFee.value);
           if (!isNaN(val) && val > 0) this.reregistrationFee = val;
         }
       },
-      error: () => {}
+      error: () => {
+        /* fallback defaults retained */
+      },
     });
   }
 
-  // --- Edit Modals Methods ---
   openEditPersonalInfoModal(): void {
-    this.isEditPersonalInfoModalOpen = true;
+    this.isEditPersonalInfoModalOpen.set(true);
   }
-
   closeEditPersonalInfoModal(): void {
-    this.isEditPersonalInfoModalOpen = false;
+    this.isEditPersonalInfoModalOpen.set(false);
   }
-
   handleSavePersonalInfo(updatedInfo: PersonalInfo): void {
-    this.notificationService.showSuccess("Informations personnelles mises à jour (simulation).");
+    this.toast.success('Informations personnelles mises à jour (simulation).');
     this.closeEditPersonalInfoModal();
-    if (this.currentMember) {
-      this.currentMember = {...this.currentMember, personalInfo: updatedInfo};
+    const current = this.member();
+    if (current) {
+      this.member.set({ ...current, personalInfo: updatedInfo });
       this.loadData();
     }
   }
 
   openEditContactInfoModal(): void {
-    this.isEditContactInfoModalOpen = true;
+    this.isEditContactInfoModalOpen.set(true);
   }
-
   closeEditContactInfoModal(): void {
-    this.isEditContactInfoModalOpen = false;
+    this.isEditContactInfoModalOpen.set(false);
   }
-
   handleSaveContactInfo(updatedInfo: ContactInfoRequest): void {
-    this.notificationService.showSuccess("Informations de contact mises à jour (simulation).");
+    this.toast.success('Informations de contact mises à jour (simulation).');
     this.closeEditContactInfoModal();
-    if (this.currentMember) {
-      this.currentMember = {...this.currentMember, contactInfo: updatedInfo};
+    const current = this.member();
+    if (current) {
+      this.member.set({ ...current, contactInfo: updatedInfo });
       this.loadData();
     }
   }
 
   openEditAcademicInfoModal(): void {
-    this.isEditAcademicInfoModalOpen = true;
+    this.isEditAcademicInfoModalOpen.set(true);
   }
-
   closeEditAcademicInfoModal(): void {
-    this.isEditAcademicInfoModalOpen = false;
+    this.isEditAcademicInfoModalOpen.set(false);
   }
-
   handleSaveAcademicInfo(updatedInfo: AcademicAndMembershipData): void {
-    this.notificationService.showSuccess("Informations académiques mises à jour (simulation).");
+    this.toast.success('Informations académiques mises à jour (simulation).');
     this.closeEditAcademicInfoModal();
-    if (this.currentMember) {
-      const {institutionName, studiesDomain, studiesLevel, ...membershipInfo} = updatedInfo;
-      const academicInfo: AcademicInfoRequest = {institutionName, studiesDomain, studiesLevel};
-
-      this.currentMember = {
-        ...this.currentMember,
-        academicInfo: academicInfo,
-        membershipInfo: membershipInfo as MembershipInfo
-      };
+    const current = this.member();
+    if (current) {
+      const { institutionName, studiesDomain, studiesLevel, ...membershipInfo } = updatedInfo;
+      const academicInfo: AcademicInfoRequest = { institutionName, studiesDomain, studiesLevel };
+      this.member.set({
+        ...current,
+        academicInfo,
+        membershipInfo: membershipInfo as MembershipInfo,
+      });
       this.loadData();
     }
   }
 
   openEditEngagementsModal(): void {
-    this.isEditEngagementsModalOpen = true;
+    this.isEditEngagementsModalOpen.set(true);
   }
-
   closeEditEngagementsModal(): void {
-    this.isEditEngagementsModalOpen = false;
+    this.isEditEngagementsModalOpen.set(false);
   }
-
   handleSaveEngagements(engagementsData: EngagementsData): void {
-    // TODO: Implement actual save logic with a service call
-    this.notificationService.showSuccess("Engagements mis à jour (simulation).");
-    this.loadData(); // Refresh data to show changes
+    void engagementsData;
+    this.toast.success('Engagements mis à jour (simulation).');
+    this.closeEditEngagementsModal();
+    this.loadData();
   }
 
   openEditAddressInfoModal(): void {
-    this.isEditAddressInfoModalOpen = true;
+    this.isEditAddressInfoModalOpen.set(true);
   }
-
   closeEditAddressInfoModal(): void {
-    this.isEditAddressInfoModalOpen = false;
+    this.isEditAddressInfoModalOpen.set(false);
   }
-
   handleSaveAddressInfo(updatedInfo: AddressInfo): void {
-    this.notificationService.showSuccess("Adresse mise à jour (simulation).");
+    this.toast.success('Adresse mise à jour (simulation).');
     this.closeEditAddressInfoModal();
-    if (this.currentMember) {
-      this.currentMember = {...this.currentMember, addressInfo: updatedInfo};
+    const current = this.member();
+    if (current) {
+      this.member.set({ ...current, addressInfo: updatedInfo });
       this.loadData();
     }
   }
 
   openEditBourseInfoModal(): void {
-    this.isEditBourseInfoModalOpen = true;
+    this.isEditBourseInfoModalOpen.set(true);
   }
-
   closeEditBourseInfoModal(): void {
-    this.isEditBourseInfoModalOpen = false;
+    this.isEditBourseInfoModalOpen.set(false);
   }
-
   handleSaveBourseInfo(updatedInfo: BourseModel): void {
-    this.notificationService.showSuccess("Bourse mise à jour (simulation).");
+    this.toast.success('Bourse mise à jour (simulation).');
     this.closeEditBourseInfoModal();
-    if (this.currentMember) {
-      this.currentMember = {...this.currentMember, bourse: updatedInfo};
+    const current = this.member();
+    if (current) {
+      this.member.set({ ...current, bourse: updatedInfo });
       this.loadData();
     }
   }
 
-  toggleDeleteModal(): void {
-    this.isDeleteModalOpen = !this.isDeleteModalOpen;
+  openEditReligiousKnowledgeModal(): void {
+    this.isEditReligiousKnowledgeModalOpen.set(true);
+  }
+  closeEditReligiousKnowledgeModal(): void {
+    this.isEditReligiousKnowledgeModalOpen.set(false);
+  }
+  handleSaveReligiousKnowledge(updated: ReligiousKnowledge): void {
+    void updated;
+    this.toast.success('Connaissances religieuses mises à jour (simulation).');
+    this.closeEditReligiousKnowledgeModal();
+    this.loadData();
   }
 
-
-  // --- Other Modal Toggle Methods ---
+  toggleDeleteModal(): void {
+    this.isDeleteModalOpen.update(v => !v);
+  }
 
   toggleReregisterModal(phase?: PhaseModel): void {
-    // TODO: Prefill the modal with the phase if provided
-    this.isReregisterModalOpen = !this.isReregisterModalOpen;
+    void phase;
+    this.isReregisterModalOpen.update(v => !v);
   }
 
   openExportModal(): void {
     if (!this.memberId) return;
-    this.isExportModalOpen = true;
+    this.isExportModalOpen.set(true);
   }
 
   closeExportModal(): void {
-    this.isExportModalOpen = false;
+    this.isExportModalOpen.set(false);
   }
 
   toggleActionsDropdown(event: Event): void {
     event.stopPropagation();
-    this.isActionsDropdownOpen = !this.isActionsDropdownOpen;
+    this.isActionsDropdownOpen.update(v => !v);
   }
 
   @HostListener('document:click')
   onDocumentClick(): void {
-    this.isActionsDropdownOpen = false;
+    if (this.isActionsDropdownOpen()) {
+      this.isActionsDropdownOpen.set(false);
+    }
   }
 
-  toggleSidebar(): void {
-    this.isSidebarCollapsed = !this.isSidebarCollapsed;
-  }
-
-  handleSaveRegistration(formData: any): void {
+  handleSaveRegistration(formData: Record<string, unknown>): void {
     if (!this.memberId) return;
-    const registrationPayload = {...formData, memberId: this.memberId};
+    const registrationPayload = { ...formData, memberId: this.memberId };
     this.memberHttpService.register(registrationPayload).subscribe({
       next: () => {
-        this.notificationService.showSuccess("Réinscription réussie.");
+        this.toast.success('Réinscription réussie.');
         this.loadData();
       },
-      error: (err) => {
-        this.notificationService.showError("Échec de la réinscription.");
+      error: err => {
+        this.toast.error('Échec de la réinscription.');
         console.error('Registration failed', err);
-      }
+      },
     });
   }
 
@@ -361,90 +456,80 @@ export class MemberDetailComponent implements OnInit {
     this.memberHttpService.deleteMember(this.memberId).subscribe({
       next: () => {
         this.toggleDeleteModal();
-        this.notificationService.showSuccess("Membre supprimé avec succès.");
+        this.toast.success('Membre supprimé avec succès.');
         this.router.navigate(['/members/list-members']);
       },
-      error: (err) => {
+      error: err => {
         this.toggleDeleteModal();
-        this.notificationService.showError("Échec de la suppression du membre.");
+        this.toast.error('Échec de la suppression du membre.');
         console.error('Failed to delete member', err);
-      }
+      },
     });
   }
 
-  goBack() {
-    this.location.back();
+  goBack(): void {
+    this.router.navigate(['/members/list-members']);
   }
 
-  closeEditReligiousKnowledgeModal() {
-    this.isEditReligiousKnowledgeModalOpen = false;
-  }
-
-  handleSaveReligiousKnowledge($event: ReligiousKnowledge) {
-    // TODO: Implement save logic
-    this.notificationService.showSuccess("Connaissances religieuses mises à jour (simulation).");
-    this.loadData();
-  }
-
-  openEditReligiousKnowledgeModal() {
-    this.isEditReligiousKnowledgeModalOpen = true;
-  }
-
-  private loadData(): void {
+  loadData(): void {
     if (!this.memberId) return;
+    this.isLoading.set(true);
+    this.loadError.set(null);
 
-    // 1. Charger immédiatement le membre pour affichage direct
     this.memberHttpService.getMemberById(this.memberId).subscribe({
-      next: (res) => {
-        const member = res.data;
-        if (!member) {
-          this.notificationService.showError("Membre non trouvé.");
-          this.router.navigate(['/members/list-members']);
+      next: res => {
+        const loaded = res.data;
+        if (!loaded) {
+          this.isLoading.set(false);
+          this.loadError.set('Membre non trouvé.');
+          this.toast.error('Membre non trouvé.');
           return;
         }
-        this.currentMember = member;
-        this.member$ = of(member);
+        this.member.set(loaded);
+        this.isLoading.set(false);
         this.loadTimelineAndOverview();
       },
-      error: (err) => {
-        this.notificationService.showError("Impossible de charger les informations du membre.");
+      error: err => {
+        this.isLoading.set(false);
+        this.loadError.set('Impossible de charger les informations du membre.');
+        this.toast.error('Impossible de charger les informations du membre.');
         console.error('Failed to load member', err);
-      }
+      },
     });
 
-    // 2. Charger les mandats disponibles
-    this.appStateService.mandats$.pipe(
-      filter(mandats => mandats.length > 0),
-      take(1)
-    ).subscribe(mandats => {
-      this.availableMandats = mandats;
-    });
+    this.appStateService.mandats$
+      .pipe(
+        filter(mandats => mandats.length > 0),
+        take(1)
+      )
+      .subscribe(mandats => {
+        this.availableMandats.set(mandats);
+      });
 
-    // 3. Charger le mandat actif
-    this.appStateService.activeMandat$.pipe(
-      filter((m): m is PeriodeMandatDto => m !== null),
-      take(1)
-    ).subscribe(activeMandat => {
-      this.activeMandat = activeMandat;
-      const activePhaseInMandate = activeMandat.phases?.find(p => p.status === PhaseStatus.CURRENT);
-
-      if (activePhaseInMandate) {
-        this.selectedPhaseId = activePhaseInMandate.id;
-      } else if (activeMandat.phases && activeMandat.phases.length > 0) {
-        const fallbackPhase = activeMandat.phases[0];
-        this.selectedPhaseId = fallbackPhase.id;
-      }
-    });
+    this.appStateService.activeMandat$
+      .pipe(
+        filter((m): m is PeriodeMandatDto => m !== null),
+        take(1)
+      )
+      .subscribe(activeMandat => {
+        this.activeMandat.set(activeMandat);
+      });
   }
 
   private loadTimelineAndOverview(): void {
     if (!this.memberId) return;
+    this.isTimelineLoading.set(true);
 
     const timeline$ = this.memberHttpService.getMemberRegistrationTimeline(this.memberId).pipe(shareReplay(1));
-    this.timeline$ = timeline$;
-
-    timeline$.pipe(take(1)).subscribe(timeline => {
-      this.registrationOverview = this.buildRegistrationOverview(timeline);
+    timeline$.pipe(take(1)).subscribe({
+      next: timelineData => {
+        this.timeline.set(timelineData);
+        this.registrationOverview.set(this.buildRegistrationOverview(timelineData));
+        this.isTimelineLoading.set(false);
+      },
+      error: () => {
+        this.isTimelineLoading.set(false);
+      },
     });
   }
 
@@ -459,7 +544,6 @@ export class MemberDetailComponent implements OnInit {
             latest = phaseItem.registration;
           }
         }
-
         if (!nextPhase && phaseItem.isRegistrable) {
           nextPhase = phaseItem.phase;
         }
@@ -472,38 +556,27 @@ export class MemberDetailComponent implements OnInit {
     };
   }
 
-  formatArrayDate(dateArray: number[]): string {
-    if (!dateArray) return '';
-    const [year, month, day] = dateArray;
-    const date = new Date(year, month - 1, day);
-    return date.toLocaleDateString('fr-FR', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric'
-    });
-  }
-
-  // --- Dynamic Form Full Member Edition ---
   openEditFullMemberModal(): void {
-    if (!this.currentMember) return;
+    const current = this.member();
+    if (!current) return;
     forkJoin({
       schema: this.formSchemaService.getFormSchema(),
-      referentials: this.formReferentialsService.getFormReferentials()
+      referentials: this.formReferentialsService.getFormReferentials(),
     }).subscribe({
-      next: ({schema, referentials}) => {
-        this.fullMemberSchema = this.formReferentialsService.applyReferentialsToSchema(schema, referentials);
-        this.buildPrefilledValues();
-        this.isEditFullMemberModalOpen = true;
+      next: ({ schema, referentials }) => {
+        this.fullMemberSchema.set(this.formReferentialsService.applyReferentialsToSchema(schema, referentials));
+        this.buildPrefilledValues(current);
+        this.isEditFullMemberModalOpen.set(true);
       },
-      error: (err) => {
-        this.notificationService.showError("Impossible de charger le schéma et les référentiels du formulaire.");
+      error: err => {
+        this.toast.error('Impossible de charger le schéma et les référentiels du formulaire.');
         console.error('Failed to load schema or referentials', err);
-      }
+      },
     });
   }
 
   closeEditFullMemberModal(): void {
-    this.isEditFullMemberModalOpen = false;
+    this.isEditFullMemberModalOpen.set(false);
   }
 
   private normalizeGenderForForm(gender?: string): string {
@@ -514,10 +587,7 @@ export class MemberDetailComponent implements OnInit {
     return gender;
   }
 
-  private buildPrefilledValues(): void {
-    if (!this.currentMember) return;
-    const m = this.currentMember;
-
+  private buildPrefilledValues(m: MemberDataResponse): void {
     let birthdayStr = '';
     if (m.personalInfo?.birthday && Array.isArray(m.personalInfo.birthday)) {
       const [y, mon, d] = m.personalInfo.birthday;
@@ -526,7 +596,7 @@ export class MemberDetailComponent implements OnInit {
       birthdayStr = m.personalInfo.birthday;
     }
 
-    this.prefilledMemberValues = {
+    this.prefilledMemberValues.set({
       firstname: m.personalInfo?.firstname || '',
       name: m.personalInfo?.name || '',
       nationality: m.personalInfo?.nationality || 'Sénégalaise',
@@ -537,7 +607,7 @@ export class MemberDetailComponent implements OnInit {
       numberPhone: m.contactInfo?.numberPhone || '',
       addressInDakar: m.addressInfo?.addressInDakar || '',
       addressToCampus: m.addressInfo?.addressToCampus || '',
-      holidayAddress: (m.addressInfo as any)?.holidayAddress || '',
+      holidayAddress: (m.addressInfo as { holidayAddress?: string } | undefined)?.holidayAddress || '',
       isStudent: m.status !== 'ALUMNI',
       institutionName: m.academicInfo?.institutionName || '',
       studiesDomain: m.academicInfo?.studiesDomain || '',
@@ -559,28 +629,29 @@ export class MemberDetailComponent implements OnInit {
       residenceCity: m.alumniProfile?.residenceCity || '',
       residenceCountry: m.alumniProfile?.residenceCountry || '',
       supportTypes: m.alumniProfile?.supportTypes || [],
-      ...(m.dynamicAttributes || {})
-    };
+      ...(m.dynamicAttributes || {}),
+    });
   }
 
   formatSupportType(type: string): string {
     const map: Record<string, string> = {
-      'FINANCIAL_DONATION': 'Soutien & Don Financier',
-      'ACADEMIC_MENTORING': 'Mentorat Académique',
-      'JOB_INTERNSHIP_SHARING': 'Offres d\'Emploi & Stages',
-      'CONFERENCE_SPEAKER': 'Animation de Conférences / Formations',
-      'EVENT_PARTICIPATION': 'Participation aux Événements'
+      FINANCIAL_DONATION: 'Soutien & Don Financier',
+      ACADEMIC_MENTORING: 'Mentorat Académique',
+      JOB_INTERNSHIP_SHARING: "Offres d'Emploi & Stages",
+      CONFERENCE_SPEAKER: 'Animation de Conférences / Formations',
+      EVENT_PARTICIPATION: 'Participation aux Événements',
     };
     return map[type] || type;
   }
 
-  handleFullMemberSave(formData: Record<string, any>): void {
-    if (!this.memberId) return;
-    this.isUpdatingMember = true;
+  handleFullMemberSave(formData: Record<string, unknown>): void {
+    const current = this.member();
+    if (!this.memberId || !current) return;
+    this.isUpdatingMember.set(true);
 
-    const isAlumni = !formData['isStudent'] || this.currentMember?.status === 'ALUMNI';
+    const isAlumni = !formData['isStudent'] || current.status === 'ALUMNI';
 
-    const updatePayload: any = {
+    const updatePayload = {
       id: this.memberId,
       personalInfo: {
         firstname: formData['firstname'],
@@ -588,22 +659,22 @@ export class MemberDetailComponent implements OnInit {
         nationality: formData['nationality'],
         gender: formData['gender'],
         birthday: formData['birthday'],
-        maritalStatus: formData['maritalStatus']
+        maritalStatus: formData['maritalStatus'],
       },
       contactInfo: {
         email: formData['email'],
         numberPhone: formData['numberPhone'],
-        personToCalls: this.currentMember?.contactInfo?.personToCalls || []
+        personToCalls: current.contactInfo?.personToCalls || [],
       },
       addressInfo: {
         addressInDakar: formData['addressInDakar'],
         addressToCampus: formData['addressToCampus'],
-        holidayAddress: formData['holidayAddress']
+        holidayAddress: formData['holidayAddress'],
       },
       academicInfo: {
         institutionName: formData['institutionName'],
         studiesDomain: formData['studiesDomain'],
-        studiesLevel: formData['studiesLevel']
+        studiesLevel: formData['studiesLevel'],
       },
       membershipInfo: {
         legacyInstitution: formData['legacyInstitution'],
@@ -613,42 +684,44 @@ export class MemberDetailComponent implements OnInit {
         aemudCourses: formData['aemudCourses'],
         otherCourses: formData['otherCourses'],
         participatedActivity: formData['participatedActivity'],
-        politicOrganisation: formData['politicOrganisation']
+        politicOrganisation: formData['politicOrganisation'],
       },
       religiousKnowledge: {
         arabicProficiency: formData['arabicProficiency'],
         coranLevel: formData['coranLevel'],
-        aqida: this.currentMember?.religiousKnowledge?.aqida || [],
-        fiqh: this.currentMember?.religiousKnowledge?.fiqh || []
+        aqida: current.religiousKnowledge?.aqida || [],
+        fiqh: current.religiousKnowledge?.fiqh || [],
       },
-      alumniProfile: isAlumni ? {
-        currentProfession: formData['currentProfession'] || this.currentMember?.alumniProfile?.currentProfession,
-        companyOrInstitution: formData['companyOrInstitution'] || this.currentMember?.alumniProfile?.companyOrInstitution,
-        industrySector: formData['industrySector'] || this.currentMember?.alumniProfile?.industrySector,
-        promotionYear: formData['promotionYear'] || this.currentMember?.alumniProfile?.promotionYear,
-        lastDegreeObtained: formData['lastDegreeObtained'] || this.currentMember?.alumniProfile?.lastDegreeObtained,
-        residenceCity: formData['residenceCity'] || this.currentMember?.alumniProfile?.residenceCity,
-        residenceCountry: formData['residenceCountry'] || this.currentMember?.alumniProfile?.residenceCountry,
-        supportTypes: formData['supportTypes'] || this.currentMember?.alumniProfile?.supportTypes || []
-      } : null,
-      bourse: formData['bourseId'] ?? this.currentMember?.bourse?.id,
-      clubs: formData['clubIds'] ?? this.currentMember?.clubs?.map(c => c.id) ?? [],
-      commissions: formData['commissionIds'] ?? this.currentMember?.commissions?.map(c => c.id) ?? [],
-      dynamicAttributes: formData['dynamicAttributes'] || {}
+      alumniProfile: isAlumni
+        ? {
+            currentProfession: formData['currentProfession'] || current.alumniProfile?.currentProfession,
+            companyOrInstitution: formData['companyOrInstitution'] || current.alumniProfile?.companyOrInstitution,
+            industrySector: formData['industrySector'] || current.alumniProfile?.industrySector,
+            promotionYear: formData['promotionYear'] || current.alumniProfile?.promotionYear,
+            lastDegreeObtained: formData['lastDegreeObtained'] || current.alumniProfile?.lastDegreeObtained,
+            residenceCity: formData['residenceCity'] || current.alumniProfile?.residenceCity,
+            residenceCountry: formData['residenceCountry'] || current.alumniProfile?.residenceCountry,
+            supportTypes: formData['supportTypes'] || current.alumniProfile?.supportTypes || [],
+          }
+        : null,
+      bourse: formData['bourseId'] ?? current.bourse?.id,
+      clubs: formData['clubIds'] ?? current.clubs?.map(c => c.id) ?? [],
+      commissions: formData['commissionIds'] ?? current.commissions?.map(c => c.id) ?? [],
+      dynamicAttributes: formData['dynamicAttributes'] || {},
     };
 
     this.memberHttpService.updateMember(updatePayload).subscribe({
       next: () => {
-        this.isUpdatingMember = false;
-        this.notificationService.showSuccess("Fiche membre mise à jour avec succès.");
+        this.isUpdatingMember.set(false);
+        this.toast.success('Fiche membre mise à jour avec succès.');
         this.closeEditFullMemberModal();
         this.loadData();
       },
-      error: (err) => {
-        this.isUpdatingMember = false;
-        this.notificationService.showError("Erreur lors de la mise à jour du membre.");
+      error: err => {
+        this.isUpdatingMember.set(false);
+        this.toast.error('Erreur lors de la mise à jour du membre.');
         console.error('Update member failed', err);
-      }
+      },
     });
   }
 
@@ -656,115 +729,154 @@ export class MemberDetailComponent implements OnInit {
     return !!member.dynamicAttributes && Object.keys(member.dynamicAttributes).length > 0;
   }
 
-  getDynamicAttributeEntries(member: MemberDataResponse): { key: string, value: any }[] {
+  getDynamicAttributeEntries(member: MemberDataResponse): { key: string; value: string }[] {
     if (!member.dynamicAttributes) return [];
     return Object.entries(member.dynamicAttributes).map(([key, value]) => ({
       key,
-      value: typeof value === 'boolean' ? (value ? 'Oui' : 'Non') : Array.isArray(value) ? value.join(', ') : value
+      value:
+        typeof value === 'boolean'
+          ? value
+            ? 'Oui'
+            : 'Non'
+          : Array.isArray(value)
+            ? value.join(', ')
+            : String(value ?? ''),
     }));
   }
 
-  // --- REGISTRATION FEE PAYMENT ---
   openPayFeeModal(registration: RegistrationModel): void {
-    this.selectedRegistrationForFee = registration;
-    this.feeAmount = registration.registrationType === 'INITIAL' ? this.initialRegistrationFee : this.reregistrationFee;
-    this.feePaymentMethod = 'CASH';
-    this.feeNotes = '';
-    this.isPayFeeModalOpen = true;
+    this.selectedRegistrationForFee.set(registration);
+    this.feeAmount.set(
+      registration.registrationType === 'INITIAL' ? this.initialRegistrationFee : this.reregistrationFee
+    );
+    this.feePaymentMethod.set('CASH');
+    this.feeNotes.set('');
+    this.isPayFeeModalOpen.set(true);
   }
 
   closePayFeeModal(): void {
-    this.isPayFeeModalOpen = false;
-    this.selectedRegistrationForFee = null;
+    this.isPayFeeModalOpen.set(false);
+    this.selectedRegistrationForFee.set(null);
   }
 
   submitPayFee(): void {
-    if (!this.selectedRegistrationForFee) return;
+    const reg = this.selectedRegistrationForFee();
+    if (!reg) return;
 
-    this.isSubmittingFee = true;
+    this.isSubmittingFee.set(true);
     const payload = {
-      amount: this.feeAmount,
-      paymentMethod: this.feePaymentMethod,
-      notes: this.feeNotes
+      amount: this.feeAmount(),
+      paymentMethod: this.feePaymentMethod(),
+      notes: this.feeNotes(),
     };
 
-    this.memberHttpService.payRegistrationFee(this.selectedRegistrationForFee.id, payload).subscribe({
-      next: (res) => {
-        this.isSubmittingFee = false;
-        this.notificationService.showSuccess("Frais d'adhésion enregistrés avec succès !");
+    this.memberHttpService.payRegistrationFee(reg.id, payload).subscribe({
+      next: res => {
+        this.isSubmittingFee.set(false);
+        this.toast.success("Frais d'adhésion enregistrés avec succès !");
         this.closePayFeeModal();
         if (res.data) {
           this.openReceiptModal(res.data);
         }
         this.loadData();
       },
-      error: (err) => {
-        this.isSubmittingFee = false;
-        this.notificationService.showError("Erreur lors de l'enregistrement du paiement.");
+      error: err => {
+        this.isSubmittingFee.set(false);
+        this.toast.error("Erreur lors de l'enregistrement du paiement.");
         console.error('Pay fee failed', err);
-      }
+      },
     });
   }
 
-  // --- CHANGE STATUS MODAL ---
-  isChangeStatusModalOpen = false;
-  selectedNewStatus: string = 'ACTIVE';
-  isUpdatingStatus = false;
-  statusOptions = [
-    { value: 'ACTIVE', label: 'Étudiant Actif', icon: 'bi-mortarboard-fill', css: 'text-success' },
-    { value: 'ALUMNI', label: 'Alumni / Diplômé', icon: 'bi-briefcase-fill', css: 'text-primary' },
-    { value: 'INACTIVE', label: 'Inactif', icon: 'bi-pause-circle-fill', css: 'text-secondary' },
-    { value: 'SUSPENDED', label: 'Suspendu', icon: 'bi-slash-circle-fill', css: 'text-danger' },
-    { value: 'HONORARY', label: 'Membre d\'Honneur', icon: 'bi-award-fill', css: 'text-warning' }
-  ];
-
   openChangeStatusModal(): void {
-    if (this.currentMember?.status) {
-      this.selectedNewStatus = this.currentMember.status;
+    const current = this.member();
+    if (current?.status) {
+      this.selectedNewStatus.set(current.status);
     }
-    this.isChangeStatusModalOpen = true;
+    this.isChangeStatusModalOpen.set(true);
   }
 
   closeChangeStatusModal(): void {
-    this.isChangeStatusModalOpen = false;
+    this.isChangeStatusModalOpen.set(false);
   }
 
   confirmChangeStatus(): void {
     if (!this.memberId) return;
-    this.isUpdatingStatus = true;
+    this.isUpdatingStatus.set(true);
 
-    this.memberHttpService.updateMemberStatus(this.memberId, this.selectedNewStatus).subscribe({
-      next: (res) => {
-        this.isUpdatingStatus = false;
-        this.notificationService.showSuccess(`Statut du membre mis à jour : ${this.selectedNewStatus}`);
+    this.memberHttpService.updateMemberStatus(this.memberId, this.selectedNewStatus()).subscribe({
+      next: () => {
+        this.isUpdatingStatus.set(false);
+        this.toast.success(`Statut du membre mis à jour : ${this.selectedNewStatus()}`);
         this.closeChangeStatusModal();
         this.loadData();
       },
-      error: (err) => {
-        this.isUpdatingStatus = false;
-        this.notificationService.showError("Échec de la mise à jour du statut.");
+      error: err => {
+        this.isUpdatingStatus.set(false);
+        this.toast.error('Échec de la mise à jour du statut.');
         console.error('Update status failed', err);
-      }
+      },
     });
   }
 
   copyMatricule(num?: string): void {
     if (!num) return;
-    navigator.clipboard.writeText(num).then(() => {
-      this.notificationService.showSuccess(`Matricule copié : ${num}`);
-    }).catch(() => {
-      this.notificationService.showInfo(`Matricule : ${num}`);
-    });
+    navigator.clipboard
+      .writeText(num)
+      .then(() => this.toast.success(`Matricule copié : ${num}`))
+      .catch(() => this.toast.info(`Matricule : ${num}`));
   }
 
   openReceiptModal(registration: RegistrationModel): void {
-    this.receiptRegistration = registration;
-    this.isReceiptModalOpen = true;
+    this.receiptRegistration.set(registration);
+    this.isReceiptModalOpen.set(true);
   }
 
   closeReceiptModal(): void {
-    this.isReceiptModalOpen = false;
-    this.receiptRegistration = null;
+    this.isReceiptModalOpen.set(false);
+    this.receiptRegistration.set(null);
+  }
+
+  printReceipt(): void {
+    window.print();
+  }
+
+  formatDateString(val: unknown): string {
+    if (!val) return '—';
+    const d = new Date(String(val));
+    if (isNaN(d.getTime())) return String(val);
+    return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+  }
+
+  formatBirthday(birthday: unknown): string {
+    if (!birthday) return '—';
+    let d: Date;
+    if (Array.isArray(birthday) && birthday.length >= 3) {
+      d = new Date(birthday[0], birthday[1] - 1, birthday[2]);
+    } else {
+      d = new Date(String(birthday));
+    }
+    if (isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  getPhaseStatusBadge(status: string): { label: string; variant: UiBadgeVariant } {
+    switch (status) {
+      case 'REGISTERED':
+        return { label: 'Inscrit', variant: 'success' };
+      case 'REGISTRATION_REQUIRED':
+        return { label: 'Régularisation requise', variant: 'warning' };
+      case 'BLOCKED_BY_MISSED_MANDATE':
+        return { label: 'Bloqué', variant: 'neutral' };
+      case 'REGISTRATION_OPEN':
+        return { label: 'Inscriptions ouvertes', variant: 'brand' };
+      case 'MISSED_OPEN':
+        return { label: 'Action requise', variant: 'warning' };
+      case 'MISSED_CLOSED':
+        return { label: 'Manqué', variant: 'neutral' };
+      case 'PENDING':
+      default:
+        return { label: 'À venir', variant: 'info' };
+    }
   }
 }
-

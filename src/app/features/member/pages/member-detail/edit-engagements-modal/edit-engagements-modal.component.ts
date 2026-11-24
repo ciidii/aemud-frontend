@@ -4,8 +4,8 @@ import {FormBuilder, FormGroup, ReactiveFormsModule} from "@angular/forms";
 import {
   CustomMultiselectComponent
 } from "../../../../../shared/components/custom-multiselect/custom-multiselect.component";
-import {ClubService} from "../../../../configuration/services/club.service";
-import {CommissionService} from "../../../../configuration/services/commission.service";
+import {ClubService} from "../../../../organisation/services/club.service";
+import {CommissionService} from "../../../../organisation/services/commission.service";
 import {forkJoin} from "rxjs";
 import {Club, Commission} from "../../../../../core/models/member-data.model";
 

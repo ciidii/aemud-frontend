@@ -29,15 +29,21 @@ export interface FieldOption {
   label: string;
 }
 
-export interface FormReferentials {
+export interface PureReferentials {
   bourses: FieldOption[];
-  clubs: FieldOption[];
-  commissions: FieldOption[];
   genders: FieldOption[];
   maritalStatuses: FieldOption[];
   coranLevels: FieldOption[];
   arabicProficiencies: FieldOption[];
   supportTypes: FieldOption[];
+  studiesLevels?: FieldOption[];
+  bacSeries?: FieldOption[];
+  bacMentions?: FieldOption[];
+}
+
+export interface FormReferentials extends PureReferentials {
+  clubs: FieldOption[];
+  commissions: FieldOption[];
 }
 
 export interface FormFieldDefinition {

@@ -4,6 +4,7 @@
     page-header
     eyebrow="Retour aux mandats"
     backLink="/mandats/list"
+    [breadcrumbs]="breadcrumbs()"
     [title]="periodeMandatId() ? 'Modifier le Mandat' : 'Créer un Mandat'"
     subtitle="Définissez la temporalité officielle, le statut de gouvernance et le calendrier des phases."
   >

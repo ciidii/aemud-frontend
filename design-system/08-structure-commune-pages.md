@@ -56,7 +56,18 @@ Toutes les interfaces à onglets (sous-vues métier, filtres segmentés, panneau
 
 ---
 
-## 3. Les 4 Archétypes de Pages
+## 3. Composants d'Affichage Structuré (Alternatifs aux Cartes)
+
+Pour éviter d'empiler des `app-ui-card` imbriquées sur mobile et alléger la lecture :
+- **`app-ui-section`** (`plain` | `subtle` | `bordered`) : découpage hiérarchique avec icône, titre, métadonnées et `[section-actions]` sans boîte superflue.
+- **`app-ui-description-list` / `app-ui-description-item`** (`layout="grid" | "rows"`, `columns=1|2|3`, `[mono]`, `[copyable]`) : rendu homogène des couples Clé/Valeur (fiches membre, utilisateur, mandat, récapitulatifs).
+- **`app-ui-list` / `app-ui-list-row`** (`divided` | `spaced`) : liste verticale épurée pour référentiels courts (`Clubs`, `Commissions`, `Bourses`, contacts d'urgence) ne nécessitant pas un tableau complet.
+- **`app-ui-accordion` / `app-ui-accordion-item`** : panneaux dépliables accessibles avec `[accordion-leading]` et `[accordion-actions]` (remplace l'accordéon Bootstrap dans `form-schema-admin`).
+- **`app-ui-callout`** (`info` | `success` | `warning` | `danger` | `brand`) : bandeaux d'alerte ou de contexte uniformisés.
+
+---
+
+## 4. Les 4 Archétypes de Pages
 
 ### Archétype A — Page Liste / Annuaire
 *Exemples : `member-list`, `periode-mandat-list`, `user-list`.*
@@ -86,7 +97,7 @@ Toutes les interfaces à onglets (sous-vues métier, filtres segmentés, panneau
 
 ---
 
-## 4. Checklist d'Harmonisation lors de la Migration d'une Page
+## 5. Checklist d'Harmonisation lors de la Migration d'une Page
 
 1. Envelopper la vue dans `<app-ui-page-shell [size]="...">`.
 2. Remplacer le `<header>` / `<div class="page-header">` local par `<app-ui-page-header>`.

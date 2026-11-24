@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -21,6 +21,7 @@ import { ToastService } from '../../../../core/services/toast.service';
 import {
   UiAvatarComponent,
   UiBadgeComponent,
+  UiBreadcrumbItem,
   UiButtonDirective,
   UiCardComponent,
   UiPageHeaderComponent,
@@ -66,6 +67,12 @@ export class UserAddComponent implements OnInit {
   readonly selectedMember = signal<MemberDataResponse | null>(null);
   readonly userId = signal<string | null>(null);
   readonly loading = signal(false);
+
+  readonly breadcrumbs = computed<UiBreadcrumbItem[]>(() => [
+    { label: 'Tableau de bord', link: '/members/dashboard' },
+    { label: 'Utilisateurs', link: '/users' },
+    { label: this.isEditMode() ? "Modifier l'utilisateur" : 'Nouvel utilisateur' },
+  ]);
 
   initialUserRoles: string[] = [];
   initialForcePasswordChange = true;

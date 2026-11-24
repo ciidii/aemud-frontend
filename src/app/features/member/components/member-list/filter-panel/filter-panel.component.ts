@@ -15,8 +15,8 @@ import {
 import {MemberStateService} from "../../../services/member.state.service";
 import {filter, map, Observable, Subject, switchMap, takeUntil} from "rxjs";
 import {AsyncPipe} from "@angular/common";
-import {ClubService} from "../../../../configuration/services/club.service";
-import {CommissionService} from "../../../../configuration/services/commission.service";
+import {ClubService} from "../../../../organisation/services/club.service";
+import {CommissionService} from "../../../../organisation/services/commission.service";
 import {BourseService} from "../../../../configuration/services/bourse.service";
 import {Club, Commission} from "../../../../../core/models/member-data.model";
 import {AppStateService} from "../../../../../core/services/app-state.service";

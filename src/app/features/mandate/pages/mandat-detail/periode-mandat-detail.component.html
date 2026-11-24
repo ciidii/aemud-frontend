@@ -35,6 +35,7 @@
       page-header
       eyebrow="Retour aux mandats"
       backLink="/mandats/list"
+      [breadcrumbs]="breadcrumbs()"
       [title]="mandat.nom"
       [subtitle]="'Du ' + (dateArrayToString(mandat.dateDebut) | date: 'dd MMMM yyyy' : '' : 'fr') + ' au ' + (dateArrayToString(mandat.dateFin) | date: 'dd MMMM yyyy' : '' : 'fr')"
     >

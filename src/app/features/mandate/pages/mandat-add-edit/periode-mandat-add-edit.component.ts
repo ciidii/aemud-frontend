@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -23,6 +23,7 @@ import {
 import { catchError, finalize, of, Subscription } from 'rxjs';
 import { ToastService } from '../../../../core/services/toast.service';
 import {
+  UiBreadcrumbItem,
   UiButtonDirective,
   UiCardComponent,
   UiFormFieldComponent,
@@ -157,6 +158,12 @@ export class PeriodeMandatAddEditComponent implements OnInit, OnDestroy {
   periodeMandatForm!: FormGroup<PeriodeMandatForm>;
   readonly periodeMandatId = signal<string | null>(null);
   readonly isLoading = signal(false);
+
+  readonly breadcrumbs = computed<UiBreadcrumbItem[]>(() => [
+    { label: 'Tableau de bord', link: '/members/dashboard' },
+    { label: 'Mandats', link: '/mandats/list' },
+    { label: this.periodeMandatId() ? 'Modifier le mandat' : 'Nouveau mandat' },
+  ]);
 
   private deletedPhaseIds: string[] = [];
   private readonly fb = inject(FormBuilder);

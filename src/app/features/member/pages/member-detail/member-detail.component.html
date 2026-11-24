@@ -1,1113 +1,946 @@
-<div *ngIf="member$ | async as member; else loading" class="detail-page-container">
-
-  <!-- HERO TOPBAR / PROFILE HEADER -->
-  <header class="detail-header">
-    <div class="header-identity-wrapper">
-      <button (click)="goBack()" aria-label="Retour au répertoire" class="btn-back-nav" title="Retour">
-        <i class="bi bi-arrow-left"></i>
+<app-ui-page-shell size="default">
+  @if (isLoading()) {
+    <div class="flex flex-col gap-5">
+      <app-ui-card padding="md">
+        <div class="flex items-center gap-4">
+          <app-ui-skeleton variant="circle" width="56px" height="56px" />
+          <div class="flex-1"><app-ui-skeleton variant="text" [lines]="2" /></div>
+        </div>
+      </app-ui-card>
+      <app-ui-card padding="lg"><app-ui-skeleton variant="text" [lines]="8" /></app-ui-card>
+    </div>
+  } @else if (loadError()) {
+    <app-ui-error-state
+      title="Membre introuvable"
+      [message]="loadError()!"
+      (retry)="loadData()"
+    />
+    <div class="flex justify-center">
+      <button type="button" appUiButton variant="secondary" size="sm" (click)="goBack()">
+        <svg lucideArrowLeft [size]="15" />
+        <span>Retour au répertoire</span>
       </button>
-
-      <div class="header-main-info" *ngIf="member.personalInfo as personalInfo">
-        <div class="member-avatar-badge"
-             [style.backgroundColor]="getAvatarColor(personalInfo.name).bg"
-             [style.color]="getAvatarColor(personalInfo.name).color">
-          {{ getInitials(personalInfo.firstname, personalInfo.name) }}
-        </div>
-
-        <div class="header-names-block">
-          <div class="name-and-status">
-            <h1 class="member-full-name">{{ personalInfo.firstname }} {{ personalInfo.name }}</h1>
-            <span *ngIf="member.memberNumber" class="badge-matricule" title="Cliquer pour copier le matricule officiel" (click)="copyMatricule(member.memberNumber)">
-              <i class="bi bi-person-badge"></i> {{ member.memberNumber }}
-              <i class="bi bi-copy ms-1 text-muted"></i>
-            </span>
-            <span class="status-pill" [ngClass]="getStatusBadge(member).cssClass">
-              <i [ngClass]="getStatusBadge(member).icon" class="bi"></i>
-              {{ getStatusBadge(member).label }}
-            </span>
-          </div>
-
-          <div class="header-meta-row">
-            <span class="meta-item" *ngIf="member.contactInfo && member.contactInfo.email">
-              <i class="bi bi-envelope"></i> {{ member.contactInfo.email }}
-            </span>
-            <span class="meta-item" *ngIf="!isAlumni(member) && member.academicInfo && member.academicInfo.institutionName">
-              <i class="bi bi-building"></i> {{ member.academicInfo.institutionName }}
-            </span>
-            <span class="meta-item text-emerald" *ngIf="isAlumni(member) && member.alumniProfile?.currentProfession">
-              <i class="bi bi-briefcase"></i> {{ member.alumniProfile?.currentProfession }}
-            </span>
-            <span class="meta-item" *ngIf="isAlumni(member) && member.alumniProfile?.companyOrInstitution">
-              <i class="bi bi-building"></i> {{ member.alumniProfile?.companyOrInstitution }}
-            </span>
-          </div>
-        </div>
-      </div>
     </div>
+  } @else if (member(); as m) {
+    @let badge = getStatusBadge(m);
 
-    <!-- QUICK ACTIONS TOOLBAR -->
-    <div class="header-quick-actions">
-      <!-- Direct WhatsApp Action -->
-      <a *ngIf="member.contactInfo && member.contactInfo.numberPhone"
-         [href]="getWhatsAppUrl(member.contactInfo.numberPhone)"
-         target="_blank"
-         rel="noopener noreferrer"
-         class="btn-action-pill btn-whatsapp"
-         title="Contacter sur WhatsApp">
-        <i class="bi bi-whatsapp"></i>
-        <span class="d-none d-sm-inline">WhatsApp</span>
-      </a>
+    <!-- Zone 1 : En-tête unifié avec flèche retour + fil d'Ariane à droite -->
+    <app-ui-page-header
+      page-header
+      eyebrow="Retour au répertoire"
+      backLink="/members/list-members"
+      [breadcrumbs]="breadcrumbs()"
+      [title]="getFullName(m)"
+      [subtitle]="
+        (m.contactInfo?.email || '') +
+        (isAlumni(m) && m.alumniProfile?.currentProfession
+          ? ' · ' + m.alumniProfile?.currentProfession
+          : !isAlumni(m) && m.academicInfo?.institutionName
+            ? ' · ' + m.academicInfo?.institutionName
+            : '')
+      "
+    >
+      <ng-container title-meta>
+        <app-ui-badge [variant]="badge.variant" [dot]="true">
+          {{ badge.label }}
+        </app-ui-badge>
+        @if (m.memberNumber) {
+          <button
+            type="button"
+            (click)="copyMatricule(m.memberNumber)"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-line bg-subtle text-xs font-mono font-semibold text-ink hover:border-brand transition-colors cursor-pointer"
+            title="Cliquer pour copier le matricule officiel"
+          >
+            <span>{{ m.memberNumber }}</span>
+            <svg lucideCopy [size]="12" class="text-ink-muted" />
+          </button>
+        }
+      </ng-container>
 
-      <!-- Direct Call Action -->
-      <a *ngIf="member.contactInfo && member.contactInfo.numberPhone"
-         [href]="'tel:' + member.contactInfo.numberPhone"
-         class="btn-action-pill btn-call"
-         title="Appeler directement">
-        <i class="bi bi-telephone-fill"></i>
-        <span class="d-none d-sm-inline">Appel</span>
-      </a>
+      <div actions class="flex flex-wrap items-center gap-2 w-full @md:w-auto">
+        @if (m.contactInfo?.numberPhone) {
+          <a
+            [href]="getWhatsAppUrl(m.contactInfo.numberPhone)"
+            target="_blank"
+            rel="noopener noreferrer"
+            appUiButton
+            variant="secondary"
+            size="sm"
+            title="Contacter sur WhatsApp"
+          >
+            <svg lucideMessageCircle [size]="15" class="text-success-500" />
+            <span class="hidden @sm:inline">WhatsApp</span>
+          </a>
 
-      <!-- Edit Full Profile -->
-      <button (click)="openEditFullMemberModal()" class="btn-action-pill btn-edit-profile">
-        <i class="bi bi-pencil-square"></i>
-        <span class="d-none d-md-inline">Modifier fiche</span>
-      </button>
+          <a
+            [href]="'tel:' + m.contactInfo.numberPhone"
+            appUiButton
+            variant="secondary"
+            size="sm"
+            title="Appeler directement"
+          >
+            <svg lucidePhone [size]="15" />
+            <span class="hidden @sm:inline">Appel</span>
+          </a>
+        }
 
-      <!-- More Actions Dropdown -->
-      <div class="actions-dropdown-wrapper">
-        <button (click)="toggleActionsDropdown($event)" class="btn-action-pill btn-kebab" aria-label="Plus d'actions">
-          <i class="bi bi-three-dots-vertical"></i>
+        <button
+          type="button"
+          appUiButton
+          variant="primary"
+          size="sm"
+          (click)="openEditFullMemberModal()"
+        >
+          <svg lucidePencil [size]="15" />
+          <span>Modifier fiche</span>
         </button>
-        <ul [class.show]="isActionsDropdownOpen" class="actions-dropdown-menu">
-          <li>
-            <a (click)="openChangeStatusModal()">
-              <i class="bi bi-arrow-repeat text-warning"></i> Changer le statut du membre...
-            </a>
-          </li>
-          <li>
-            <a (click)="openEditFullMemberModal()">
-              <i class="bi bi-pencil-square text-primary"></i> Modifier le formulaire complet
-            </a>
-          </li>
-          <li>
-            <a (click)="openExportModal()">
-              <i class="bi bi-file-earmark-arrow-down text-info"></i> Exporter la fiche
-            </a>
-          </li>
-          <li class="dropdown-divider"></li>
-          <li>
-            <a (click)="toggleDeleteModal()" class="text-danger">
-              <i class="bi bi-trash text-danger"></i> Supprimer ce membre
-            </a>
-          </li>
-        </ul>
+
+        <div class="relative">
+          <button
+            type="button"
+            appUiButton
+            variant="secondary"
+            size="icon"
+            (click)="toggleActionsDropdown($event)"
+            aria-label="Plus d'actions"
+            title="Plus d'actions"
+          >
+            <svg lucideEllipsisVertical [size]="16" />
+          </button>
+
+          @if (isActionsDropdownOpen()) {
+            <div class="absolute right-0 mt-1.5 w-56 rounded-lg border border-line bg-elevated shadow-ds-lg py-1.5 z-30 flex flex-col">
+              <button
+                type="button"
+                (click)="openChangeStatusModal()"
+                class="w-full px-3.5 py-2.5 text-left text-xs font-medium text-ink bg-transparent border-0 hover:bg-subtle flex items-center gap-2.5 cursor-pointer"
+              >
+                <svg lucideRefreshCw [size]="14" class="text-warning-500 shrink-0" />
+                <span>Changer le statut...</span>
+              </button>
+              <button
+                type="button"
+                (click)="openExportModal()"
+                class="w-full px-3.5 py-2.5 text-left text-xs font-medium text-ink bg-transparent border-0 hover:bg-subtle flex items-center gap-2.5 cursor-pointer"
+              >
+                <svg lucideDownload [size]="14" class="text-info-500 shrink-0" />
+                <span>Exporter la fiche</span>
+              </button>
+              <div class="my-1 border-t border-line"></div>
+              <button
+                type="button"
+                (click)="toggleDeleteModal()"
+                class="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-danger-700 dark:text-red-300 bg-transparent border-0 hover:bg-danger-50 dark:hover:bg-danger-500/15 flex items-center gap-2.5 cursor-pointer"
+              >
+                <svg lucideTrash [size]="14" class="shrink-0" />
+                <span>Supprimer ce membre</span>
+              </button>
+            </div>
+          }
+        </div>
       </div>
-    </div>
-  </header>
+    </app-ui-page-header>
 
-  <!-- MOBILE SEGMENTED NAVIGATION TABS (Visible on screens < 992px) -->
-  <nav class="mobile-segmented-tabs d-lg-none" aria-label="Navigation des sections">
-    <button (click)="setActiveMobileTab('profile')"
-            [class.active]="activeMobileTab === 'profile'"
-            class="seg-tab-btn">
-      <i class="bi bi-person-lines-fill"></i>
-      <span>Profil</span>
-    </button>
-    <button *ngIf="!isAlumni(member)"
-            (click)="setActiveMobileTab('timeline')"
-            [class.active]="activeMobileTab === 'timeline'"
-            class="seg-tab-btn">
-      <i class="bi bi-clock-history"></i>
-      <span>Inscriptions</span>
-    </button>
-    <button *ngIf="isAlumni(member)"
-            (click)="setActiveMobileTab('network')"
-            [class.active]="activeMobileTab === 'network'"
-            class="seg-tab-btn">
-      <i class="bi bi-award-fill text-emerald"></i>
-      <span>Réseau & Mécénat</span>
-    </button>
-  </nav>
+    <!-- Zone 2 & 5 : Dossier Structuré par Onglets (sans cartes empilées) -->
+    <app-ui-tabs
+      [(activeTab)]="activeTab"
+      variant="underline"
+      ariaLabel="Sections de la fiche membre"
+    >
+      <!-- ============================================================= -->
+      <!-- ONGLET 1 : PROFIL & IDENTITÉ (Sections ouvertes Clé/Valeur)   -->
+      <!-- ============================================================= -->
+      <app-ui-tab id="profil" label="Profil & Identité">
+        <ng-template appTabIcon><svg lucideUser [size]="15" /></ng-template>
 
-  <!-- MAIN DETAIL LAYOUT -->
-  <div [class.sidebar-collapsed]="isSidebarCollapsed" class="detail-body-grid">
+        <div class="rounded-lg border border-line bg-surface p-4 @md:p-6 flex flex-col gap-7">
+          @if (m.personalInfo; as p) {
+            <app-ui-section title="Identité & État civil" surface="plain">
+              <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+                <svg lucideUser [size]="16" />
+              </span>
+              <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditPersonalInfoModal()">
+                <svg lucidePencil [size]="14" />
+                <span>Modifier</span>
+              </button>
 
-    <!-- LEFT COLUMN: MAIN PROFILE INFO CARDS -->
-    <main class="main-content-col" [class.d-none-mobile]="activeMobileTab !== 'profile'">
+              <app-ui-description-list layout="grid" [columns]="3">
+                <app-ui-description-item label="Nom complet" [value]="getFullName(m)" />
+                <app-ui-description-item label="Nationalité" [value]="p.nationality || 'Sénégalaise'" />
+                <app-ui-description-item label="Genre" [value]="p.gender" emptyText="Non renseigné" />
+                <app-ui-description-item label="Date de naissance" [value]="formatBirthday(p.birthday)" />
+                <app-ui-description-item label="Statut marital" [value]="p.maritalStatus || 'Célibataire'" />
+              </app-ui-description-list>
+            </app-ui-section>
+          }
 
-      <!-- PERSONAL INFO CARD -->
-      <section *ngIf="member.personalInfo as personalInfo" class="permanent-info-card">
-        <div class="card-header">
-          <div class="header-title-group">
-            <div class="card-icon-circle bg-teal-subtle text-teal">
-              <i class="bi bi-person-vcard-fill"></i>
-            </div>
-            <h5>Informations Personnelles</h5>
-          </div>
-          <button (click)="openEditPersonalInfoModal()" class="btn-modify-card">
-            <i class="bi bi-pencil"></i> Modifier
-          </button>
+          @if (m.contactInfo; as c) {
+            <app-ui-section title="Coordonnées & Contacts d'urgence" surface="plain">
+              <span section-icon class="h-8 w-8 rounded-md bg-info-50 dark:bg-sky-500/15 text-info-700 dark:text-sky-300 inline-flex items-center justify-center">
+                <svg lucidePhone [size]="16" />
+              </span>
+              <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditContactInfoModal()">
+                <svg lucidePencil [size]="14" />
+                <span>Modifier</span>
+              </button>
+
+              <div class="flex flex-col gap-4">
+                <app-ui-description-list layout="grid" [columns]="2">
+                  <app-ui-description-item
+                    label="Téléphone"
+                    [value]="c.numberPhone"
+                    [mono]="true"
+                    [copyable]="true"
+                  />
+                  <app-ui-description-item
+                    label="Adresse Email"
+                    [value]="c.email"
+                    [copyable]="true"
+                  />
+                </app-ui-description-list>
+
+                @if (c.personToCalls && c.personToCalls.length > 0) {
+                  <div class="pt-2">
+                    <div class="text-xs font-semibold text-ink-muted mb-2">
+                      Personnes à contacter en cas d'urgence
+                    </div>
+                    <app-ui-list variant="divided" [bordered]="false">
+                      @for (contact of c.personToCalls; track $index) {
+                        <app-ui-list-row
+                          [title]="contact.firstname + ' ' + contact.lastname"
+                          [subtitle]="contact.relationship"
+                        >
+                          <a
+                            row-actions
+                            [href]="'tel:' + contact.requiredNumberPhone"
+                            appUiButton
+                            variant="secondary"
+                            size="sm"
+                          >
+                            <svg lucidePhone [size]="13" />
+                            <span class="font-mono">{{ contact.requiredNumberPhone }}</span>
+                          </a>
+                        </app-ui-list-row>
+                      }
+                    </app-ui-list>
+                  </div>
+                }
+              </div>
+            </app-ui-section>
+          }
+
+          @if (m.addressInfo; as addr) {
+            <app-ui-section title="Adresse & Résidence" surface="subtle">
+              <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+                <svg lucideMapPin [size]="16" />
+              </span>
+              <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditAddressInfoModal()">
+                <svg lucidePencil [size]="14" />
+                <span>Modifier</span>
+              </button>
+
+              <app-ui-description-list layout="grid" [columns]="2">
+                <app-ui-description-item label="Adresse à Dakar" [value]="addr.addressInDakar" emptyText="Non renseignée" />
+                <app-ui-description-item label="Adresse au Campus" [value]="addr.addressToCampus" emptyText="Non renseignée" />
+              </app-ui-description-list>
+            </app-ui-section>
+          }
+
+          @if (hasDynamicAttributes(m)) {
+            <app-ui-section title="Informations Complémentaires" surface="plain">
+              <span section-icon class="h-8 w-8 rounded-md bg-info-50 dark:bg-sky-500/15 text-info-700 dark:text-sky-300 inline-flex items-center justify-center">
+                <svg lucideSlidersHorizontal [size]="16" />
+              </span>
+              <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditFullMemberModal()">
+                <svg lucidePencil [size]="14" />
+                <span>Modifier</span>
+              </button>
+
+              <app-ui-description-list layout="grid" [columns]="2">
+                @for (item of getDynamicAttributeEntries(m); track item.key) {
+                  <app-ui-description-item [label]="item.key" [value]="item.value" />
+                }
+              </app-ui-description-list>
+            </app-ui-section>
+          }
         </div>
-        <div class="card-body info-grid">
-          <div class="info-pair">
-            <span class="info-key">Nom complet</span>
-            <span class="info-value font-weight-bold">{{ personalInfo.firstname }} {{ personalInfo.name }}</span>
-          </div>
-          <div class="info-pair">
-            <span class="info-key">Nationalité</span>
-            <span class="info-value">{{ personalInfo.nationality || 'Sénégalaise' }}</span>
-          </div>
-          <div class="info-pair">
-            <span class="info-key">Genre</span>
-            <span class="info-value">{{ personalInfo.gender || 'Non renseigné' }}</span>
-          </div>
-          <div class="info-pair">
-            <span class="info-key">Date de naissance</span>
-            <span class="info-value">{{ personalInfo.birthday | toDate | date:'d MMMM yyyy':'':'fr' }}</span>
-          </div>
-          <div class="info-pair">
-            <span class="info-key">Statut Marital</span>
-            <span class="info-value">{{ personalInfo.maritalStatus || 'Célibataire' }}</span>
-          </div>
-        </div>
-      </section>
+      </app-ui-tab>
 
-      <!-- CONTACT INFO CARD -->
-      <section *ngIf="member.contactInfo as contactInfo" class="permanent-info-card">
-        <div class="card-header">
-          <div class="header-title-group">
-            <div class="card-icon-circle bg-blue-subtle text-blue">
-              <i class="bi bi-telephone-inbound-fill"></i>
-            </div>
-            <h5>Coordonnées & Contact</h5>
-          </div>
-          <button (click)="openEditContactInfoModal()" class="btn-modify-card">
-            <i class="bi bi-pencil"></i> Modifier
-          </button>
-        </div>
-        <div class="card-body info-grid">
-          <div class="info-pair">
-            <span class="info-key">Numéro de téléphone</span>
-            <div class="info-value contact-value-row">
-              <a [href]="'tel:' + contactInfo.numberPhone" class="phone-link">{{ contactInfo.numberPhone }}</a>
-              <a [href]="getWhatsAppUrl(contactInfo.numberPhone)" target="_blank" rel="noopener noreferrer" class="btn-mini-whatsapp" title="WhatsApp">
-                <i class="bi bi-whatsapp"></i>
-              </a>
-            </div>
-          </div>
-          <div class="info-pair">
-            <span class="info-key">Adresse Email</span>
-            <span class="info-value">
-              <a [href]="'mailto:' + contactInfo.email" class="email-link">{{ contactInfo.email }}</a>
+      <!-- ============================================================= -->
+      <!-- ONGLET 2 : CURSUS & ENGAGEMENTS                               -->
+      <!-- ============================================================= -->
+      <app-ui-tab id="parcours" label="Cursus & Engagements">
+        <ng-template appTabIcon><svg lucideGraduationCap [size]="15" /></ng-template>
+
+        <div class="rounded-lg border border-line bg-surface p-4 @md:p-6 flex flex-col gap-7">
+          @if (isAlumni(m) && m.alumniProfile; as alumni) {
+            <app-ui-section title="Profil Professionnel & Alumni" surface="plain">
+              <span section-icon class="h-8 w-8 rounded-md bg-gold-50 text-gold-700 inline-flex items-center justify-center">
+                <svg lucideBriefcase [size]="16" />
+              </span>
+              <app-ui-badge section-meta variant="gold" size="sm">Alumni AEMUD</app-ui-badge>
+
+              <app-ui-description-list layout="grid" [columns]="3">
+                <app-ui-description-item label="Métier / Profession" [value]="alumni.currentProfession" emptyText="Non renseigné" />
+                <app-ui-description-item label="Entreprise / Institution" [value]="alumni.companyOrInstitution" emptyText="Non renseigné" />
+                <app-ui-description-item label="Secteur d'activité" [value]="alumni.industrySector" emptyText="Non renseigné" />
+                <app-ui-description-item label="Année de promotion" [value]="alumni.promotionYear" emptyText="Non renseignée" />
+                <app-ui-description-item label="Dernier diplôme" [value]="alumni.lastDegreeObtained" emptyText="Non renseigné" />
+                <app-ui-description-item
+                  label="Résidence actuelle"
+                  [value]="(alumni.residenceCity || '') + (alumni.residenceCountry ? (alumni.residenceCity ? ', ' : '') + alumni.residenceCountry : '')"
+                  emptyText="Non renseignée"
+                />
+              </app-ui-description-list>
+            </app-ui-section>
+          }
+
+          @if (m.academicInfo || m.membershipInfo) {
+            <app-ui-section
+              [title]="isAlumni(m) ? 'Cursus Universitaire Initial' : 'Cursus Académique & Adhésion'"
+              surface="plain"
+            >
+              <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+                <svg lucideGraduationCap [size]="16" />
+              </span>
+              <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditAcademicInfoModal()">
+                <svg lucidePencil [size]="14" />
+                <span>Modifier</span>
+              </button>
+
+              <app-ui-description-list layout="grid" [columns]="3">
+                @if (m.academicInfo; as ac) {
+                  <app-ui-description-item label="Établissement" [value]="ac.institutionName" emptyText="Non renseigné" />
+                  <app-ui-description-item label="Domaine d'études" [value]="ac.studiesDomain" emptyText="Non renseigné" />
+                  @if (!isAlumni(m)) {
+                    <app-ui-description-item label="Niveau d'études">
+                      @if (ac.studiesLevel) {
+                        <app-ui-badge variant="brand" size="sm">{{ ac.studiesLevel }}</app-ui-badge>
+                      } @else {
+                        <span class="text-ink-subtle">Non renseigné</span>
+                      }
+                    </app-ui-description-item>
+                  }
+                }
+                @if (m.membershipInfo; as mem) {
+                  <app-ui-description-item label="Établissement d'origine" [value]="mem.legacyInstitution" emptyText="Non renseigné" />
+                  <app-ui-description-item
+                    label="Baccalauréat"
+                    [value]="(mem.bacSeries || '—') + (mem.bacMention ? ' (' + mem.bacMention + ')' : '') + (mem.yearOfBac ? ' · ' + mem.yearOfBac : '')"
+                  />
+                }
+              </app-ui-description-list>
+            </app-ui-section>
+          }
+
+          <app-ui-section title="Engagements Associatifs" surface="plain">
+            <span section-icon class="h-8 w-8 rounded-md bg-gold-50 text-gold-700 inline-flex items-center justify-center">
+              <svg lucideShieldCheck [size]="16" />
             </span>
-          </div>
+            <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditEngagementsModal()">
+              <svg lucidePencil [size]="14" />
+              <span>Modifier</span>
+            </button>
 
-          <!-- PersonToCalls -->
-          <div *ngIf="contactInfo.personToCalls && contactInfo.personToCalls.length > 0" class="info-pair full-width">
-            <span class="info-key">Personnes à contacter en cas d'urgence</span>
-            <div class="contact-list">
-              <div *ngFor="let contact of contactInfo.personToCalls" class="contact-card">
-                <div class="contact-name">{{ contact.firstname }} {{ contact.lastname }}</div>
-                <div class="contact-relation">{{ contact.relationship }}</div>
-                <a [href]="'tel:' + contact.requiredNumberPhone" class="contact-phone">
-                  <i class="bi bi-telephone-fill"></i> {{ contact.requiredNumberPhone }}
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+            <app-ui-description-list layout="rows">
+              <app-ui-description-item label="Clubs AEMUD">
+                @if (m.clubs && m.clubs.length > 0) {
+                  <div class="flex flex-wrap gap-1.5 @sm:justify-end">
+                    @for (club of m.clubs; track club.id) {
+                      <app-ui-badge variant="brand" size="sm">{{ club.name }}</app-ui-badge>
+                    }
+                  </div>
+                } @else {
+                  <span class="text-xs text-ink-subtle italic">Aucun club affilié</span>
+                }
+              </app-ui-description-item>
 
-      <!-- ALUMNI & PROFESSIONAL PROFILE CARD (High priority for Alumni) -->
-      <section *ngIf="isAlumni(member)" class="permanent-info-card border-alumni-highlight">
-        <div class="card-header">
-          <div class="header-title-group">
-            <div class="card-icon-circle bg-emerald-subtle text-emerald">
-              <i class="bi bi-briefcase-fill"></i>
-            </div>
-            <h5>Profil Professionnel & Réseau Alumni</h5>
-          </div>
-          <span class="badge badge-alumni"><i class="bi bi-award-fill me-1"></i> Alumni AEMUD</span>
-        </div>
-        <div class="card-body info-grid" *ngIf="member.alumniProfile as alumni">
-          <div class="info-pair">
-            <span class="info-key">Métier / Profession</span>
-            <span class="info-value font-weight-bold text-emerald">{{ alumni.currentProfession || 'Non renseigné' }}</span>
-          </div>
-          <div class="info-pair">
-            <span class="info-key">Entreprise / Institution</span>
-            <span class="info-value">{{ alumni.companyOrInstitution || 'Non renseigné' }}</span>
-          </div>
-          <div class="info-pair">
-            <span class="info-key">Secteur d'activité</span>
-            <span class="info-value">{{ alumni.industrySector || 'Non renseigné' }}</span>
-          </div>
-          <div class="info-pair">
-            <span class="info-key">Année de promotion</span>
-            <span class="info-value">{{ alumni.promotionYear || 'Non renseignée' }}</span>
-          </div>
-          <div class="info-pair">
-            <span class="info-key">Dernier diplôme obtenu</span>
-            <span class="info-value">{{ alumni.lastDegreeObtained || 'Non renseigné' }}</span>
-          </div>
-          <div class="info-pair">
-            <span class="info-key">Résidence actuelle</span>
-            <span class="info-value">{{ (alumni.residenceCity || '') + (alumni.residenceCountry ? (alumni.residenceCity ? ', ' : '') + alumni.residenceCountry : '') || 'Non renseignée' }}</span>
-          </div>
+              <app-ui-description-item label="Commissions">
+                @if (m.commissions && m.commissions.length > 0) {
+                  <div class="flex flex-wrap gap-1.5 @sm:justify-end">
+                    @for (commission of m.commissions; track commission.id) {
+                      <app-ui-badge variant="neutral" size="sm">{{ commission.name }}</app-ui-badge>
+                    }
+                  </div>
+                } @else {
+                  <span class="text-xs text-ink-subtle italic">Aucune commission assignée</span>
+                }
+              </app-ui-description-item>
+            </app-ui-description-list>
+          </app-ui-section>
 
-          <!-- Types de Soutien & Engagement -->
-          <div *ngIf="alumni.supportTypes && alumni.supportTypes.length > 0" class="info-pair full-width mt-2">
-            <span class="info-key">Engagements & Soutiens proposés</span>
-            <div class="tag-list mt-1">
-              <span *ngFor="let st of alumni.supportTypes" class="tag tag-alumni-support">
-                <i class="bi bi-heart-fill me-1 text-danger"></i> {{ formatSupportType(st) }}
+          @if (!isAlumni(m) && m.bourse; as bourse) {
+            <app-ui-section title="Bourse & Aides" surface="subtle">
+              <span section-icon class="h-8 w-8 rounded-md bg-gold-50 text-gold-700 inline-flex items-center justify-center">
+                <svg lucideAward [size]="16" />
               </span>
-            </div>
-          </div>
-        </div>
-      </section>
+              <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditBourseInfoModal()">
+                <svg lucidePencil [size]="14" />
+                <span>Modifier</span>
+              </button>
 
-      <!-- ACADEMIC & MEMBERSHIP INFO CARD (Students) -->
-      <section *ngIf="!isAlumni(member) && (member.academicInfo || member.membershipInfo)" class="permanent-info-card">
-        <div class="card-header">
-          <div class="header-title-group">
-            <div class="card-icon-circle bg-purple-subtle text-purple">
-              <i class="bi bi-mortarboard-fill"></i>
-            </div>
-            <h5>Cursus Académique & Adhésion</h5>
-          </div>
-          <button (click)="openEditAcademicInfoModal()" class="btn-modify-card">
-            <i class="bi bi-pencil"></i> Modifier
-          </button>
-        </div>
-        <div class="card-body info-grid">
-          <ng-container *ngIf="member.academicInfo as academicInfo">
-            <div class="info-pair">
-              <span class="info-key">Établissement</span>
-              <span class="info-value font-weight-bold">{{ academicInfo.institutionName || 'Non renseigné' }}</span>
-            </div>
-            <div class="info-pair">
-              <span class="info-key">Domaine d'études</span>
-              <span class="info-value">{{ academicInfo.studiesDomain || 'Non renseigné' }}</span>
-            </div>
-            <div class="info-pair">
-              <span class="info-key">Niveau d'études</span>
-              <span class="info-value">
-                <span class="level-pill" *ngIf="academicInfo.studiesLevel">{{ academicInfo.studiesLevel }}</span>
-                <span *ngIf="!academicInfo.studiesLevel">Non renseigné</span>
+              @if (bourse.id) {
+                <app-ui-description-list layout="rows">
+                  <app-ui-description-item label="Libellé de la bourse" [value]="bourse.libelle" />
+                  <app-ui-description-item
+                    label="Montant mensuel"
+                    [value]="(bourse.montant | currency: 'XOF' : 'symbol' : '1.0-0') || '—'"
+                    [mono]="true"
+                  />
+                </app-ui-description-list>
+              } @else {
+                <p class="text-xs text-ink-subtle italic m-0">Aucune bourse attribuée</p>
+              }
+            </app-ui-section>
+          }
+
+          @if (m.religiousKnowledge; as rk) {
+            <app-ui-section title="Connaissances Religieuses" surface="plain">
+              <span section-icon class="h-8 w-8 rounded-md bg-success-50 text-success-700 inline-flex items-center justify-center">
+                <svg lucideBookOpen [size]="16" />
               </span>
-            </div>
-          </ng-container>
-          <ng-container *ngIf="member.membershipInfo as membershipInfo">
-            <div class="info-pair">
-              <span class="info-key">Établissement d'origine</span>
-              <span class="info-value">{{ membershipInfo.legacyInstitution || 'Non renseigné' }}</span>
-            </div>
-            <div class="info-pair">
-              <span class="info-key">Série du BAC</span>
-              <span class="info-value">{{ membershipInfo.bacSeries || 'Non renseignée' }}</span>
-            </div>
-            <div class="info-pair">
-              <span class="info-key">Mention du BAC</span>
-              <span class="info-value">{{ membershipInfo.bacMention || 'Non renseignée' }}</span>
-            </div>
-            <div class="info-pair">
-              <span class="info-key">Année du BAC</span>
-              <span class="info-value">{{ membershipInfo.yearOfBac || 'Non renseignée' }}</span>
-            </div>
-          </ng-container>
-        </div>
-      </section>
+              <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditReligiousKnowledgeModal()">
+                <svg lucidePencil [size]="14" />
+                <span>Modifier</span>
+              </button>
 
-      <!-- ALUMNI INITIAL ACADEMIC BACKGROUND (If present) -->
-      <section *ngIf="isAlumni(member) && (member.academicInfo?.institutionName || member.membershipInfo?.legacyInstitution)" class="permanent-info-card">
-        <div class="card-header">
-          <div class="header-title-group">
-            <div class="card-icon-circle bg-purple-subtle text-purple">
-              <i class="bi bi-mortarboard-fill"></i>
-            </div>
-            <h5>Cursus Universitaire Initial</h5>
-          </div>
-          <button (click)="openEditAcademicInfoModal()" class="btn-modify-card">
-            <i class="bi bi-pencil"></i> Modifier
-          </button>
-        </div>
-        <div class="card-body info-grid">
-          <ng-container *ngIf="member.academicInfo as academicInfo">
-            <div class="info-pair" *ngIf="academicInfo.institutionName">
-              <span class="info-key">Établissement / Faculté</span>
-              <span class="info-value font-weight-bold">{{ academicInfo.institutionName }}</span>
-            </div>
-            <div class="info-pair" *ngIf="academicInfo.studiesDomain">
-              <span class="info-key">Domaine d'études</span>
-              <span class="info-value">{{ academicInfo.studiesDomain }}</span>
-            </div>
-          </ng-container>
-          <ng-container *ngIf="member.membershipInfo as membershipInfo">
-            <div class="info-pair" *ngIf="membershipInfo.yearOfBac">
-              <span class="info-key">Année du BAC</span>
-              <span class="info-value">{{ membershipInfo.yearOfBac }}</span>
-            </div>
-            <div class="info-pair" *ngIf="membershipInfo.bacSeries">
-              <span class="info-key">Série du BAC</span>
-              <span class="info-value">{{ membershipInfo.bacSeries }}</span>
-            </div>
-          </ng-container>
-        </div>
-      </section>
+              <div class="flex flex-col gap-4">
+                <app-ui-description-list layout="rows">
+                  <app-ui-description-item label="Niveau de Coran" [value]="rk.coranLevel" emptyText="Non renseigné" />
+                  <app-ui-description-item label="Maîtrise de l'arabe" [value]="rk.arabicProficiency" emptyText="Non renseigné" />
+                </app-ui-description-list>
 
-      <!-- ENGAGEMENTS ASSOCIATIFS CARD -->
-      <section class="permanent-info-card">
-        <div class="card-header">
-          <div class="header-title-group">
-            <div class="card-icon-circle bg-amber-subtle text-amber">
-              <i class="bi bi-shield-check"></i>
-            </div>
-            <h5>Engagements Associatifs</h5>
-          </div>
-          <button (click)="openEditEngagementsModal()" class="btn-modify-card">
-            <i class="bi bi-pencil"></i> Modifier
-          </button>
+                @if ((rk.aqida && rk.aqida.length > 0) || (rk.fiqh && rk.fiqh.length > 0)) {
+                  <app-ui-accordion variant="grouped" [multiple]="true">
+                    @if (rk.aqida && rk.aqida.length > 0) {
+                      <app-ui-accordion-item title="Livres étudiés — Aqida" [badge]="rk.aqida.length">
+                        <app-ui-list variant="divided" [bordered]="false">
+                          @for (k of rk.aqida; track $index) {
+                            <app-ui-list-row [title]="k.bookName" [subtitle]="k.teacherName + ' · ' + k.learningPlace" />
+                          }
+                        </app-ui-list>
+                      </app-ui-accordion-item>
+                    }
+                    @if (rk.fiqh && rk.fiqh.length > 0) {
+                      <app-ui-accordion-item title="Livres étudiés — Fiqh" [badge]="rk.fiqh.length">
+                        <app-ui-list variant="divided" [bordered]="false">
+                          @for (k of rk.fiqh; track $index) {
+                            <app-ui-list-row [title]="k.bookName" [subtitle]="k.teacherName + ' · ' + k.learningPlace" />
+                          }
+                        </app-ui-list>
+                      </app-ui-accordion-item>
+                    }
+                  </app-ui-accordion>
+                }
+              </div>
+            </app-ui-section>
+          }
         </div>
-        <div class="card-body">
-          <div class="info-pair">
-            <span class="info-key">Clubs AEMUD</span>
-            <div *ngIf="member.clubs && member.clubs.length > 0; else noClubs" class="info-value tag-list">
-              <span *ngFor="let club of member.clubs" class="tag tag-club">
-                <i class="bi bi-bookmark-check-fill"></i> {{ club.name }}
+      </app-ui-tab>
+
+      <!-- ============================================================= -->
+      <!-- ONGLET 3 : INSCRIPTIONS & MANDATS (ou RÉSEAU ALUMNI)          -->
+      <!-- ============================================================= -->
+      <app-ui-tab id="inscriptions" [label]="isAlumni(m) ? 'Réseau & Mécénat' : 'Inscriptions & Mandats'">
+        <ng-template appTabIcon><svg lucideCalendarRange [size]="15" /></ng-template>
+
+        @if (!isAlumni(m)) {
+          <div class="rounded-lg border border-line bg-surface p-4 @md:p-6 flex flex-col gap-6">
+            <!-- Callout Statut d'Inscription Actuel -->
+            @if (registrationOverview(); as overview) {
+              <app-ui-section title="Statut d'Inscription Actuel" surface="plain">
+                <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+                  <svg lucideWallet [size]="16" />
+                </span>
+
+                @if (overview.nextRegistrablePhase; as nextPhase) {
+                  <app-ui-callout tone="warning" title="Inscription requise">
+                    <span>
+                      Dernière inscription : <strong>{{ overview.latestRegistration?.mandatName || 'Aucune' }}</strong>
+                    </span>
+                    <button
+                      callout-actions
+                      type="button"
+                      appUiButton
+                      variant="primary"
+                      size="sm"
+                      (click)="toggleReregisterModal(nextPhase)"
+                    >
+                      <svg lucideUserPlus [size]="14" />
+                      <span>Inscrire à {{ nextPhase.nom }}</span>
+                    </button>
+                  </app-ui-callout>
+                } @else {
+                  <div class="flex flex-col gap-4">
+                    <app-ui-callout tone="success" title="Membre à jour">
+                      <span>
+                        Inscrit pour : <strong>{{ overview.latestRegistration?.mandatName }}</strong>
+                      </span>
+                    </app-ui-callout>
+
+                    @if (overview.latestRegistration; as reg) {
+                      <app-ui-section surface="subtle" [divided]="false">
+                        <app-ui-description-list layout="rows">
+                          <app-ui-description-item
+                            label="Type d'adhésion"
+                            [value]="reg.registrationType === 'INITIAL' ? '1ère Inscription' : 'Réinscription'"
+                          />
+                          <app-ui-description-item
+                            label="Montant des frais"
+                            [value]="((reg.statusPayment ? (reg.amount || 2000) : (reg.registrationType === 'INITIAL' ? 2000 : 1000)) | currency: 'XOF' : 'symbol' : '1.0-0') || '—'"
+                            [mono]="true"
+                          />
+                          <app-ui-description-item label="Règlement">
+                            <div class="flex items-center gap-2">
+                              <app-ui-badge [variant]="reg.statusPayment ? 'success' : 'warning'" size="sm">
+                                {{ reg.statusPayment ? 'Réglés' : 'En attente' }}
+                              </app-ui-badge>
+                              @if (!reg.statusPayment) {
+                                <button type="button" appUiButton variant="primary" size="sm" (click)="openPayFeeModal(reg)">
+                                  <svg lucideBanknote [size]="14" />
+                                  <span>Encaisser</span>
+                                </button>
+                              } @else {
+                                <button type="button" appUiButton variant="secondary" size="sm" (click)="openReceiptModal(reg)">
+                                  <svg lucideReceipt [size]="14" />
+                                  <span>Reçu</span>
+                                </button>
+                              }
+                            </div>
+                          </app-ui-description-item>
+                        </app-ui-description-list>
+                      </app-ui-section>
+                    }
+                  </div>
+                }
+              </app-ui-section>
+            }
+
+            <!-- Historique par Mandat en Accordéon -->
+            <app-ui-section title="Historique des Inscriptions" surface="plain">
+              <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+                <svg lucideCalendarRange [size]="16" />
               </span>
-            </div>
-            <ng-template #noClubs><span class="info-value text-muted font-italic">Aucun club affilié</span></ng-template>
-          </div>
 
-          <div class="info-pair mt-4">
-            <span class="info-key">Commissions</span>
-            <div *ngIf="member.commissions && member.commissions.length > 0; else noCommissions" class="info-value tag-list">
-              <span *ngFor="let commission of member.commissions" class="tag tag-commission">
-                <i class="bi bi-people-fill"></i> {{ commission.name }}
-              </span>
-            </div>
-            <ng-template #noCommissions><span class="info-value text-muted font-italic">Aucune commission assignée</span></ng-template>
-          </div>
-        </div>
-      </section>
+              @if (isTimelineLoading()) {
+                <app-ui-skeleton variant="text" [lines]="4" />
+              } @else if (timeline(); as tl) {
+                <app-ui-accordion variant="separated" [multiple]="true">
+                  @for (mandateItem of tl; track mandateItem.mandat.id; let first = $first) {
+                    <app-ui-accordion-item
+                      [title]="mandateItem.mandat.nom"
+                      [badge]="mandateItem.phases.length + ' phase(s)'"
+                      [expanded]="first"
+                    >
+                      <app-ui-list variant="divided" [bordered]="false">
+                        @for (phaseItem of mandateItem.phases; track phaseItem.phase.id) {
+                          @let pb = getPhaseStatusBadge(phaseItem.status);
+                          <app-ui-list-row
+                            [title]="phaseItem.phase.nom"
+                            [subtitle]="
+                              phaseItem.registration?.academicSnapshot
+                                ? phaseItem.registration!.academicSnapshot!.studiesLevel + ' — ' + phaseItem.registration!.academicSnapshot!.studiesDomain + ' (' + phaseItem.registration!.academicSnapshot!.institutionName + ')'
+                                : ''
+                            "
+                          >
+                            <div row-meta class="flex flex-wrap items-center gap-1.5">
+                              <app-ui-badge [variant]="pb.variant" size="sm">{{ pb.label }}</app-ui-badge>
+                              @if (phaseItem.status === 'REGISTERED' && phaseItem.registration) {
+                                <app-ui-badge [variant]="phaseItem.registration.statusPayment ? 'success' : 'warning'" size="sm">
+                                  {{ phaseItem.registration.statusPayment ? 'Frais réglés' : 'Frais impayés' }}
+                                </app-ui-badge>
+                              }
+                            </div>
 
-      <!-- RELIGIOUS KNOWLEDGE CARD -->
-      <section *ngIf="member.religiousKnowledge as religiousKnowledge" class="permanent-info-card">
-        <div class="card-header">
-          <div class="header-title-group">
-            <div class="card-icon-circle bg-green-subtle text-green">
-              <i class="bi bi-book-half"></i>
-            </div>
-            <h5>Connaissances Religieuses</h5>
+                            <div row-actions class="flex items-center gap-1">
+                              @if (phaseItem.isRegistrable) {
+                                <button type="button" appUiButton variant="primary" size="sm" (click)="toggleReregisterModal(phaseItem.phase)">
+                                  S'inscrire
+                                </button>
+                              }
+                              @if (phaseItem.registration && !phaseItem.registration.statusPayment) {
+                                <button type="button" appUiButton variant="accent" size="icon" (click)="openPayFeeModal(phaseItem.registration)" title="Encaisser">
+                                  <svg lucideBanknote [size]="14" />
+                                </button>
+                              }
+                              @if (phaseItem.registration && phaseItem.registration.statusPayment) {
+                                <button type="button" appUiButton variant="ghost" size="icon" (click)="openReceiptModal(phaseItem.registration)" title="Voir le reçu">
+                                  <svg lucideReceipt [size]="14" />
+                                </button>
+                              }
+                            </div>
+                          </app-ui-list-row>
+                        }
+                      </app-ui-list>
+                    </app-ui-accordion-item>
+                  }
+                </app-ui-accordion>
+              }
+            </app-ui-section>
           </div>
-          <button (click)="openEditReligiousKnowledgeModal()" class="btn-modify-card">
-            <i class="bi bi-pencil"></i> Modifier
+        } @else {
+          <!-- Onglet Alumni : Réseau & Mécénat -->
+          <div class="rounded-lg border border-line bg-surface p-4 @md:p-6 flex flex-col gap-6">
+            <app-ui-callout tone="brand" title="Cercle des Diplômés AEMUD">
+              Ce membre est adhérent permanent en qualité de diplômé et est dispensé des réinscriptions par phase.
+            </app-ui-callout>
+
+            <app-ui-section title="Statut Réseau Diplômé" surface="plain">
+              <app-ui-badge section-meta variant="gold" size="sm">Alumni Actif</app-ui-badge>
+              <app-ui-description-list layout="rows">
+                <app-ui-description-item label="Statut" value="Membre d'Honneur & Bienfaiteur" />
+                <app-ui-description-item label="Promotion" [value]="m.alumniProfile?.promotionYear" emptyText="Non renseignée" />
+                <app-ui-description-item label="Dernier diplôme" [value]="m.alumniProfile?.lastDegreeObtained" emptyText="Non renseigné" />
+              </app-ui-description-list>
+            </app-ui-section>
+
+            <app-ui-section title="Soutiens & Mécénat proposés" surface="plain">
+              @if (m.alumniProfile?.supportTypes && m.alumniProfile!.supportTypes!.length > 0) {
+                <app-ui-list variant="divided" [bordered]="true">
+                  @for (st of m.alumniProfile?.supportTypes; track st) {
+                    <app-ui-list-row [title]="formatSupportType(st)">
+                      <span row-leading class="text-success-500 inline-flex">
+                        <svg lucideCircleCheck [size]="16" />
+                      </span>
+                    </app-ui-list-row>
+                  }
+                </app-ui-list>
+              } @else {
+                <p class="text-xs text-ink-subtle italic m-0">Aucun type de soutien sélectionné pour le moment.</p>
+              }
+            </app-ui-section>
+          </div>
+        }
+      </app-ui-tab>
+    </app-ui-tabs>
+  }
+</app-ui-page-shell>
+
+<!-- Modales Enfants Métier Existantes -->
+@if (isReregisterModalOpen()) {
+  <app-reregister-modal
+    (close)="toggleReregisterModal()"
+    (save)="handleSaveRegistration($event)"
+    [availableMandats]="availableMandats()"
+  />
+}
+
+@if (isDeleteModalOpen()) {
+  <app-confirm-delete-modal
+    (close)="toggleDeleteModal()"
+    (confirm)="onDeleteConfirmed()"
+    [itemCount]="1"
+  />
+}
+
+@if (isExportModalOpen()) {
+  <app-export-modal
+    (close)="closeExportModal()"
+    [searchRequest]="searchParamsForExport"
+  />
+}
+
+@if (isEditPersonalInfoModalOpen() && member()?.personalInfo) {
+  <app-edit-personal-info-modal
+    (close)="closeEditPersonalInfoModal()"
+    (save)="handleSavePersonalInfo($event)"
+    [initialData]="member()!.personalInfo"
+  />
+}
+
+@if (isEditContactInfoModalOpen() && member()?.contactInfo) {
+  <app-edit-contact-info-modal
+    (close)="closeEditContactInfoModal()"
+    (save)="handleSaveContactInfo($event)"
+    [initialData]="member()!.contactInfo"
+  />
+}
+
+@if (isEditAcademicInfoModalOpen()) {
+  <app-edit-academic-info-modal
+    (close)="closeEditAcademicInfoModal()"
+    (save)="handleSaveAcademicInfo($event)"
+  />
+}
+
+@if (isEditEngagementsModalOpen() && member()) {
+  <app-edit-engagements-modal
+    (close)="closeEditEngagementsModal()"
+    (save)="handleSaveEngagements($event)"
+    [memberClubs]="member()!.clubs || []"
+    [memberCommissions]="member()!.commissions || []"
+  />
+}
+
+@if (isEditReligiousKnowledgeModalOpen() && member()?.religiousKnowledge) {
+  <app-edit-religious-knowledge-modal
+    (close)="closeEditReligiousKnowledgeModal()"
+    (save)="handleSaveReligiousKnowledge($event)"
+    [initialData]="member()!.religiousKnowledge!"
+  />
+}
+
+@if (isEditAddressInfoModalOpen() && member()?.addressInfo) {
+  <app-edit-address-info-modal
+    (close)="closeEditAddressInfoModal()"
+    (save)="handleSaveAddressInfo($event)"
+    [initialData]="member()!.addressInfo"
+  />
+}
+
+@if (isEditBourseInfoModalOpen() && member()?.bourse) {
+  <app-edit-bourse-info-modal
+    (close)="closeEditBourseInfoModal()"
+    (save)="handleSaveBourseInfo($event)"
+    [initialData]="member()!.bourse!"
+  />
+}
+
+<!-- Modale Édition Complète Formulaire Dynamique -->
+@if (isEditFullMemberModalOpen()) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
+    (click)="$event.target === $event.currentTarget && closeEditFullMemberModal()"
+    (keydown.escape)="closeEditFullMemberModal()"
+  >
+    <div class="w-full md:max-w-[820px]">
+      <app-ui-dialog-shell
+        title="Modifier la Fiche du Membre"
+        subtitle="Mettez à jour les informations générales et personnalisées via le formulaire."
+      >
+        @if (fullMemberSchema(); as schema) {
+          <app-dynamic-form
+            [schema]="schema"
+            [initialValues]="prefilledMemberValues()"
+            [excludeMemberId]="member()?.id"
+            [showReviewStep]="false"
+            [submitButtonText]="'Mettre à jour la fiche'"
+            [isSubmitting]="isUpdatingMember()"
+            (formSubmit)="handleFullMemberSave($event)"
+          />
+        }
+        <ng-container dialog-footer>
+          <button type="button" appUiButton variant="secondary" size="sm" (click)="closeEditFullMemberModal()">
+            Fermer
           </button>
-        </div>
-        <div class="card-body info-grid">
-          <div class="info-pair">
-            <span class="info-key">Niveau de Coran</span>
-            <span class="info-value">{{ religiousKnowledge.coranLevel || 'Non renseigné' }}</span>
+        </ng-container>
+      </app-ui-dialog-shell>
+    </div>
+  </div>
+}
+
+<!-- Modale Encaissement Frais d'Adhésion -->
+@if (isPayFeeModalOpen()) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
+    (click)="$event.target === $event.currentTarget && closePayFeeModal()"
+    (keydown.escape)="closePayFeeModal()"
+  >
+    <div class="w-full md:max-w-[500px]">
+      <app-ui-dialog-shell
+        title="Encaisser les Frais d'Adhésion"
+        [subtitle]="(member()?.personalInfo?.firstname || '') + ' ' + (member()?.personalInfo?.name || '') + ' — ' + (selectedRegistrationForFee()?.mandatName || '')"
+      >
+        <div class="flex flex-col gap-4">
+          <div class="rounded-md border border-line bg-subtle px-3 py-2 flex items-center justify-between text-xs">
+            <span class="text-ink-muted">
+              {{ selectedRegistrationForFee()?.registrationType === 'INITIAL' ? '1ère Inscription' : 'Réinscription' }}
+            </span>
+            <app-ui-badge variant="brand" size="sm">{{ selectedRegistrationForFee()?.registrationType }}</app-ui-badge>
           </div>
-          <div class="info-pair">
-            <span class="info-key">Maîtrise de l'arabe</span>
-            <span class="info-value">{{ religiousKnowledge.arabicProficiency || 'Non renseigné' }}</span>
-          </div>
+
+          <app-ui-form-field label="Montant des Frais (FCFA)" htmlFor="feeAmountInput" [required]="true">
+            <input
+              id="feeAmountInput"
+              type="number"
+              min="0"
+              step="500"
+              [ngModel]="feeAmount()"
+              (ngModelChange)="feeAmount.set($event)"
+              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm font-mono font-bold text-ink focus:outline-none focus:border-brand"
+            />
+          </app-ui-form-field>
+
+          <app-ui-form-field label="Moyen de Paiement" htmlFor="feeMethodSelect" [required]="true">
+            <select
+              id="feeMethodSelect"
+              [ngModel]="feePaymentMethod()"
+              (ngModelChange)="feePaymentMethod.set($event)"
+              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
+            >
+              <option value="CASH">Espèces (Cash en mains propres)</option>
+              <option value="WAVE_MONEY">Wave (Transfert direct)</option>
+              <option value="ORANGE_MONEY">Orange Money (Transfert direct)</option>
+              <option value="BANK_TRANSFER">Virement bancaire / Chèque</option>
+            </select>
+          </app-ui-form-field>
+
+          <app-ui-form-field label="Notes / Référence (facultatif)" htmlFor="feeNotesInput">
+            <input
+              id="feeNotesInput"
+              type="text"
+              [ngModel]="feeNotes()"
+              (ngModelChange)="feeNotes.set($event)"
+              placeholder="Ex: Réf Wave TX-992..."
+              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
+            />
+          </app-ui-form-field>
         </div>
 
-        <div *ngIf="religiousKnowledge.aqida && religiousKnowledge.aqida.length > 0" class="card-body pt-0">
-          <h6 class="knowledge-header"><i class="bi bi-journals me-2 text-teal"></i>Aqida</h6>
-          <div class="table-responsive">
-            <table class="knowledge-table">
-              <thead>
-              <tr>
-                <th>Livre</th>
-                <th>Enseignant</th>
-                <th>Lieu</th>
-              </tr>
-              </thead>
-              <tbody>
-              <tr *ngFor="let knowledge of religiousKnowledge.aqida">
-                <td class="fw-semibold">{{ knowledge.bookName }}</td>
-                <td>{{ knowledge.teacherName }}</td>
-                <td>{{ knowledge.learningPlace }}</td>
-              </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div *ngIf="religiousKnowledge.fiqh && religiousKnowledge.fiqh.length > 0" class="card-body pt-0">
-          <h6 class="knowledge-header"><i class="bi bi-journal-bookmark-fill me-2 text-teal"></i>Fiqh</h6>
-          <div class="table-responsive">
-            <table class="knowledge-table">
-              <thead>
-              <tr>
-                <th>Livre</th>
-                <th>Enseignant</th>
-                <th>Lieu</th>
-              </tr>
-              </thead>
-              <tbody>
-              <tr *ngFor="let knowledge of religiousKnowledge.fiqh">
-                <td class="fw-semibold">{{ knowledge.bookName }}</td>
-                <td>{{ knowledge.teacherName }}</td>
-                <td>{{ knowledge.learningPlace }}</td>
-              </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ADDRESS & HOUSING CARD -->
-      <section *ngIf="member.addressInfo as addressInfo" class="permanent-info-card">
-        <div class="card-header">
-          <div class="header-title-group">
-            <div class="card-icon-circle bg-teal-subtle text-teal">
-              <i class="bi bi-geo-alt-fill"></i>
-            </div>
-            <h5>Adresse & Résidence</h5>
-          </div>
-          <button (click)="openEditAddressInfoModal()" class="btn-modify-card">
-            <i class="bi bi-pencil"></i> Modifier
+        <ng-container dialog-footer>
+          <button type="button" appUiButton variant="secondary" size="sm" (click)="closePayFeeModal()">
+            Annuler
           </button>
-        </div>
-        <div class="card-body info-grid">
-          <div class="info-pair">
-            <span class="info-key">Adresse à Dakar</span>
-            <span class="info-value">{{ addressInfo.addressInDakar || 'Non renseignée' }}</span>
-          </div>
-          <div class="info-pair">
-            <span class="info-key">Adresse au Campus</span>
-            <span class="info-value">{{ addressInfo.addressToCampus || 'Non renseignée' }}</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- BOURSE CARD -->
-      <section *ngIf="!isAlumni(member) && member.bourse as bourse" class="permanent-info-card">
-        <div class="card-header">
-          <div class="header-title-group">
-            <div class="card-icon-circle bg-amber-subtle text-amber">
-              <i class="bi bi-award-fill"></i>
-            </div>
-            <h5>Bourse & Aides</h5>
-          </div>
-          <button (click)="openEditBourseInfoModal()" class="btn-modify-card">
-            <i class="bi bi-pencil"></i> Modifier
+          <button
+            type="button"
+            appUiButton
+            variant="primary"
+            size="sm"
+            [loading]="isSubmittingFee()"
+            [disabled]="!feeAmount() || feeAmount() <= 0"
+            (click)="submitPayFee()"
+          >
+            <svg lucideCheck [size]="14" />
+            <span>Valider &amp; Émettre Quittance</span>
           </button>
-        </div>
-        <div *ngIf="bourse.id" class="card-body info-grid">
-          <div class="info-pair">
-            <span class="info-key">Libellé de la bourse</span>
-            <span class="info-value font-weight-bold">{{ bourse.libelle }}</span>
-          </div>
-          <div class="info-pair">
-            <span class="info-key">Montant mensuel</span>
-            <span class="info-value text-teal font-weight-bold">{{ bourse.montant | currency:'XOF':'symbol':'1.0-0' }}</span>
-          </div>
-        </div>
-      </section>
+        </ng-container>
+      </app-ui-dialog-shell>
+    </div>
+  </div>
+}
 
-      <!-- DYNAMIC ATTRIBUTES CARD -->
-      <section *ngIf="hasDynamicAttributes(member)" class="permanent-info-card">
-        <div class="card-header">
-          <div class="header-title-group">
-            <div class="card-icon-circle bg-blue-subtle text-blue">
-              <i class="bi bi-sliders2"></i>
+<!-- Modale Quittance Officielle (avec app-ui-description-list layout="rows") -->
+@if (isReceiptModalOpen()) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
+    (click)="$event.target === $event.currentTarget && closeReceiptModal()"
+    (keydown.escape)="closeReceiptModal()"
+  >
+    <div class="w-full md:max-w-[480px]">
+      <app-ui-dialog-shell title="Quittance d'Adhésion" subtitle="Reçu officiel de paiement">
+        @if (receiptRegistration(); as r) {
+          <div id="printable-receipt" class="rounded-lg border border-line bg-subtle/60 p-4 flex flex-col gap-3">
+            <div class="flex items-start justify-between pb-3 border-b border-line">
+              <div>
+                <div class="font-display font-bold text-base text-brand">AEMUD</div>
+                <div class="text-xs text-ink-muted">Association des Étudiants Musulmans</div>
+              </div>
+              <div class="text-right">
+                <app-ui-badge variant="success" size="sm">Payé</app-ui-badge>
+                <div class="font-mono text-xs font-bold text-ink mt-1">{{ r.receiptNumber || 'REC-ADH-2026' }}</div>
+              </div>
             </div>
-            <h5>Informations Complémentaires & Formulaire</h5>
+
+            <app-ui-description-list layout="rows">
+              <app-ui-description-item
+                label="Adhérent"
+                [value]="(member()?.personalInfo?.firstname || '') + ' ' + (member()?.personalInfo?.name || '')"
+              />
+              <app-ui-description-item
+                label="Mandat / Phase"
+                [value]="r.mandatName + ' (' + r.phase.nom + ')'"
+              />
+              <app-ui-description-item
+                label="Nature"
+                [value]="r.registrationType === 'INITIAL' ? '1ère Inscription' : 'Réinscription'"
+              />
+              <app-ui-description-item label="Moyen">
+                <app-ui-badge variant="neutral" size="sm">{{ r.paymentMethod || 'CASH' }}</app-ui-badge>
+              </app-ui-description-item>
+              <app-ui-description-item
+                label="Date"
+                [value]="formatDateString(r.paymentDate || r.dateInscription)"
+              />
+              <app-ui-description-item
+                label="Montant Réglé"
+                [value]="((r.amount || 2000) | currency: 'XOF' : 'symbol' : '1.0-0') || '—'"
+                [mono]="true"
+              />
+            </app-ui-description-list>
           </div>
-          <button (click)="openEditFullMemberModal()" class="btn-modify-card">
-            <i class="bi bi-pencil"></i> Modifier
+        }
+
+        <ng-container dialog-footer>
+          <button type="button" appUiButton variant="secondary" size="sm" (click)="closeReceiptModal()">
+            Fermer
           </button>
-        </div>
-        <div class="card-body info-grid">
-          <div *ngFor="let item of getDynamicAttributeEntries(member)" class="info-pair">
-            <span class="info-key">{{ item.key }}</span>
-            <span class="info-value fw-semibold text-teal">{{ item.value }}</span>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- RIGHT COLUMN: SUBSCRIPTIONS & TIMELINE (Students) OR NETWORK & MECENAT (Alumni) -->
-    <aside class="sidebar-col" [class.d-none-mobile]="activeMobileTab === 'profile'">
-      <div class="sidebar-card">
-        <div class="sidebar-header">
-          <h4 *ngIf="!isSidebarCollapsed && !isAlumni(member)" class="d-flex align-items-center gap-2">
-            <i class="bi bi-wallet2 text-teal"></i> Inscriptions & Mandats
-          </h4>
-          <h4 *ngIf="!isSidebarCollapsed && isAlumni(member)" class="d-flex align-items-center gap-2 text-emerald">
-            <i class="bi bi-award-fill text-emerald"></i> Réseau & Mécénat Alumni
-          </h4>
-          <button (click)="toggleSidebar()" [title]="isSidebarCollapsed ? 'Agrandir' : 'Réduire'"
-                  class="btn-icon btn-toggle-sidebar d-none d-lg-flex">
-            <i [ngClass]="isSidebarCollapsed ? 'bi-chevron-double-left' : 'bi-chevron-double-right'" class="bi"></i>
+          <button type="button" appUiButton variant="primary" size="sm" (click)="printReceipt()">
+            <svg lucidePrinter [size]="14" />
+            <span>Imprimer</span>
           </button>
-        </div>
-
-        <div *ngIf="!isSidebarCollapsed" class="sidebar-content">
-
-          <!-- ======================================================== -->
-          <!-- A. STUDENT SPECIFIC SIDEBAR (Inscriptions & Cotisations) -->
-          <!-- ======================================================== -->
-          <ng-container *ngIf="!isAlumni(member)">
-            <!-- 1. REGISTRATION STATUS CARD -->
-            <div *ngIf="(activeMobileTab === 'timeline' || activeMobileTab === 'profile') && registrationOverview"
-                 class="registration-status-card">
-              <div class="card-header">
-                <h5>Statut d'Inscription Actuel</h5>
-              </div>
-
-              <div class="card-body">
-                <div *ngIf="registrationOverview.nextRegistrablePhase; else upToDate" class="status-section">
-                  <!-- Action required alert -->
-                  <div class="status-text alert-box alert-warning-box">
-                    <i class="bi bi-exclamation-triangle-fill text-warning fs-3"></i>
-                    <div class="d-flex flex-column">
-                      <strong class="text-dark">Inscription requise</strong>
-                      <small class="text-muted">
-                        Dernière inscription : <span class="fw-semibold">{{ registrationOverview.latestRegistration?.mandatName || 'Aucune' }}</span>
-                      </small>
-                    </div>
-                  </div>
-
-                  <button (click)="toggleReregisterModal(registrationOverview.nextRegistrablePhase)"
-                          class="btn-action-primary w-100">
-                    <i class="bi bi-person-plus-fill me-1"></i> Inscrire à {{ registrationOverview.nextRegistrablePhase.nom }}
-                  </button>
-                </div>
-
-                <ng-template #upToDate>
-                  <div class="status-section d-flex flex-column gap-2">
-                    <div class="status-text alert-box alert-success-box">
-                      <i class="bi bi-check-circle-fill text-success fs-3"></i>
-                      <div>
-                        <strong class="text-dark">Membre à jour</strong>
-                        <div class="small text-muted mt-1">
-                          Inscrit pour : <span class="fw-semibold text-dark">{{ registrationOverview.latestRegistration?.mandatName }}</span>
-                          <span class="badge bg-teal-subtle text-teal ms-1 border">
-                            {{ registrationOverview.latestRegistration?.registrationType === 'INITIAL' ? '1ère Inscription' : 'Réinscription' }}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- Fee Status Row -->
-                    <div class="fee-status-dock" *ngIf="registrationOverview.latestRegistration as reg">
-                      <div class="fee-info-side">
-                        <i class="bi bi-wallet2 text-teal fs-5"></i>
-                        <div>
-                          <span class="small fw-semibold d-block">Frais d'adhésion</span>
-                          <span *ngIf="reg.statusPayment" class="status-tag tag-paid">
-                            Réglés ({{ (reg.amount || 2000) | currency:'XOF':'symbol':'1.0-0' }})
-                          </span>
-                          <span *ngIf="!reg.statusPayment" class="status-tag tag-pending">
-                            En attente ({{ (reg.registrationType === 'INITIAL' ? 2000 : 1000) | currency:'XOF':'symbol':'1.0-0' }})
-                          </span>
-                        </div>
-                      </div>
-
-                      <div class="fee-actions-side">
-                        <button *ngIf="!reg.statusPayment"
-                                (click)="openPayFeeModal(reg)"
-                                type="button"
-                                class="btn-cash-in">
-                          <i class="bi bi-cash-stack"></i> Encaisser
-                        </button>
-                        <button *ngIf="reg.statusPayment"
-                                (click)="openReceiptModal(reg)"
-                                type="button"
-                                class="btn-receipt"
-                                title="Consulter la quittance d'adhésion">
-                          <i class="bi bi-receipt"></i> Reçu
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </ng-template>
-              </div>
-            </div>
-
-            <hr class="sidebar-divider" *ngIf="activeMobileTab === 'profile'">
-
-            <!-- 2. REGISTRATION TIMELINE SECTION -->
-            <div *ngIf="activeMobileTab === 'timeline' || activeMobileTab === 'profile'" class="sidebar-section">
-              <div class="section-title-row">
-                <h5>Historique des Inscriptions</h5>
-              </div>
-
-              <div *ngIf="timeline$ | async as timeline; else loadingTimeline" class="registration-timeline">
-                <div *ngFor="let mandateItem of timeline" class="timeline-mandate-group">
-                  <h6 class="mandate-title">{{ mandateItem.mandat.nom }}</h6>
-                  <ul class="timeline-phase-list">
-                    <li *ngFor="let phaseItem of mandateItem.phases" class="timeline-phase-item">
-                      <div class="phase-info">
-                        <i [ngClass]="{
-                          'bi-check-circle-fill text-success': phaseItem.status === 'REGISTERED',
-                          'bi-exclamation-diamond-fill text-warning': phaseItem.status === 'MISSED_OPEN' || phaseItem.status === 'REGISTRATION_REQUIRED',
-                          'bi-lock-fill text-muted': phaseItem.status === 'BLOCKED_BY_MISSED_MANDATE',
-                          'bi-slash-circle-fill text-muted': phaseItem.status === 'MISSED_CLOSED',
-                          'bi-door-open-fill text-teal': phaseItem.status === 'REGISTRATION_OPEN',
-                          'bi-hourglass-split text-info': phaseItem.status === 'PENDING'
-                        }" class="bi phase-icon"></i>
-                        <div class="d-flex flex-column">
-                          <span class="phase-name">{{ phaseItem.phase.nom }}</span>
-                          <small *ngIf="phaseItem.registration?.academicSnapshot as snap" class="text-muted fst-italic">
-                            <i class="bi bi-mortarboard me-1"></i>{{ snap.studiesLevel }} — {{ snap.studiesDomain }} ({{ snap.institutionName }})
-                          </small>
-                        </div>
-                      </div>
-
-                      <div class="phase-status">
-                        <ng-container [ngSwitch]="phaseItem.status">
-                          <div *ngSwitchCase="'REGISTERED'" class="d-flex align-items-center gap-1 flex-wrap">
-                            <span class="badge bg-success-light">Inscrit</span>
-                            <span *ngIf="phaseItem.registration?.statusPayment" class="badge bg-success-subtle text-success border">Frais Réglés</span>
-                            <span *ngIf="!phaseItem.registration?.statusPayment" class="badge bg-warning-subtle text-warning-emphasis border">Frais Impayés</span>
-                          </div>
-                          <span *ngSwitchCase="'REGISTRATION_REQUIRED'" class="badge bg-warning-light" title="Mandat antérieur non renouvelé">Régularisation requise</span>
-                          <span *ngSwitchCase="'BLOCKED_BY_MISSED_MANDATE'" class="badge bg-secondary-light" title="Régulariser le mandat précédent">Bloqué</span>
-                          <span *ngSwitchCase="'REGISTRATION_OPEN'" class="badge bg-teal-subtle text-teal border">Inscriptions ouvertes</span>
-                          <span *ngSwitchCase="'MISSED_OPEN'" class="badge bg-warning-light">Action requise</span>
-                          <span *ngSwitchCase="'MISSED_CLOSED'" class="badge bg-secondary-light">Manqué</span>
-                          <span *ngSwitchCase="'PENDING'" class="badge bg-info-light">À venir</span>
-                        </ng-container>
-                      </div>
-
-                      <div class="phase-actions">
-                        <button (click)="toggleReregisterModal(phaseItem.phase)" *ngIf="phaseItem.isRegistrable"
-                                class="btn btn-sm btn-outline-primary">
-                          S'inscrire
-                        </button>
-                        <button (click)="openPayFeeModal(phaseItem.registration)" *ngIf="phaseItem.registration && !phaseItem.registration.statusPayment"
-                                class="btn btn-sm btn-success py-1 px-2" title="Encaisser les frais d'adhésion">
-                          <i class="bi bi-cash"></i>
-                        </button>
-                        <button (click)="openReceiptModal(phaseItem.registration)" *ngIf="phaseItem.registration && phaseItem.registration.statusPayment"
-                                class="btn btn-sm btn-outline-secondary py-1 px-2" title="Voir le reçu">
-                          <i class="bi bi-receipt"></i>
-                        </button>
-                      </div>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-              <ng-template #loadingTimeline>
-                <div class="d-flex align-items-center gap-2 text-muted small py-3">
-                  <span class="spinner-border spinner-border-sm"></span> Chargement de l'historique...
-                </div>
-              </ng-template>
-            </div>
-          </ng-container>
-
-          <!-- ======================================================== -->
-          <!-- B. ALUMNI SPECIFIC SIDEBAR (Réseau, Mécénat & Soutiens)  -->
-          <!-- ======================================================== -->
-          <ng-container *ngIf="isAlumni(member)">
-            <!-- 1. ALUMNI STATUS BADGE CARD -->
-            <div class="registration-status-card alumni-network-card">
-              <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="text-emerald d-flex align-items-center gap-2">
-                  <i class="bi bi-award-fill"></i> Statut Réseau Diplômé
-                </h5>
-                <span class="badge badge-alumni">Alumni Actif</span>
-              </div>
-
-              <div class="card-body">
-                <div class="status-section d-flex flex-column gap-3">
-                  <div class="status-text alert-box alert-success-box border-emerald">
-                    <i class="bi bi-patch-check-fill text-success fs-3"></i>
-                    <div>
-                      <strong class="text-dark">Membre d'Honneur & Bienfaiteur</strong>
-                      <div class="small text-muted mt-1">
-                        Promotion : <span class="fw-semibold text-dark">{{ member.alumniProfile?.promotionYear || 'Non renseignée' }}</span>
-                        <span *ngIf="member.alumniProfile?.lastDegreeObtained" class="d-block mt-1">
-                          Diplôme : <span class="fw-semibold text-dark">{{ member.alumniProfile?.lastDegreeObtained }}</span>
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="p-3 rounded bg-light border">
-                    <div class="d-flex align-items-start gap-2">
-                      <i class="bi bi-info-circle-fill text-emerald mt-1"></i>
-                      <small class="text-muted">
-                        Ce membre est adhérent permanent au <strong>Cercle des Diplômés AEMUD</strong>. Il est dispensé des cotisations mensuelles étudiantes et des inscriptions de phase.
-                      </small>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 2. SUPPORT & ENGAGEMENT SUMMARY -->
-            <div class="sidebar-section mt-3">
-              <div class="section-title-row">
-                <h5 class="d-flex align-items-center gap-2">
-                  <i class="bi bi-heart-pulse-fill text-danger"></i> Soutiens & Mécénat
-                </h5>
-              </div>
-
-              <div class="card-body p-0">
-                <div *ngIf="member.alumniProfile?.supportTypes && member.alumniProfile!.supportTypes!.length > 0; else noSupports" class="d-flex flex-column gap-2 mt-2">
-                  <div *ngFor="let st of member.alumniProfile?.supportTypes" class="tag-alumni-support p-2 rounded border d-flex align-items-center gap-2">
-                    <i class="bi bi-check-circle-fill text-success"></i>
-                    <span class="small fw-semibold">{{ formatSupportType(st) }}</span>
-                  </div>
-                </div>
-                <ng-template #noSupports>
-                  <div class="text-muted small fst-italic p-2 bg-light rounded">Aucun type de soutien sélectionné pour le moment.</div>
-                </ng-template>
-
-                <div class="mt-4 d-flex flex-column gap-2">
-                  <a *ngIf="member.contactInfo?.numberPhone"
-                     [href]="getWhatsAppUrl(member.contactInfo.numberPhone)"
-                     target="_blank"
-                     rel="noopener noreferrer"
-                     class="btn btn-outline-dark btn-sm w-100 py-2 d-flex align-items-center justify-content-center gap-2">
-                    <i class="bi bi-whatsapp text-success"></i> Contacter sur WhatsApp
-                  </a>
-                </div>
-              </div>
-            </div>
-          </ng-container>
-
-        </div>
-      </div>
-    </aside>
-
-  </div>
-
-</div>
-
-<!-- LOADING FALLBACK -->
-<ng-template #loading>
-  <div class="d-flex flex-column align-items-center justify-content-center py-5 min-vh-50 text-center">
-    <div class="spinner-border text-teal mb-3" style="width: 3.5rem; height: 3.5rem;" role="status">
-      <span class="visually-hidden">Chargement...</span>
-    </div>
-    <h5 class="fw-bold text-dark mb-1">Chargement de la fiche membre...</h5>
-    <p class="text-muted small">Veuillez patienter quelques instants.</p>
-  </div>
-</ng-template>
-
-<ng-template #notFound>
-  <div class="text-center py-5">
-    <i class="bi bi-person-x-fill text-muted fs-1 mb-2"></i>
-    <h5 class="text-dark font-weight-bold">Membre introuvable</h5>
-    <button (click)="goBack()" class="btn btn-primary mt-3">Retour à la liste</button>
-  </div>
-</ng-template>
-
-
-<app-reregister-modal (close)="toggleReregisterModal()"
-                      (save)="handleSaveRegistration($event)"
-                      *ngIf="isReregisterModalOpen"
-                      [availableMandats]="availableMandats">
-</app-reregister-modal>
-
-<app-confirm-delete-modal (close)="toggleDeleteModal()" (confirm)="onDeleteConfirmed()" *ngIf="isDeleteModalOpen"
-                          [itemCount]="1"></app-confirm-delete-modal>
-<app-export-modal (close)="closeExportModal()" *ngIf="isExportModalOpen"
-                  [searchRequest]="searchParamsForExport"></app-export-modal>
-
-<!-- Edit Personal Info Modal -->
-<app-edit-personal-info-modal
-  (close)="closeEditPersonalInfoModal()"
-  (save)="handleSavePersonalInfo($event)"
-  *ngIf="isEditPersonalInfoModalOpen && currentMember?.personalInfo"
-  [initialData]="currentMember!.personalInfo">
-</app-edit-personal-info-modal>
-
-<!-- Edit Contact Info Modal -->
-<app-edit-contact-info-modal
-  (close)="closeEditContactInfoModal()"
-  (save)="handleSaveContactInfo($event)"
-  *ngIf="isEditContactInfoModalOpen && currentMember?.contactInfo"
-  [initialData]="currentMember!.contactInfo">
-</app-edit-contact-info-modal>
-
-<!-- Edit Academic Info Modal -->
-<app-edit-academic-info-modal
-  (close)="closeEditAcademicInfoModal()"
-  (save)="handleSaveAcademicInfo($event)"
-  *ngIf="isEditAcademicInfoModalOpen">
-</app-edit-academic-info-modal>
-
-<app-edit-engagements-modal
-  (close)="closeEditEngagementsModal()"
-  (save)="handleSaveEngagements($event)"
-  *ngIf="isEditEngagementsModalOpen && currentMember"
-  [memberClubs]="currentMember.clubs || []"
-  [memberCommissions]="currentMember.commissions || []">
-</app-edit-engagements-modal>
-
-<!-- Edit Religious Knowledge Modal -->
-<app-edit-religious-knowledge-modal
-  (close)="closeEditReligiousKnowledgeModal()"
-  (save)="handleSaveReligiousKnowledge($event)"
-  *ngIf="isEditReligiousKnowledgeModalOpen && currentMember?.religiousKnowledge"
-  [initialData]="currentMember!.religiousKnowledge">
-</app-edit-religious-knowledge-modal>
-
-<!-- Edit Address Info Modal -->
-<app-edit-address-info-modal
-  (close)="closeEditAddressInfoModal()"
-  (save)="handleSaveAddressInfo($event)"
-  *ngIf="isEditAddressInfoModalOpen && currentMember?.addressInfo"
-  [initialData]="currentMember!.addressInfo">
-</app-edit-address-info-modal>
-
-<!-- Edit Bourse Info Modal -->
-<app-edit-bourse-info-modal
-  (close)="closeEditBourseInfoModal()"
-  (save)="handleSaveBourseInfo($event)"
-  *ngIf="isEditBourseInfoModalOpen && currentMember?.bourse"
-  [initialData]="currentMember!.bourse">
-</app-edit-bourse-info-modal>
-
-<!-- Full Member Dynamic Edit Modal -->
-<div *ngIf="isEditFullMemberModalOpen" class="modal fade show d-block modal-backdrop-custom" tabindex="-1">
-  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content rounded-4 border-0 shadow-lg">
-      <div class="modal-header border-bottom py-3 px-4 bg-white rounded-top-4">
-        <div class="d-flex align-items-center">
-          <div class="modal-header-icon me-3 bg-teal-subtle text-teal rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
-            <i class="bi bi-pencil-square fs-5"></i>
-          </div>
-          <div>
-            <h5 class="modal-title fw-bold text-dark mb-0">Modifier la Fiche du Membre</h5>
-            <small class="text-muted">Mettez à jour les informations générales et personnalisées via le formulaire</small>
-          </div>
-        </div>
-        <button type="button" class="btn-close" (click)="closeEditFullMemberModal()" aria-label="Close"></button>
-      </div>
-      <div class="modal-body p-4 bg-light-subtle">
-        <app-dynamic-form
-          *ngIf="fullMemberSchema"
-          [schema]="fullMemberSchema"
-          [initialValues]="prefilledMemberValues"
-          [excludeMemberId]="currentMember?.id"
-          [showReviewStep]="false"
-          [submitButtonText]="'Mettre à jour la fiche'"
-          [isSubmitting]="isUpdatingMember"
-          (formSubmit)="handleFullMemberSave($event)"
-        ></app-dynamic-form>
-      </div>
+        </ng-container>
+      </app-ui-dialog-shell>
     </div>
   </div>
-</div>
+}
 
-<!-- Modal Encaissement Frais d'Adhésion -->
-<div *ngIf="isPayFeeModalOpen" class="modal fade show d-block modal-backdrop-custom" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content rounded-4 border-0 shadow-lg">
-      <div class="modal-header border-bottom py-3 px-4 bg-white rounded-top-4">
-        <div class="d-flex align-items-center">
-          <div class="me-3 bg-teal-subtle text-teal rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
-            <i class="bi bi-cash-stack fs-5"></i>
-          </div>
-          <div>
-            <h5 class="modal-title fw-bold text-dark mb-0">Encaisser les Frais d'Adhésion</h5>
-            <small class="text-muted">
-              {{ currentMember?.personalInfo?.firstname }} {{ currentMember?.personalInfo?.name }} — {{ selectedRegistrationForFee?.mandatName }}
-            </small>
-          </div>
-        </div>
-        <button type="button" class="btn-close" (click)="closePayFeeModal()" aria-label="Close"></button>
-      </div>
-
-      <div class="modal-body p-4 bg-light-subtle">
-        <div class="alert alert-light border py-2 px-3 mb-4 rounded-3 d-flex align-items-center justify-content-between">
-          <div class="small">
-            <span class="text-muted">Type d'adhésion : </span>
-            <strong class="text-dark">{{ selectedRegistrationForFee?.registrationType === 'INITIAL' ? '1ère Inscription (Nouvel Adhérent)' : 'Réinscription (Renouvellement)' }}</strong>
-          </div>
-          <span class="badge bg-teal-subtle text-teal border">{{ selectedRegistrationForFee?.registrationType }}</span>
-        </div>
-
-        <div class="mb-3">
-          <label class="form-label fw-semibold text-dark">Montant des Frais (FCFA) <span class="text-danger">*</span></label>
-          <div class="input-group input-group-lg">
-            <input type="number" class="form-control fw-bold text-teal" [(ngModel)]="feeAmount" min="0" step="500">
-            <span class="input-group-text bg-white fw-semibold">FCFA</span>
-          </div>
-        </div>
-
-        <div class="mb-3">
-          <label class="form-label fw-semibold text-dark">Moyen de Paiement <span class="text-danger">*</span></label>
-          <select class="form-select form-select-lg" [(ngModel)]="feePaymentMethod">
-            <option value="CASH">💵 Espèces (Cash en mains propres)</option>
-            <option value="WAVE_MONEY">🔵 Wave (Transfert direct)</option>
-            <option value="ORANGE_MONEY">🟠 Orange Money (Transfert direct)</option>
-            <option value="BANK_TRANSFER">🏦 Virement bancaire / Chèque</option>
-          </select>
-        </div>
-
-        <div class="mb-2">
-          <label class="form-label fw-semibold text-dark">Notes / Référence de transaction (facultatif)</label>
-          <input type="text" class="form-control" [(ngModel)]="feeNotes" placeholder="Ex: Reçu en espèces par Trésorier, Réf Wave TX-992...">
-        </div>
-      </div>
-
-      <div class="modal-footer border-top py-3 px-4 bg-light rounded-bottom-4">
-        <button type="button" class="btn btn-outline-secondary" (click)="closePayFeeModal()">Annuler</button>
-        <button type="button"
-                class="btn btn-teal-primary"
-                [disabled]="isSubmittingFee || !feeAmount || feeAmount <= 0"
-                (click)="submitPayFee()">
-          <span *ngIf="isSubmittingFee" class="spinner-border spinner-border-sm me-1"></span>
-          <i *ngIf="!isSubmittingFee" class="bi bi-check2-circle me-1"></i>
-          Valider & Émettre la Quittance
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Modal Quittance Officielle d'Adhésion -->
-<div *ngIf="isReceiptModalOpen" class="modal fade show d-block modal-backdrop-custom" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content rounded-4 border-0 shadow-lg">
-      <div class="modal-header border-bottom py-3 px-4 bg-white rounded-top-4">
-        <div class="d-flex align-items-center">
-          <div class="me-3 bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
-            <i class="bi bi-patch-check-fill fs-5"></i>
-          </div>
-          <div>
-            <h5 class="modal-title fw-bold text-dark mb-0">Quittance d'Adhésion</h5>
-            <small class="text-muted">Reçu officiel de paiement</small>
-          </div>
-        </div>
-        <button type="button" class="btn-close" (click)="closeReceiptModal()" aria-label="Close"></button>
-      </div>
-
-      <div class="modal-body p-4" id="printable-receipt">
-        <!-- Receipt Card Design -->
-        <div class="p-4 border rounded-4 bg-light position-relative">
-          <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
-            <div>
-              <h5 class="fw-bold text-teal mb-0">AEMUD</h5>
-              <small class="text-muted">Association des Étudiants Musulmans</small>
-            </div>
-            <div class="text-end">
-              <span class="badge bg-success px-2 py-1">Payé / Réglé</span>
-              <div class="small fw-bold text-dark mt-1">{{ receiptRegistration?.receiptNumber || 'REC-ADH-2026' }}</div>
-            </div>
-          </div>
-
-          <div class="d-flex flex-column gap-2 small">
-            <div class="d-flex justify-content-between">
-              <span class="text-muted">Adhérent :</span>
-              <strong class="text-dark">{{ currentMember?.personalInfo?.firstname }} {{ currentMember?.personalInfo?.name }}</strong>
-            </div>
-            <div class="d-flex justify-content-between">
-              <span class="text-muted">Mandat / Phase :</span>
-              <span class="text-dark fw-semibold">{{ receiptRegistration?.mandatName }} ({{ receiptRegistration?.phase?.nom }})</span>
-            </div>
-            <div class="d-flex justify-content-between">
-              <span class="text-muted">Nature :</span>
-              <span class="text-dark">{{ receiptRegistration?.registrationType === 'INITIAL' ? '1ère Inscription' : 'Réinscription' }}</span>
-            </div>
-            <div class="d-flex justify-content-between">
-              <span class="text-muted">Moyen de règlement :</span>
-              <span class="badge bg-secondary-subtle text-secondary border">{{ receiptRegistration?.paymentMethod || 'CASH' }}</span>
-            </div>
-            <div class="d-flex justify-content-between">
-              <span class="text-muted">Date d'enregistrement :</span>
-              <span class="text-dark">{{ (receiptRegistration?.paymentDate || receiptRegistration?.dateInscription) | date:'dd MMMM yyyy':'':'fr' }}</span>
-            </div>
-            <hr class="my-2">
-            <div class="d-flex justify-content-between align-items-center">
-              <span class="fw-bold text-dark">Montant Réglé :</span>
-              <h4 class="fw-bold text-teal mb-0">{{ (receiptRegistration?.amount || 2000) | currency:'XOF':'symbol':'1.0-0' }}</h4>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="modal-footer border-top py-3 px-4 bg-light rounded-bottom-4">
-        <button type="button" class="btn btn-secondary" (click)="closeReceiptModal()">Fermer</button>
-        <button type="button" class="btn btn-teal-primary" onclick="window.print()">
-          <i class="bi bi-printer me-1"></i> Imprimer la Quittance
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Modal Changement de Statut Membre -->
-<div *ngIf="isChangeStatusModalOpen" class="modal fade show d-block modal-backdrop-custom" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content rounded-4 border-0 shadow-lg">
-      <div class="modal-header border-bottom py-3 px-4 bg-white rounded-top-4">
-        <div class="d-flex align-items-center">
-          <div class="me-3 bg-warning-subtle text-warning-emphasis rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
-            <i class="bi bi-arrow-repeat fs-5"></i>
-          </div>
-          <div>
-            <h5 class="modal-title fw-bold text-dark mb-0">Modifier le Statut du Membre</h5>
-            <small class="text-muted">
-              {{ currentMember?.personalInfo?.firstname }} {{ currentMember?.personalInfo?.name }}
-            </small>
-          </div>
-        </div>
-        <button type="button" class="btn-close" (click)="closeChangeStatusModal()" aria-label="Close"></button>
-      </div>
-
-      <div class="modal-body p-4 bg-light-subtle">
-        <div class="mb-3">
-          <label class="form-label fw-semibold text-dark">Sélectionnez le nouveau statut :</label>
-          <div class="d-flex flex-column gap-2">
-            <div *ngFor="let opt of statusOptions"
-                 class="p-3 border rounded-3 bg-white d-flex align-items-center justify-content-between cursor-pointer"
-                 [class.border-teal]="selectedNewStatus === opt.value"
-                 [class.bg-teal-subtle]="selectedNewStatus === opt.value"
-                 (click)="selectedNewStatus = opt.value">
-              <div class="d-flex align-items-center gap-3">
-                <i class="bi {{ opt.icon }} fs-5 {{ opt.css }}"></i>
-                <div>
-                  <div class="fw-bold text-dark">{{ opt.label }}</div>
-                  <small class="text-muted" *ngIf="opt.value === 'ALUMNI'">Diplômé / Insertion professionnelle (exonéré de cotisations)</small>
-                  <small class="text-muted" *ngIf="opt.value === 'ACTIVE'">Étudiant poursuivant son cursus</small>
-                  <small class="text-muted" *ngIf="opt.value === 'INACTIVE'">Adhérent n'ayant pas renouvelé son inscription</small>
-                  <small class="text-muted" *ngIf="opt.value === 'SUSPENDED'">Adhésion suspendue temporairement</small>
-                  <small class="text-muted" *ngIf="opt.value === 'HONORARY'">Membre bienfaiteur d'honneur</small>
-                </div>
+<!-- Modale Changement de Statut -->
+@if (isChangeStatusModalOpen()) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
+    (click)="$event.target === $event.currentTarget && closeChangeStatusModal()"
+    (keydown.escape)="closeChangeStatusModal()"
+  >
+    <div class="w-full md:max-w-[480px]">
+      <app-ui-dialog-shell
+        title="Modifier le Statut du Membre"
+        [subtitle]="(member()?.personalInfo?.firstname || '') + ' ' + (member()?.personalInfo?.name || '')"
+      >
+        <div class="flex flex-col gap-2">
+          @for (opt of statusOptions; track opt.value) {
+            @let selected = selectedNewStatus() === opt.value;
+            <label
+              class="rounded-md border p-3 flex items-center justify-between gap-3 cursor-pointer transition-colors"
+              [class.border-brand]="selected"
+              [class.bg-brand-soft]="selected"
+              [class.border-line]="!selected"
+              [class.bg-surface]="!selected"
+            >
+              <div>
+                <div class="font-display font-bold text-sm text-ink">{{ opt.label }}</div>
+                <div class="text-xs text-ink-muted">{{ opt.hint }}</div>
               </div>
-              <input type="radio" name="memberStatusRadio" [value]="opt.value" [(ngModel)]="selectedNewStatus" class="form-check-input ms-2">
-            </div>
-          </div>
+              <input
+                type="radio"
+                name="memberStatusRadio"
+                [value]="opt.value"
+                [ngModel]="selectedNewStatus()"
+                (ngModelChange)="selectedNewStatus.set($event)"
+                class="h-4 w-4 accent-teal-600 cursor-pointer"
+              />
+            </label>
+          }
         </div>
-      </div>
 
-      <div class="modal-footer border-top py-3 px-4 bg-light rounded-bottom-4">
-        <button type="button" class="btn btn-outline-secondary" (click)="closeChangeStatusModal()">Annuler</button>
-        <button type="button"
-                class="btn btn-teal-primary"
-                [disabled]="isUpdatingStatus"
-                (click)="confirmChangeStatus()">
-          <span *ngIf="isUpdatingStatus" class="spinner-border spinner-border-sm me-1"></span>
-          <i *ngIf="!isUpdatingStatus" class="bi bi-check2-circle me-1"></i>
-          Appliquer le Changement
-        </button>
-      </div>
+        <ng-container dialog-footer>
+          <button type="button" appUiButton variant="secondary" size="sm" (click)="closeChangeStatusModal()">
+            Annuler
+          </button>
+          <button
+            type="button"
+            appUiButton
+            variant="primary"
+            size="sm"
+            [loading]="isUpdatingStatus()"
+            (click)="confirmChangeStatus()"
+          >
+            <svg lucideCheck [size]="14" />
+            <span>Appliquer le Changement</span>
+          </button>
+        </ng-container>
+      </app-ui-dialog-shell>
     </div>
   </div>
-</div>
-
-<ng-template #loading>
-  <div class="d-flex flex-column align-items-center justify-content-center py-5 min-vh-50 text-center">
-    <div class="spinner-border text-primary mb-3" style="width: 3.5rem; height: 3.5rem;" role="status">
-      <span class="visually-hidden">Chargement...</span>
-    </div>
-    <h5 class="fw-semibold text-dark mb-1">Chargement de la fiche membre...</h5>
-    <p class="text-muted small">Veuillez patienter quelques instants.</p>
-  </div>
-</ng-template>
-
-
+}

@@ -1,16 +1,26 @@
-import {Injectable} from '@angular/core';
+import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
-import {Observable} from 'rxjs';
+import {forkJoin, Observable} from 'rxjs';
 import {map} from 'rxjs/operators';
 import {environment} from '../../../environments/environment';
 import {ResponseEntityApi} from '../models/response-entity-api';
-import {FieldOption, FormFieldDefinition, FormReferentials, FormSchema} from '../models/form-schema.model';
+import {Club, Commission} from '../models/member-data.model';
+import {
+  FieldOption,
+  FormFieldDefinition,
+  FormReferentials,
+  FormSchema,
+  PureReferentials
+} from '../models/form-schema.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class FormReferentialsService {
-  private readonly apiUrl = `${environment.API_URL}/members/form-referentials`;
+  private readonly http = inject(HttpClient);
+  private readonly referentialsUrl = `${environment.API_URL}/referentials`;
+  private readonly clubsUrl = `${environment.API_URL}/clubs/all`;
+  private readonly commissionsUrl = `${environment.API_URL}/commissions/all`;
 
   private static readonly KEY_TO_SOURCE: Record<string, string> = {
     gender: 'GENDER',
@@ -20,14 +30,37 @@ export class FormReferentialsService {
     commissionIds: 'COMMISSIONS',
     coranLevel: 'CORAN_LEVEL',
     arabicProficiency: 'ARABIC_PROFICIENCY',
-    supportTypes: 'SUPPORT_TYPES'
+    supportTypes: 'SUPPORT_TYPES',
+    studiesLevel: 'STUDIES_LEVEL',
+    bacSeries: 'BAC_SERIES',
+    bacMention: 'BAC_MENTION'
   };
 
-  constructor(private http: HttpClient) {}
-
-  getFormReferentials(): Observable<FormReferentials> {
-    return this.http.get<ResponseEntityApi<FormReferentials>>(this.apiUrl).pipe(
+  getPureReferentials(): Observable<PureReferentials> {
+    return this.http.get<ResponseEntityApi<PureReferentials>>(this.referentialsUrl).pipe(
       map(res => res.data)
+    );
+  }
+
+  /**
+   * Agrège les référentiels purs (/referentials) et les structures associatives
+   * (/clubs/all, /commissions/all) pour alimenter les formulaires dynamiques.
+   */
+  getFormReferentials(): Observable<FormReferentials> {
+    return forkJoin({
+      pure: this.getPureReferentials(),
+      clubs: this.http.get<ResponseEntityApi<Club[]>>(this.clubsUrl).pipe(
+        map(res => (res.data || []).map(c => ({value: c.id, label: c.name})))
+      ),
+      commissions: this.http.get<ResponseEntityApi<Commission[]>>(this.commissionsUrl).pipe(
+        map(res => (res.data || []).map(c => ({value: c.id, label: c.name})))
+      )
+    }).pipe(
+      map(({pure, clubs, commissions}) => ({
+        ...pure,
+        clubs,
+        commissions
+      }))
     );
   }
 
@@ -76,6 +109,15 @@ export class FormReferentialsService {
         break;
       case 'SUPPORT_TYPES':
         resolvedOptions = refs.supportTypes;
+        break;
+      case 'STUDIES_LEVEL':
+        resolvedOptions = refs.studiesLevels;
+        break;
+      case 'BAC_SERIES':
+        resolvedOptions = refs.bacSeries;
+        break;
+      case 'BAC_MENTION':
+        resolvedOptions = refs.bacMentions;
         break;
     }
 

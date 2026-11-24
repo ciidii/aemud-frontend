@@ -110,6 +110,7 @@ export class PeriodeMandatDetailComponent implements OnInit {
   readonly isSubmittingProlong = signal(false);
 
   readonly breadcrumbs = computed<UiBreadcrumbItem[]>(() => [
+    { label: 'Tableau de bord', link: '/members/dashboard' },
     { label: 'Mandats', link: '/mandats/list' },
     { label: this.periodeMandat()?.nom ?? 'Détails' },
   ]);

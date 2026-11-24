@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -29,6 +29,7 @@ import {
 import {
   UiAvatarComponent,
   UiBadgeComponent,
+  UiBreadcrumbItem,
   UiButtonDirective,
   UiCardComponent,
   UiDialogShellComponent,
@@ -86,6 +87,12 @@ export class UserDetailsComponent implements OnInit {
   readonly showDeleteModal = signal(false);
   readonly passwordLoading = signal(false);
   readonly isSuperAdmin = signal(false);
+
+  readonly breadcrumbs = computed<UiBreadcrumbItem[]>(() => [
+    { label: 'Tableau de bord', link: '/members/dashboard' },
+    { label: 'Utilisateurs', link: '/users' },
+    { label: this.user()?.username ?? 'Détails' },
+  ]);
 
   passwordForm!: FormGroup;
   currentUser: UserModel | null = null;
