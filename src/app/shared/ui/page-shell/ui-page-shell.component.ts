@@ -20,6 +20,10 @@ const MAX_WIDTH_MAP: Record<UiPageShellSize, string> = {
       <ng-content select="[page-header]" />
 
       <div class="empty:hidden">
+        <ng-content select="[page-tabs]" />
+      </div>
+
+      <div class="empty:hidden">
         <ng-content select="[page-summary]" />
       </div>
 

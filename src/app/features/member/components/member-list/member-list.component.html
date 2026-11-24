@@ -43,44 +43,6 @@
     </div>
   </app-ui-page-header>
 
-  <!-- Bannière Mode Sélection SMS -->
-  @if (isSmsSelectMode()) {
-    <div
-      page-summary
-      role="alert"
-      class="rounded-lg border border-teal-200 dark:border-teal-700/40 bg-brand-soft p-3.5 flex flex-col @md:flex-row @md:items-center @md:justify-between gap-3"
-    >
-      <div class="flex items-start gap-2.5">
-        <span class="h-8 w-8 rounded-md bg-brand text-white inline-flex items-center justify-center shrink-0">
-          <svg lucideMessageCircle [size]="16" />
-        </span>
-        <div>
-          <div class="font-display text-sm font-bold text-ink">Mode sélection SMS activé</div>
-          <p class="text-xs text-ink-muted m-0">
-            Sélectionnez les membres à contacter, puis validez pour la campagne SMS.
-          </p>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <button
-          type="button"
-          appUiButton
-          variant="primary"
-          size="sm"
-          [disabled]="(hasSelection$ | async) === false"
-          (click)="useSelectionForSms()"
-        >
-          <svg lucideUsers [size]="14" />
-          <span>Utiliser ({{ selectedMembersCount$ | async }})</span>
-        </button>
-        <a routerLink="/notifications/sms" appUiButton variant="secondary" size="sm">
-          Quitter le mode SMS
-        </a>
-      </div>
-    </div>
-  }
-
   <!-- Zone 3 : Barre d'outils et filtres -->
   <app-table-filters
     page-toolbar
@@ -231,14 +193,6 @@
               <svg lucidePencil [size]="14" class="text-info-500" />
               <span>Modifier les infos</span>
             </button>
-            <button
-              type="button"
-              (click)="onSendSmsToMember(member, $event)"
-              class="w-full px-3 py-2 text-left text-xs font-medium text-ink bg-transparent border-0 hover:bg-subtle flex items-center gap-2 cursor-pointer"
-            >
-              <svg lucideMessageCircle [size]="14" class="text-success-500" />
-              <span>Envoyer un SMS</span>
-            </button>
             <div class="my-1 border-t border-line"></div>
             <button
               type="button"
@@ -309,14 +263,6 @@
                 >
                   <svg lucidePencil [size]="14" class="text-info-500" />
                   <span>Modifier</span>
-                </button>
-                <button
-                  type="button"
-                  (click)="onSendSmsToMember(member, $event)"
-                  class="w-full px-3 py-2 text-left text-xs font-medium text-ink bg-transparent border-0 hover:bg-subtle flex items-center gap-2"
-                >
-                  <svg lucideMessageCircle [size]="14" class="text-success-500" />
-                  <span>SMS</span>
                 </button>
                 <div class="my-1 border-t border-line"></div>
                 <button
@@ -406,18 +352,6 @@
 
     <!-- Actions groupées dans la barre flottante -->
     <ng-container bulk-actions>
-      @if (!isSmsSelectMode()) {
-        <button type="button" appUiButton variant="accent" size="sm" (click)="toggleSendMessageModal()">
-          <svg lucideMessageCircle [size]="14" />
-          <span>SMS</span>
-        </button>
-      } @else {
-        <button type="button" appUiButton variant="accent" size="sm" (click)="useSelectionForSms()">
-          <svg lucideUsers [size]="14" />
-          <span>Valider campagne</span>
-        </button>
-      }
-
       <button type="button" appUiButton variant="secondary" size="sm" (click)="toggleExportModal()">
         <svg lucideDownload [size]="14" />
         <span>Exporter</span>
@@ -441,13 +375,6 @@
   <app-export-modal
     (close)="toggleExportModal()"
     [searchRequest]="searchParamsForExport$ | async"
-  />
-}
-
-@if (isSendMessageModalOpen()) {
-  <app-send-message-modal
-    [recipientNumbers]="recipientNumbers()"
-    (close)="toggleSendMessageModal()"
   />
 }
 

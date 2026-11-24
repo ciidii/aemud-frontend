@@ -1,9 +1,8 @@
-import {Component, ElementRef, HostListener, inject, OnInit} from '@angular/core';
+import {Component, inject, OnInit} from '@angular/core';
 import {AsyncPipe, NgClass, NgFor, NgIf} from '@angular/common';
 import {Router, RouterLink} from '@angular/router';
 import {AuthHttpService} from "../../../features/auth/services/auth-http.service";
 import {Observable} from "rxjs";
-import {NotificationPopoverComponent} from "../notification-popover/notification-popover.component";
 import {AppStateService} from "../../../core/services/app-state.service";
 import {PeriodeMandatDto} from "../../../features/configuration/periode-mandat/models/periode-mandat.model";
 import {
@@ -17,10 +16,9 @@ import {SessionService} from "../../../core/services/session.service";
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.scss'],
   standalone: true,
-  imports: [RouterLink, NgFor, AsyncPipe, NotificationPopoverComponent, NgIf, NgClass]
+  imports: [RouterLink, NgFor, AsyncPipe, NgIf, NgClass]
 })
 export class HeaderComponent implements OnInit {
-  isPopoverOpen = false;
   mandats$!: Observable<PeriodeMandatDto[]>;
   activeMandat$!: Observable<PeriodeMandatDto | null>;
   appStateService = inject(AppStateService);
@@ -29,7 +27,6 @@ export class HeaderComponent implements OnInit {
   sidebarService = inject(SidebarService);
   router = inject(Router);
   mandatHttpService = inject(PeriodeMandatHttpService);
-  private elementRef = inject(ElementRef);
 
   ngOnInit(): void {
     this.mandats$ = this.appStateService.mandats$;
@@ -97,13 +94,6 @@ export class HeaderComponent implements OnInit {
     const currentUser = this.sessionService.getCurrentUser();
     if (currentUser && currentUser.id) {
       this.router.navigate(['/users/details', currentUser.id]);
-    }
-  }
-
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: Event): void {
-    if (!this.elementRef.nativeElement.contains(event.target)) {
-      this.isPopoverOpen = false;
     }
   }
 }

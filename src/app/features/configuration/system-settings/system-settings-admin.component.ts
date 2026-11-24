@@ -19,7 +19,6 @@ export class SystemSettingsAdminComponent implements OnInit {
   reregistrationFee: number = 1000;
   wavePaymentPhone: string = '+221 77 123 45 67';
   orangeMoneyPhone: string = '+221 78 123 45 67';
-  smsCostPerUnit: number = 20;
 
   private allSettings: SystemSettingModel[] = [];
 
@@ -63,9 +62,6 @@ export class SystemSettingsAdminComponent implements OnInit {
         case 'ORANGE_MONEY_PHONE':
           this.orangeMoneyPhone = s.value || '+221 78 123 45 67';
           break;
-        case 'SMS_COST_PER_UNIT':
-          this.smsCostPerUnit = parseFloat(s.value) || 20;
-          break;
       }
     });
   }
@@ -93,11 +89,6 @@ export class SystemSettingsAdminComponent implements OnInit {
         key: 'ORANGE_MONEY_PHONE',
         value: this.orangeMoneyPhone,
         description: 'Numéro Orange Money officiel AEMUD pour les paiements.'
-      },
-      {
-        key: 'SMS_COST_PER_UNIT',
-        value: this.smsCostPerUnit.toString(),
-        description: 'Coût unitaire d\'un SMS Orange en FCFA.'
       }
     ];
 

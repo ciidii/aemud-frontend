@@ -53,20 +53,20 @@ Phase 0 (Assainissement) ──> Phase 1 (Socle Tokens & Outils) ──> Phase 2
 ---
 
 ## Phase 3 — Migration des Écrans Prioritaires (Mobile-First)
-*Appliquer le Design System sur les parcours les plus utilisés.*
+*Appliquer le Design System sur les parcours essentiels autour des membres.*
 
 1. [x] **Auth** (`auth-layout`, `image-panel`, `login`, `password-forgotten`, `first-connection-password`, `change-password`, `signup`, `unauthorized`) : split screen desktop + hero mobile natif, thème Light/Dark, `appUiButton` + `app-ui-card` + `app-ui-form-field`.
-2. **Membres** (`member-list`, `member-detail`, `member-add`) : tableau -> cartes mobiles, calendrier de cotisations tactile, modales -> bottom sheets.
-3. **Finances & Contributions** (`finance-dashboard`, `finance-desk`, `donations-list`, `receipt-modal`) : cartes KPI Bento Grid, graphiques modernes, reçu imprimable.
+2. [~] **Membres** (`member-list` migré sur `<app-ui-data-table>`, restant : `member-dashboard`, `member-detail`, `member-add`).
+3. [x] **Gouvernance & Mandats** (`mandate/*` : `periode-mandat-list` sur `<app-ui-data-table>`, `periode-mandat-detail`, `periode-mandat-add-edit`, `phase-edit` et timeline responsive).
+4. [x] **Utilisateurs** (`user/*` : `user-list` KPIs + `<app-ui-data-table>`, `user-details`, `user-add`).
 
 ---
 
-## Phase 4 — Modules Secondaires & Finalisation
+## Phase 4 — Paramétrage & Finalisation
 *Terminer la bascule et supprimer définitivement l'ancienne stack.*
 
-- [x] Migrer **Gouvernance & Mandats** (`mandate/*` : `periode-mandat-list` sur `app-ui-data-table`, `periode-mandat-detail`, `periode-mandat-add-edit`, `phase-edit` et timeline responsive).
-- [ ] Migrer **Notifications** (`notification/*`), **Paramétrage** (`configuration/*`) — **Utilisateurs** (`user/*` : `user-list` KPIs + `app-ui-data-table`, `user-details`, `user-add`) déjà migré.
-- [ ] Migrer les dernières icônes `bi-*` vers `lucide-angular`.
+- [ ] Migrer **Paramétrage** (`configuration/*`) et **Tableau de bord / Fiche Membre** vers les atomes `shared/ui/` (dont `<app-ui-tabs>`).
+- [ ] Migrer les dernières icônes `bi-*` vers `lucide-angular` et les appels `ToastrService` vers `ToastService`.
 - [ ] **Retirer définitivement** `bootstrap`, `bootstrap-icons`, `@popperjs/core`, `ngx-toastr` et réactiver `preflight: true` dans Tailwind + normaliser `html { font-size: 100%; }` (`1rem = 16px`).
 - [ ] Mettre en place **Storybook** pour documenter les composants `shared/ui/` de façon vivante.
 

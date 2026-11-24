@@ -67,12 +67,6 @@
         <span class="d-none d-sm-inline">Appel</span>
       </a>
 
-      <!-- SMS Modal -->
-      <button (click)="openSendMessageModal()" class="btn-action-pill btn-message" title="Envoyer un SMS">
-        <i class="bi bi-chat-dots-fill"></i>
-        <span class="d-none d-md-inline">SMS</span>
-      </button>
-
       <!-- Edit Full Profile -->
       <button (click)="openEditFullMemberModal()" class="btn-action-pill btn-edit-profile">
         <i class="bi bi-pencil-square"></i>
@@ -120,14 +114,6 @@
       <span>Profil</span>
     </button>
     <button *ngIf="!isAlumni(member)"
-            (click)="setActiveMobileTab('contributions')"
-            [class.active]="activeMobileTab === 'contributions'"
-            class="seg-tab-btn">
-      <i class="bi bi-calendar2-check-fill"></i>
-      <span>Cotisations</span>
-      <span *ngIf="selectedContributions.length > 0" class="tab-badge">{{ selectedContributions.length }}</span>
-    </button>
-    <button *ngIf="!isAlumni(member)"
             (click)="setActiveMobileTab('timeline')"
             [class.active]="activeMobileTab === 'timeline'"
             class="seg-tab-btn">
@@ -135,8 +121,8 @@
       <span>Inscriptions</span>
     </button>
     <button *ngIf="isAlumni(member)"
-            (click)="setActiveMobileTab('contributions')"
-            [class.active]="activeMobileTab === 'contributions'"
+            (click)="setActiveMobileTab('network')"
+            [class.active]="activeMobileTab === 'network'"
             class="seg-tab-btn">
       <i class="bi bi-award-fill text-emerald"></i>
       <span>Réseau & Mécénat</span>
@@ -552,7 +538,7 @@
       <div class="sidebar-card">
         <div class="sidebar-header">
           <h4 *ngIf="!isSidebarCollapsed && !isAlumni(member)" class="d-flex align-items-center gap-2">
-            <i class="bi bi-wallet2 text-teal"></i> Inscriptions & Cotisations
+            <i class="bi bi-wallet2 text-teal"></i> Inscriptions & Mandats
           </h4>
           <h4 *ngIf="!isSidebarCollapsed && isAlumni(member)" class="d-flex align-items-center gap-2 text-emerald">
             <i class="bi bi-award-fill text-emerald"></i> Réseau & Mécénat Alumni
@@ -570,7 +556,7 @@
           <!-- ======================================================== -->
           <ng-container *ngIf="!isAlumni(member)">
             <!-- 1. REGISTRATION STATUS CARD -->
-            <div *ngIf="(activeMobileTab === 'contributions' || activeMobileTab === 'timeline' || activeMobileTab === 'profile') && registrationOverview"
+            <div *ngIf="(activeMobileTab === 'timeline' || activeMobileTab === 'profile') && registrationOverview"
                  class="registration-status-card">
               <div class="card-header">
                 <h5>Statut d'Inscription Actuel</h5>
@@ -646,74 +632,9 @@
               </div>
             </div>
 
-            <!-- 2. SUBSCRIPTION STATUS SECTION -->
-            <div *ngIf="activeMobileTab === 'contributions' || activeMobileTab === 'profile'" class="sidebar-section">
-              <div class="section-title-row">
-                <h5>État des Cotisations</h5>
-              </div>
-
-              <div class="cotisation-header">
-                <div class="year-selector-group">
-                  <label for="subscription-phase">Phase active :</label>
-                  <select
-                    (change)="onPhaseChange($event)"
-                    class="form-select-sm w-100 form-select-phase"
-                    id="subscription-phase"
-                  >
-                    <option
-                      *ngFor="let phase of activeMandat?.phases"
-                      [value]="phase.id"
-                      [selected]="phase.id === selectedPhaseId"
-                    >
-                      {{ phase.nom }} ({{ formatArrayDate(phase.dateDebut) }} - {{ formatArrayDate(phase.dateFin) }})
-                    </option>
-                  </select>
-                </div>
-              </div>
-
-              <div *ngIf="contributionSummary" class="cotisation-summary">
-                <div class="summary-item">
-                  <span class="summary-value text-teal">{{ contributionSummary.totalPaid | currency:'XOF':'symbol':'1.0-0' }}</span>
-                  <span class="summary-label">Total Payé</span>
-                </div>
-                <div class="summary-item">
-                  <span class="summary-value text-danger">{{ contributionSummary.totalDue | currency:'XOF':'symbol':'1.0-0' }}</span>
-                  <span class="summary-label">Restant Dû</span>
-                </div>
-                <div class="summary-item">
-                  <span class="summary-value text-dark">{{ contributionSummary.completionRate }}</span>
-                  <span class="summary-label">Complétion</span>
-                </div>
-              </div>
-
-              <!-- Calendar component -->
-              <app-contribution-calendar
-                (monthClicked)="handleMonthClick($event)"
-                [calendar]="contributionData?.calendrier || []"
-                [selectedMonths]="selectedContributions">
-              </app-contribution-calendar>
-
-              <!-- Multi-Select payment floating / inline dock -->
-              <div *ngIf="selectedContributions.length > 0" class="multi-select-bar">
-                <div class="selection-info">
-                  <strong>{{ selectedContributions.length }} mois sélectionnés</strong>
-                  <span class="selection-amount">Total : {{ selectedTotalAmount | currency:'XOF':'symbol':'1.0-0' }}</span>
-                </div>
-                <button (click)="openRecordPaymentModal()" class="btn-record-payment">
-                  <i class="bi bi-credit-card-2-front-fill me-1"></i> Encaisser
-                </button>
-              </div>
-
-              <div class="cotisation-actions">
-                <button (click)="sendContributionReminder()" class="btn-reminder">
-                  <i class="bi bi-bell"></i> Envoyer un rappel de cotisation
-                </button>
-              </div>
-            </div>
-
             <hr class="sidebar-divider" *ngIf="activeMobileTab === 'profile'">
 
-            <!-- 3. REGISTRATION TIMELINE SECTION -->
+            <!-- 2. REGISTRATION TIMELINE SECTION -->
             <div *ngIf="activeMobileTab === 'timeline' || activeMobileTab === 'profile'" class="sidebar-section">
               <div class="section-title-row">
                 <h5>Historique des Inscriptions</h5>
@@ -843,9 +764,6 @@
                 </ng-template>
 
                 <div class="mt-4 d-flex flex-column gap-2">
-                  <button (click)="openSendMessageModal()" class="btn btn-outline-success btn-sm w-100 py-2 d-flex align-items-center justify-content-center gap-2">
-                    <i class="bi bi-chat-dots-fill"></i> Solliciter par SMS
-                  </button>
                   <a *ngIf="member.contactInfo?.numberPhone"
                      [href]="getWhatsAppUrl(member.contactInfo.numberPhone)"
                      target="_blank"
@@ -894,16 +812,8 @@
 
 <app-confirm-delete-modal (close)="toggleDeleteModal()" (confirm)="onDeleteConfirmed()" *ngIf="isDeleteModalOpen"
                           [itemCount]="1"></app-confirm-delete-modal>
-<app-send-message-modal (close)="closeSendMessageModal()" *ngIf="isSendMessageModalOpen"></app-send-message-modal>
 <app-export-modal (close)="closeExportModal()" *ngIf="isExportModalOpen"
                   [searchRequest]="searchParamsForExport"></app-export-modal>
-
-<!-- Record Payment Modal -->
-<app-record-payment-modal (close)="handleClosePaymentModal()"
-                          (save)="handleSavePayment($event)"
-                          *ngIf="isRecordPaymentModalOpen"
-                          [contributions]="selectedContributions">
-</app-record-payment-modal>
 
 <!-- Edit Personal Info Modal -->
 <app-edit-personal-info-modal

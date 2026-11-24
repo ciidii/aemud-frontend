@@ -51,21 +51,14 @@ export const routes: Routes = [
         path: 'configurations',
         loadChildren: () => import('./features/configuration/config.routes').then(m => m.CONFIG_ROUTES),
         canActivate: [authGuard],
-        title: 'engagements',
+        title: 'Paramétrage',
         data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.USER]}
       },
       {
-        path: 'contributions',
-        loadChildren: () => import('./features/contribution/contribution.route').then(m => m.CONTRIBUTION_ROUTES),
+        path: 'organisation',
+        loadChildren: () => import('./features/organisation/organisation.routes').then(m => m.ORGANISATION_ROUTES),
         canActivate: [authGuard],
-        title: 'Contributions',
-        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.USER]}
-      },
-      {
-        path: 'notifications',
-        loadChildren: () => import('./features/notification/notification.route').then(m => m.NOTIFICATIONS_ROUTES),
-        canActivate: [authGuard],
-        title: 'Notifications',
+        title: 'Organisation associative',
         data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.USER]}
       },
       {

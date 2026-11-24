@@ -11,14 +11,13 @@ import {
 } from "../../../features/configuration/periode-mandat/services/periode-mandat-http.service";
 import {PeriodeMandatDto} from "../../../features/configuration/periode-mandat/models/periode-mandat.model";
 import {Role} from "../../../core/models/user.model";
-import {NotificationPopoverComponent} from "../notification-popover/notification-popover.component";
 
 @Component({
     selector: 'app-aside-bare',
     templateUrl: './aside-bare.component.html',
     styleUrls: ['./aside-bare.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [RouterLinkActive, RouterLink, AsyncPipe, NgClass, NotificationPopoverComponent]
+    imports: [RouterLinkActive, RouterLink, AsyncPipe, NgClass]
 })
 export class AsideBareComponent implements OnInit {
   protected sideBareService = inject(SidebarService);
@@ -35,7 +34,6 @@ export class AsideBareComponent implements OnInit {
   mandats$!: Observable<PeriodeMandatDto[]>;
   activeMandat$!: Observable<PeriodeMandatDto | null>;
   isMandatDropdownOpen = false;
-  isNotificationPopoverOpen = false;
 
   ngOnInit(): void {
     this.mandats$ = this.appStateService.mandats$;
@@ -45,31 +43,21 @@ export class AsideBareComponent implements OnInit {
   toggleCollapse(): void {
     this.sideBareService.toggleCollapse();
     this.isMandatDropdownOpen = false;
-    this.isNotificationPopoverOpen = false;
   }
 
   closeMobile(): void {
     this.sideBareService.closeMobile();
     this.isMandatDropdownOpen = false;
-    this.isNotificationPopoverOpen = false;
   }
 
   onNavItemClick(): void {
     this.sideBareService.closeOnNavigate();
     this.isMandatDropdownOpen = false;
-    this.isNotificationPopoverOpen = false;
   }
 
   toggleMandatDropdown(event: Event): void {
     event.stopPropagation();
     this.isMandatDropdownOpen = !this.isMandatDropdownOpen;
-    this.isNotificationPopoverOpen = false;
-  }
-
-  toggleNotificationPopover(event: Event): void {
-    event.stopPropagation();
-    this.isNotificationPopoverOpen = !this.isNotificationPopoverOpen;
-    this.isMandatDropdownOpen = false;
   }
 
   onMandatChange(mandat: PeriodeMandatDto): void {
@@ -136,7 +124,6 @@ export class AsideBareComponent implements OnInit {
   onDocumentClick(event: Event): void {
     if (!this.elementRef.nativeElement.contains(event.target)) {
       this.isMandatDropdownOpen = false;
-      this.isNotificationPopoverOpen = false;
     }
   }
 }

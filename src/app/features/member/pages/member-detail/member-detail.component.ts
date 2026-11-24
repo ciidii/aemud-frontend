@@ -20,17 +20,14 @@ import {
   PersonalInfo,
   ReligiousKnowledge,
 } from "../../../../core/models/member-data.model";
-import {filter, forkJoin, map, Observable, of, shareReplay, take} from "rxjs";
+import {filter, forkJoin, Observable, of, shareReplay, take} from "rxjs";
 import {PhaseStatus} from "../../../../core/models/phaseStatus.enum";
 import {ReregisterModalComponent} from "./reregister-modal/reregister-modal.component";
 import {
   ConfirmDeleteModalComponent
 } from "../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component";
 import {MemberStateService} from "../../services/member.state.service";
-import {SendMessageModalComponent} from "../../components/member-list/send-message-modal/send-message-modal.component";
 import {ExportModalComponent} from "../../components/member-list/export-modal/export-modal.component";
-import {ContributionService} from "../../../contribution/services/contribution.service";
-import {RecordPaymentModalComponent} from "./record-payment-modal/record-payment-modal.component";
 import {NotificationService} from "../../../../core/services/notification.service";
 import {ToDatePipe} from "../../../../shared/pipes/to-date.pipe";
 import {EditPersonalInfoModalComponent} from "./edit-personal-info-modal/edit-personal-info-modal.component";
@@ -51,8 +48,6 @@ import {EditBourseInfoModalComponent} from "./edit-bourse-info-modal/edit-bourse
 import {BourseModel} from "../../../../core/models/bourse.model";
 import {AppStateService} from "../../../../core/services/app-state.service";
 import {MandateTimelineItem, RegistrationOverview} from "../../../../core/models/timeline.model";
-import {ContributionCalendarComponent} from "../../components/contribution-calendar/contribution-calendar.component";
-import {ContributionData, ContributionMonth} from "../../../../core/models/contribution-data.model";
 import {PeriodeMandatDto} from "../../../configuration/periode-mandat/models/periode-mandat.model";
 import {PhaseModel} from "../../../configuration/periode-mandat/models/phase.model";
 import {RegistrationModel} from "../../../../core/models/RegistrationModel";
@@ -67,7 +62,7 @@ import {SystemSettingsService} from "../../../configuration/services/system-sett
 
 @Component({
     selector: 'app-member-detail',
-    imports: [AsyncPipe, CurrencyPipe, NgIf, ReregisterModalComponent, NgForOf, ConfirmDeleteModalComponent, SendMessageModalComponent, ExportModalComponent, NgClass, RecordPaymentModalComponent, ToDatePipe, DatePipe, EditPersonalInfoModalComponent, EditContactInfoModalComponent, EditAcademicInfoModalComponent, EditEngagementsModalComponent, EditReligiousKnowledgeModalComponent, EditAddressInfoModalComponent, EditBourseInfoModalComponent, NgSwitch, NgSwitchCase, ContributionCalendarComponent, DynamicFormComponent, FormsModule],
+    imports: [AsyncPipe, CurrencyPipe, NgIf, ReregisterModalComponent, NgForOf, ConfirmDeleteModalComponent, ExportModalComponent, NgClass, ToDatePipe, DatePipe, EditPersonalInfoModalComponent, EditContactInfoModalComponent, EditAcademicInfoModalComponent, EditEngagementsModalComponent, EditReligiousKnowledgeModalComponent, EditAddressInfoModalComponent, EditBourseInfoModalComponent, NgSwitch, NgSwitchCase, DynamicFormComponent, FormsModule],
     templateUrl: './member-detail.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './member-detail.component.scss'
@@ -78,10 +73,8 @@ export class MemberDetailComponent implements OnInit {
   timeline$!: Observable<MandateTimelineItem[]>;
   isReregisterModalOpen = false;
   isDeleteModalOpen = false;
-  isSendMessageModalOpen = false;
   isExportModalOpen = false;
   isActionsDropdownOpen = false;
-  isRecordPaymentModalOpen = false;
   isSidebarCollapsed = false;
   isEditPersonalInfoModalOpen = false;
   isEditContactInfoModalOpen = false;
@@ -92,7 +85,7 @@ export class MemberDetailComponent implements OnInit {
   isEditBourseInfoModalOpen = false;
 
   // Mobile Segmented Tab state
-  activeMobileTab: 'profile' | 'contributions' | 'timeline' = 'profile';
+  activeMobileTab: 'profile' | 'network' | 'timeline' = 'profile';
 
   // Fee payment modal
   isPayFeeModalOpen = false;
@@ -112,11 +105,6 @@ export class MemberDetailComponent implements OnInit {
   prefilledMemberValues: Record<string, any> = {};
   isUpdatingMember = false;
 
-  // Contribution data
-  contributionData: ContributionData | null = null;
-  selectedContributions: ContributionMonth[] = [];
-  contributionSummary: { totalPaid: number; totalDue: number; completionRate: string; } | null = null;
-
   currentMember: MemberDataResponse | null = null;
   selectedPhaseId: string | null = null;
   availableMandats: PeriodeMandatDto[] = [];
@@ -130,16 +118,11 @@ export class MemberDetailComponent implements OnInit {
   private formReferentialsService = inject(FormReferentialsService);
   private systemSettingsService = inject(SystemSettingsService);
   private memberStateService = inject(MemberStateService);
-  private contributionService = inject(ContributionService);
   private notificationService = inject(NotificationService);
   private location = inject(Location)
   private memberId: string | null = null;
 
-  get selectedTotalAmount(): number {
-    return this.selectedContributions.reduce((sum, item) => sum + (item.montantDu - item.montantPaye), 0);
-  }
-
-  setActiveMobileTab(tab: 'profile' | 'contributions' | 'timeline'): void {
+  setActiveMobileTab(tab: 'profile' | 'network' | 'timeline'): void {
     this.activeMobileTab = tab;
   }
 
@@ -335,18 +318,6 @@ export class MemberDetailComponent implements OnInit {
     this.isReregisterModalOpen = !this.isReregisterModalOpen;
   }
 
-  openSendMessageModal(): void {
-    if (!this.memberId) return;
-    this.memberStateService.clearSelection();
-    this.memberStateService.toggleMemberSelection(this.memberId);
-    this.isSendMessageModalOpen = true;
-  }
-
-  closeSendMessageModal(): void {
-    this.isSendMessageModalOpen = false;
-    this.memberStateService.clearSelection();
-  }
-
   openExportModal(): void {
     if (!this.memberId) return;
     this.isExportModalOpen = true;
@@ -368,68 +339,6 @@ export class MemberDetailComponent implements OnInit {
 
   toggleSidebar(): void {
     this.isSidebarCollapsed = !this.isSidebarCollapsed;
-  }
-
-  onPhaseChange(event: Event): void {
-    const selectedId = (event.target as HTMLSelectElement).value;
-    this.selectedPhaseId = selectedId;
-    this.selectedContributions = [];
-    if (this.selectedPhaseId) {
-      this.loadContributionData(this.selectedPhaseId);
-    }
-  }
-
-  loadContributionData(phaseId: string): void {
-    if (!this.memberId) return;
-
-    this.contributionService.getContributionCalendar(this.memberId, phaseId)
-      .pipe(map(response => response.data))
-      .subscribe({
-        next: (data) => {
-          this.contributionData = data;
-          this.calculateSummary(data);
-        },
-        error: (err) => {
-          console.error('Failed to load contribution data', err);
-          this.notificationService.showError("Échec du chargement des cotisations.");
-        }
-      });
-  }
-
-  handleMonthClick(month: ContributionMonth): void {
-    const index = this.selectedContributions.findIndex(c => c.idContribution === month.idContribution);
-    if (index > -1) {
-      this.selectedContributions.splice(index, 1); // Deselect
-    } else {
-      this.selectedContributions.push(month); // Select
-    }
-  }
-
-  openRecordPaymentModal(): void {
-    if (this.selectedContributions.length > 0) {
-      this.isRecordPaymentModalOpen = true;
-    }
-  }
-
-  handleClosePaymentModal(): void {
-    this.isRecordPaymentModalOpen = false;
-  }
-
-  handleSavePayment(paymentData: { contributionsID: string[], payementMethode: string }): void {
-    this.contributionService.recordPayment(paymentData).subscribe({
-      next: () => {
-        this.notificationService.showSuccess(`${paymentData.contributionsID.length} mois payés avec succès.`);
-        this.selectedContributions = []; // Clear selection
-        if (this.selectedPhaseId) {
-          this.loadContributionData(this.selectedPhaseId);
-        }
-        this.handleClosePaymentModal();
-      },
-      error: (err) => {
-        this.notificationService.showError("Échec de l'enregistrement du paiement.");
-        console.error('Failed to record payment', err);
-      }
-    });
   }
 
   handleSaveRegistration(formData: any): void {
@@ -461,11 +370,6 @@ export class MemberDetailComponent implements OnInit {
         console.error('Failed to delete member', err);
       }
     });
-  }
-
-  sendContributionReminder(): void {
-    // TODO: Implement actual logic
-    console.log(`Sending contribution reminder for member ${this.memberId} for the phase ${this.selectedPhaseId}.`);
   }
 
   goBack() {
@@ -516,7 +420,7 @@ export class MemberDetailComponent implements OnInit {
       this.availableMandats = mandats;
     });
 
-    // 3. Charger le mandat actif et le calendrier des cotisations
+    // 3. Charger le mandat actif
     this.appStateService.activeMandat$.pipe(
       filter((m): m is PeriodeMandatDto => m !== null),
       take(1)
@@ -526,11 +430,9 @@ export class MemberDetailComponent implements OnInit {
 
       if (activePhaseInMandate) {
         this.selectedPhaseId = activePhaseInMandate.id;
-        this.loadContributionData(activePhaseInMandate.id);
       } else if (activeMandat.phases && activeMandat.phases.length > 0) {
         const fallbackPhase = activeMandat.phases[0];
         this.selectedPhaseId = fallbackPhase.id;
-        this.loadContributionData(fallbackPhase.id);
       }
     });
   }
@@ -544,22 +446,6 @@ export class MemberDetailComponent implements OnInit {
     timeline$.pipe(take(1)).subscribe(timeline => {
       this.registrationOverview = this.buildRegistrationOverview(timeline);
     });
-  }
-
-  private calculateSummary(data: ContributionData): void {
-    const allMonths = data.calendrier.flatMap(y => y.mois);
-    const applicableContributions = allMonths.filter(c => c.status !== 'NOT_APPLICABLE');
-
-    const totalPaid = applicableContributions.reduce((sum, c) => sum + c.montantPaye, 0);
-    const totalDue = applicableContributions.reduce((sum, c) => c.status !== 'PAID' ? sum + (c.montantDu - c.montantPaye) : sum, 0);
-    const paidCount = applicableContributions.filter(c => c.status === 'PAID').length;
-    const totalCount = applicableContributions.length;
-
-    this.contributionSummary = {
-      totalPaid,
-      totalDue,
-      completionRate: `${paidCount}/${totalCount} mois`
-    };
   }
 
   private buildRegistrationOverview(timeline: MandateTimelineItem[]): RegistrationOverview {

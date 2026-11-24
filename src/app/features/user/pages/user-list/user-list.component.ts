@@ -78,7 +78,7 @@ export class UserListComponent implements OnInit {
   readonly totalPages = signal(1);
 
   readonly breadcrumbs: UiBreadcrumbItem[] = [
-    { label: 'Tableau de bord', link: '/members/list-contribution' },
+    { label: 'Tableau de bord', link: '/members/dashboard' },
     { label: 'Administration' },
     { label: 'Utilisateurs' },
   ];

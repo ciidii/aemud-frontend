@@ -92,7 +92,7 @@
       <span class="group-title">Principal</span>
       <ul class="nav-items">
         <li class="nav-item">
-          <a class="nav-link" routerLink="/members/list-contribution" routerLinkActive="active" (click)="onNavItemClick()">
+          <a class="nav-link" routerLink="/members/dashboard" routerLinkActive="active" (click)="onNavItemClick()">
             <i class="bi bi-speedometer2"></i>
             <span class="nav-text">Tableau de bord</span>
             <span class="tooltip-text">Tableau de bord</span>
@@ -126,81 +126,11 @@
             <span class="tooltip-text">Gouvernance & Mandats</span>
           </a>
         </li>
-      </ul>
-    </div>
-
-    <!-- Groupe: Finances -->
-    <div class="nav-group">
-      <span class="group-title">Finances</span>
-      <ul class="nav-items">
         <li class="nav-item">
-          <a [routerLinkActiveOptions]="{exact: true}" class="nav-link" routerLink="/contributions"
-            routerLinkActive="active" (click)="onNavItemClick()">
-            <i class="bi bi-wallet2"></i>
-            <span class="nav-text">Cotisations</span>
-            <span class="tooltip-text">Gestion des Cotisations</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/contributions/new" routerLinkActive="active" (click)="onNavItemClick()">
-            <i class="bi bi-plus-circle"></i>
-            <span class="nav-text">Nouvelle Contrib.</span>
-            <span class="tooltip-text">Enregistrer Contribution</span>
-          </a>
-        </li>
-      </ul>
-    </div>
-
-    <!-- Groupe: Communication -->
-    <div class="nav-group">
-      <span class="group-title">Communication</span>
-      <ul class="nav-items">
-        <!-- Notification Trigger Item -->
-        <li class="nav-item notification-item-wrapper">
-          <button (click)="toggleNotificationPopover($event)"
-            class="nav-link notification-link-btn"
-            [class.active]="isNotificationPopoverOpen"
-            type="button">
-            <i class="bi bi-bell-fill"></i>
-            <span class="nav-text">Notifications</span>
-            <span class="nav-counter-badge">10</span>
-            <span class="tooltip-text">Notifications (10 non lues)</span>
-          </button>
-
-          <!-- Floating Popover -->
-          @if (isNotificationPopoverOpen) {
-            <div class="notification-sidebar-popover shadow-lg">
-              <app-notification-popover></app-notification-popover>
-            </div>
-          }
-        </li>
-
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/notifications/dashboard" routerLinkActive="active" (click)="onNavItemClick()">
-            <i class="bi bi-graph-up-arrow"></i>
-            <span class="nav-text">Vue d'ensemble</span>
-            <span class="tooltip-text">Dashboard Communication</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/notifications/campaigns" routerLinkActive="active" (click)="onNavItemClick()">
-            <i class="bi bi-send"></i>
-            <span class="nav-text">Campagnes</span>
-            <span class="tooltip-text">Campagnes SMS & Email</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/notifications/templates" routerLinkActive="active" (click)="onNavItemClick()">
-            <i class="bi bi-file-earmark-text"></i>
-            <span class="nav-text">Modèles</span>
-            <span class="tooltip-text">Modèles de messages</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/notifications/audiences" routerLinkActive="active" (click)="onNavItemClick()">
-            <i class="bi bi-people-fill"></i>
-            <span class="nav-text">Audiences</span>
-            <span class="tooltip-text">Groupes de destinataires</span>
+          <a class="nav-link" routerLink="/organisation" routerLinkActive="active" (click)="onNavItemClick()">
+            <i class="bi bi-diagram-3"></i>
+            <span class="nav-text">Organisation</span>
+            <span class="tooltip-text">Organisation associative</span>
           </a>
         </li>
       </ul>

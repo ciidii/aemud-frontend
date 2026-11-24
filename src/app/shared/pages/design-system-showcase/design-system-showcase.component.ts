@@ -2,19 +2,21 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 import {
   LucideArrowLeft,
+  LucideCalendarRange,
+  LucideLayers,
   LucideMonitor,
   LucideMoon,
   LucidePalette,
   LucidePlus,
   LucideSearch,
   LucideSend,
+  LucideShieldCheck,
   LucideSlidersHorizontal,
   LucideSmartphone,
   LucideSun,
   LucideTablet,
   LucideTrendingUp,
   LucideUsers,
-  LucideWallet,
 } from '@lucide/angular';
 import { ThemeService } from '../../../core/services/theme.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -33,8 +35,11 @@ import {
   UiPageHeaderComponent,
   UiPageShellComponent,
   UiSkeletonComponent,
+  UiTabComponent,
+  UiTabIconDirective,
   UiTableCellDirective,
   UiTableColumn,
+  UiTabsComponent,
   UiToolbarComponent,
 } from '../../ui';
 import { DesignSystemDemoDialogComponent } from './design-system-demo-dialog.component';
@@ -60,10 +65,15 @@ type ShowcaseSection = 'all' | 'structure' | 'foundations' | 'atoms' | 'feedback
     LucideSend,
     LucideTrendingUp,
     LucideUsers,
-    LucideWallet,
+    LucideLayers,
+    LucideCalendarRange,
+    LucideShieldCheck,
     UiPageShellComponent,
     UiPageHeaderComponent,
     UiToolbarComponent,
+    UiTabsComponent,
+    UiTabComponent,
+    UiTabIconDirective,
     UiKpiCardComponent,
     UiDataTableComponent,
     UiTableCellDirective,
@@ -170,22 +180,18 @@ type ShowcaseSection = 'all' | 'structure' | 'foundations' | 'atoms' | 'feedback
         </div>
 
         <!-- Category Tabs -->
-        <div class="max-w-[1400px] mx-auto px-3 sm:px-6 pb-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          @for (tab of tabs; track tab.id) {
-            <button
-              type="button"
-              (click)="activeSection.set(tab.id)"
-              class="px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              [class.bg-brand]="activeSection() === tab.id"
-              [class.text-white]="activeSection() === tab.id"
-              [class.border-brand]="activeSection() === tab.id"
-              [class.bg-surface]="activeSection() !== tab.id"
-              [class.text-ink-muted]="activeSection() !== tab.id"
-              [class.border-line]="activeSection() !== tab.id"
-            >
-              {{ tab.label }}
-            </button>
-          }
+        <div class="max-w-[1400px] mx-auto px-3 sm:px-6 pb-2.5">
+          <app-ui-tabs
+            variant="pills"
+            size="sm"
+            [navOnly]="true"
+            [(activeTab)]="activeSection"
+            ariaLabel="Sections du Design System"
+          >
+            @for (tab of tabs; track tab.id) {
+              <app-ui-tab [id]="tab.id" [label]="tab.label" />
+            }
+          </app-ui-tabs>
         </div>
       </header>
 
@@ -209,7 +215,7 @@ type ShowcaseSection = 'all' | 'structure' | 'foundations' | 'atoms' | 'feedback
                     page-header
                     [breadcrumbs]="demoBreadcrumbs"
                     title="Annuaire des Membres"
-                    subtitle="Structure type partagée : Fil d'Ariane, Titre + Meta, KPIs, Barre d'outils, Contenu adaptatif et Pied de page."
+                    subtitle="Structure type partagée : Fil d'Ariane, Onglets, KPIs, Barre d'outils, Contenu adaptatif et Pied de page."
                   >
                     <ng-container title-meta>
                       <app-ui-badge variant="brand" [dot]="true">148 membres</app-ui-badge>
@@ -224,43 +230,62 @@ type ShowcaseSection = 'all' | 'structure' | 'foundations' | 'atoms' | 'feedback
                     </div>
                   </app-ui-page-header>
 
-                  <!-- Zone 2 : Bandeau KPI uniforme -->
+                  <!-- Zone 2 : Onglets de page unifiés ([page-tabs]) -->
+                  <app-ui-tabs
+                    page-tabs
+                    variant="underline"
+                    [navOnly]="true"
+                    [(activeTab)]="demoPageTab"
+                    ariaLabel="Filtres principaux"
+                  >
+                    <app-ui-tab id="all" label="Tous les membres" [badge]="148">
+                      <ng-template appTabIcon><svg lucideUsers [size]="15" /></ng-template>
+                    </app-ui-tab>
+                    <app-ui-tab id="students" label="Étudiants" [badge]="116">
+                      <ng-template appTabIcon><svg lucideCalendarRange [size]="15" /></ng-template>
+                    </app-ui-tab>
+                    <app-ui-tab id="alumni" label="Alumni" [badge]="32">
+                      <ng-template appTabIcon><svg lucideShieldCheck [size]="15" /></ng-template>
+                    </app-ui-tab>
+                  </app-ui-tabs>
+
+                  <!-- Zone 3 : Bandeau KPI uniforme -->
                   <div page-summary class="grid grid-cols-1 @sm:grid-cols-2 @xl:grid-cols-4 gap-3">
                     <app-ui-kpi-card
                       variant="highlight"
-                      label="Total Collecté"
-                      value="1 450 000"
-                      unit="FCFA"
+                      label="Total Inscrits"
+                      value="148"
+                      unit="membres"
                       subtext="Mandat en cours"
                       trend="+12%"
                     >
                       <span kpi-icon class="h-8 w-8 rounded-md bg-white/15 text-gold-300 inline-flex items-center justify-center">
-                        <svg lucideWallet [size]="16" />
+                        <svg lucideUsers [size]="16" />
                       </span>
                     </app-ui-kpi-card>
 
                     <app-ui-kpi-card
-                      label="Membres Actifs"
+                      label="Inscriptions Validées"
                       value="124"
                       subtext="Sur 148 enregistrés"
                       trend="83%"
                       trendTone="positive"
                     >
                       <span kpi-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
-                        <svg lucideUsers [size]="16" />
+                        <svg lucideShieldCheck [size]="16" />
                       </span>
                     </app-ui-kpi-card>
 
                     <app-ui-kpi-card
-                      label="En Retard"
+                      label="En Attente"
                       value="14"
-                      subtext="Relance SMS prête"
+                      subtext="Validation requise"
                       trend="-3"
                       trendTone="negative"
                     />
 
                     <app-ui-kpi-card
-                      label="Alumni & Mécènes"
+                      label="Alumni & Anciens"
                       value="32"
                       subtext="Recensement actif"
                       trend="Stable"
@@ -317,6 +342,59 @@ type ShowcaseSection = 'all' | 'structure' | 'foundations' | 'atoms' | 'feedback
                   </app-ui-data-table>
                 </app-ui-page-shell>
               </div>
+
+              <!-- Aperçu dédié : Variantes d'Onglets -->
+              <app-ui-card padding="lg">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <div>
+                    <h3 class="font-display text-base @md:text-lg font-bold text-ink m-0">
+                      Système d'Onglets Unifié (app-ui-tabs)
+                    </h3>
+                    <p class="text-xs text-ink-muted m-0 mt-0.5">
+                      Navigation clavier (Flèches / Home / End), défilement horizontal sur mobile et 3 variantes.
+                    </p>
+                  </div>
+                  <app-ui-badge variant="brand" size="sm">WCAG Tablist</app-ui-badge>
+                </div>
+
+                <div class="flex flex-col gap-5">
+                  <div>
+                    <div class="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-2">
+                      Variante Underline (Pages multi-sections)
+                    </div>
+                    <app-ui-tabs variant="underline" [(activeTab)]="demoTabsUnderline">
+                      <app-ui-tab id="profil" label="Profil & Identité">
+                        <ng-template appTabIcon><svg lucideUsers [size]="15" /></ng-template>
+                        <div class="rounded-md bg-subtle/60 border border-line p-3 text-xs text-ink-muted">
+                          Contenu de l'onglet Profil — s'adapte automatiquement en Light &amp; Dark mode.
+                        </div>
+                      </app-ui-tab>
+                      <app-ui-tab id="mandats" label="Mandats & Phases" [badge]="4">
+                        <ng-template appTabIcon><svg lucideLayers [size]="15" /></ng-template>
+                        <div class="rounded-md bg-subtle/60 border border-line p-3 text-xs text-ink-muted">
+                          Historique des phases et inscriptions par mandat.
+                        </div>
+                      </app-ui-tab>
+                      <app-ui-tab id="archive" label="Archives" [disabled]="true">
+                        <div class="text-xs text-ink-muted">Désactivé</div>
+                      </app-ui-tab>
+                    </app-ui-tabs>
+                  </div>
+
+                  <div class="grid grid-cols-1 @md:grid-cols-2 gap-4 pt-4 border-t border-line">
+                    <div>
+                      <div class="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-2">
+                        Variante Segmented
+                      </div>
+                      <app-ui-tabs variant="segmented" size="sm" [(activeTab)]="demoTabsSegmented" [navOnly]="true">
+                        <app-ui-tab id="week" label="7 jours" />
+                        <app-ui-tab id="month" label="Mandat" [badge]="148" />
+                        <app-ui-tab id="all" label="Tout" />
+                      </app-ui-tabs>
+                    </div>
+                  </div>
+                </div>
+              </app-ui-card>
             </section>
           }
 
@@ -427,15 +505,15 @@ type ShowcaseSection = 'all' | 'structure' | 'foundations' | 'atoms' | 'feedback
                     <app-ui-avatar name="Moussa Sow" size="lg" status="busy" />
                   </div>
                   <div class="@sm:text-right">
-                    <div class="text-xs text-ink-muted">Trésorerie (tabular-nums)</div>
-                    <div class="font-mono text-lg @sm:text-xl font-bold tabular-nums text-ink">1 450 000 FCFA</div>
+                    <div class="text-xs text-ink-muted">Effectif (tabular-nums)</div>
+                    <div class="font-mono text-lg @sm:text-xl font-bold tabular-nums text-ink">1 450 membres</div>
                   </div>
                 </div>
 
                 <div class="p-3 rounded-md bg-subtle flex items-center justify-between gap-2 text-sm">
                   <span class="inline-flex items-center gap-2 text-ink min-w-0">
                     <svg lucideTrendingUp [size]="16" class="text-success-500 shrink-0" />
-                    <span class="truncate">Taux de recouvrement</span>
+                    <span class="truncate">Taux de réinscription</span>
                   </span>
                   <span class="font-mono font-bold tabular-nums text-success-700 dark:text-emerald-300 shrink-0">+14.2%</span>
                 </div>
@@ -456,7 +534,7 @@ type ShowcaseSection = 'all' | 'structure' | 'foundations' | 'atoms' | 'feedback
                       <svg lucidePlus [size]="14" />
                       <span>Modale / Sheet</span>
                     </button>
-                    <button type="button" appUiButton variant="secondary" size="sm" (click)="toast.success('Cotisation enregistrée avec succès')">
+                    <button type="button" appUiButton variant="secondary" size="sm" (click)="toast.success('Membre enregistré avec succès')">
                       Succès
                     </button>
                     <button type="button" appUiButton variant="secondary" size="sm" (click)="toast.warning('Mandat arrivant à échéance')">
@@ -472,11 +550,11 @@ type ShowcaseSection = 'all' | 'structure' | 'foundations' | 'atoms' | 'feedback
               <div class="grid grid-cols-1 @md:grid-cols-3 gap-4">
                 <app-ui-skeleton variant="kpi" />
                 <app-ui-empty-state
-                  title="Aucune cotisation"
-                  description="Aucun paiement enregistré pour cette période."
+                  title="Aucun membre trouvé"
+                  description="Aucun dossier ne correspond aux filtres sélectionnés."
                 >
                   <button actions type="button" appUiButton variant="primary" size="sm">
-                    Enregistrer un paiement
+                    Ajouter un membre
                   </button>
                 </app-ui-empty-state>
                 <app-ui-error-state
@@ -496,7 +574,7 @@ type ShowcaseSection = 'all' | 'structure' | 'foundations' | 'atoms' | 'feedback
                 </div>
                 <div class="font-display text-2xl font-bold text-white mb-1">2025 — 2026</div>
                 <p class="text-sm text-teal-100/80 m-0 mb-4">
-                  Prototype de carte KPI / Bannière avant intégration dans Finance &amp; Mandats.
+                  Prototype de carte KPI / Bannière avant intégration dans Mandats &amp; Membres.
                 </p>
                 <button type="button" appUiButton variant="accent" size="sm" class="w-full @sm:w-auto" (click)="toast.info('Aperçu validé')">
                   <svg lucideSend [size]="14" />
@@ -534,7 +612,10 @@ export class DesignSystemShowcaseComponent {
 
   readonly isSimulatingLoad = signal(false);
   readonly viewport = signal<PreviewViewport>('desktop');
-  readonly activeSection = signal<ShowcaseSection>('all');
+  readonly activeSection = signal<string>('all');
+  readonly demoPageTab = signal<string>('all');
+  readonly demoTabsUnderline = signal<string>('profil');
+  readonly demoTabsSegmented = signal<string>('month');
   readonly demoSelectedIds = signal<string[]>([]);
 
   readonly demoColumns: UiTableColumn[] = [
@@ -560,7 +641,7 @@ export class DesignSystemShowcaseComponent {
   }
 
   readonly demoBreadcrumbs: UiBreadcrumbItem[] = [
-    { label: 'Tableau de bord', link: '/members/list-contribution' },
+    { label: 'Tableau de bord', link: '/members/dashboard' },
     { label: 'Gestion' },
     { label: 'Membres' },
   ];

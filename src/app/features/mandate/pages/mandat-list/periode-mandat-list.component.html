@@ -35,7 +35,38 @@
     </div>
   </app-ui-page-header>
 
-  <!-- Zone 3 : Barre d'Outils Recherche & Onglets Statut -->
+  <!-- Zone 2 : Onglets de filtre statut unifiés -->
+  <app-ui-tabs
+    page-tabs
+    variant="pills"
+    [navOnly]="true"
+    [activeTab]="selectedTab()"
+    ariaLabel="Filtrer les mandats par statut"
+    (tabChange)="onTabChange($event)"
+  >
+    @for (tab of statusTabs; track tab.value) {
+      <app-ui-tab [id]="tab.value" [label]="tab.label" [badge]="getTabCount(tab.value)">
+        <ng-template appTabIcon>
+          @switch (tab.value) {
+            @case ('ALL') {
+              <svg lucideLayoutGrid [size]="14" />
+            }
+            @case ('ACTIVE') {
+              <svg lucideZap [size]="14" />
+            }
+            @case ('DRAFT_UPCOMING') {
+              <svg lucideHourglass [size]="14" />
+            }
+            @case ('ARCHIVED') {
+              <svg lucideArchive [size]="14" />
+            }
+          }
+        </ng-template>
+      </app-ui-tab>
+    }
+  </app-ui-tabs>
+
+  <!-- Zone 3 : Barre d'Outils Recherche -->
   <app-ui-toolbar page-toolbar>
     <div search class="relative w-full">
       <svg
@@ -60,41 +91,6 @@
           aria-label="Effacer la recherche"
         >
           <svg lucideX [size]="14" />
-        </button>
-      }
-    </div>
-
-    <div filters class="flex items-center gap-1.5">
-      @for (tab of statusTabs; track tab.value) {
-        @let active = selectedTab() === tab.value;
-        <button
-          type="button"
-          (click)="setFilterTab(tab.value)"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer"
-          [class.bg-brand]="active"
-          [class.text-white]="active"
-          [class.border-brand]="active"
-          [class.bg-subtle]="!active"
-          [class.text-ink-muted]="!active"
-          [class.border-line]="!active"
-          [class.hover:text-ink]="!active"
-        >
-          @switch (tab.value) {
-            @case ('ALL') {
-              <svg lucideLayoutGrid [size]="13" />
-            }
-            @case ('ACTIVE') {
-              <svg lucideZap [size]="13" />
-            }
-            @case ('DRAFT_UPCOMING') {
-              <svg lucideHourglass [size]="13" />
-            }
-            @case ('ARCHIVED') {
-              <svg lucideArchive [size]="13" />
-            }
-          }
-          <span>{{ tab.label }}</span>
-          <span class="font-mono opacity-80">({{ getTabCount(tab.value) }})</span>
         </button>
       }
     </div>

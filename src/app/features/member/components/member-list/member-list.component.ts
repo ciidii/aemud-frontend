@@ -8,7 +8,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   LucideAward,
   LucideBuilding,
@@ -50,17 +50,14 @@ import { MemberHttpService } from '../../services/member.http.service';
 import { MemberStateService, PaginationInfo, SortDirection } from '../../services/member.state.service';
 import { ExportModalComponent } from './export-modal/export-modal.component';
 import { FilterPanelComponent } from './filter-panel/filter-panel.component';
-import { SendMessageModalComponent } from './send-message-modal/send-message-modal.component';
 import { TableFiltersComponent } from './table-filters/table-filters.component';
 
 @Component({
   selector: 'app-member-list',
   imports: [
-    RouterLink,
     AsyncPipe,
     UpperCasePipe,
     ExportModalComponent,
-    SendMessageModalComponent,
     FilterPanelComponent,
     TableFiltersComponent,
     ConfirmDeleteModalComponent,
@@ -104,16 +101,13 @@ export class MemberListComponent implements OnInit, OnDestroy {
   searchParamsForExport$: Observable<Partial<SearchParams>>;
 
   readonly isExportModalOpen = signal(false);
-  readonly isSendMessageModalOpen = signal(false);
   readonly isFilterPanelOpen = signal(false);
   readonly isDeleteModalOpen = signal(false);
   readonly memberToDelete = signal<MemberDataResponse | null>(null);
-  readonly recipientNumbers = signal<string[]>([]);
-  readonly isSmsSelectMode = signal(false);
   readonly activeDropdownMemberId = signal<string | null>(null);
 
   readonly breadcrumbs: UiBreadcrumbItem[] = [
-    { label: 'Tableau de bord', link: '/members/list-contribution' },
+    { label: 'Tableau de bord', link: '/members/dashboard' },
     { label: 'Gestion' },
     { label: 'Membres' },
   ];
@@ -161,12 +155,6 @@ export class MemberListComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.route.queryParamMap.pipe(take(1)).subscribe(params => {
-      const smsMode = params.get('smsSelect') === 'true';
-      this.isSmsSelectMode.set(smsMode);
-      if (smsMode) {
-        this.memberStateService.clearSelection();
-      }
-
       const status = params.get('status');
       const keyword = params.get('keyword');
       const paymentStatus = params.get('paymentStatus');
@@ -191,7 +179,6 @@ export class MemberListComponent implements OnInit, OnDestroy {
         if (params.status) queryParams['status'] = params.status;
         if (params.paymentStatus) queryParams['paymentStatus'] = params.paymentStatus;
         if (params.page && params.page > 1) queryParams['page'] = params.page;
-        if (this.isSmsSelectMode()) queryParams['smsSelect'] = 'true';
 
         this.router.navigate([], {
           relativeTo: this.route,
@@ -233,17 +220,6 @@ export class MemberListComponent implements OnInit, OnDestroy {
     this.router.navigate(['/members/details', memberId]);
   }
 
-  onSendSmsToMember(member: MemberDataResponse, event: Event): void {
-    event.stopPropagation();
-    this.activeDropdownMemberId.set(null);
-    if (member.contactInfo?.numberPhone) {
-      const cleanPhone = this.normalizePhoneNumber(member.contactInfo.numberPhone);
-      this.router.navigate(['/notifications/sms'], {
-        state: { recipients: [cleanPhone] },
-      });
-    }
-  }
-
   onSort(columnKey: string): void {
     const sortField = columnKey === 'member' ? 'personalInfo.firstname' : columnKey;
     this.memberStateService.updateSort(sortField);
@@ -278,51 +254,6 @@ export class MemberListComponent implements OnInit, OnDestroy {
 
   toggleExportModal(): void {
     this.isExportModalOpen.update(v => !v);
-  }
-
-  toggleSendMessageModal(): void {
-    if (this.isSmsSelectMode()) {
-      this.useSelectionForSms();
-      return;
-    }
-
-    if (this.isSendMessageModalOpen()) {
-      this.isSendMessageModalOpen.set(false);
-      return;
-    }
-
-    this.buildRecipientNumbers().then(numbers => {
-      this.recipientNumbers.set(numbers);
-      this.isSendMessageModalOpen.set(true);
-    });
-  }
-
-  private async buildRecipientNumbers(): Promise<string[]> {
-    return new Promise(resolve => {
-      combineLatest([this.members$, this.memberStateService.selectedMemberIds$])
-        .pipe(take(1))
-        .subscribe(([members, selectedIds]) => {
-          const safeMembers = members ?? [];
-          const numbers = safeMembers
-            .filter(member => selectedIds.includes(member.id) && !!member.contactInfo?.numberPhone)
-            .map(member => this.normalizePhoneNumber(member.contactInfo.numberPhone))
-            .filter((value, index, self) => self.indexOf(value) === index);
-          resolve(numbers);
-        });
-    });
-  }
-
-  useSelectionForSms(): void {
-    this.buildRecipientNumbers().then(numbers => {
-      this.router.navigate(['/notifications/sms'], {
-        state: { recipients: numbers },
-      });
-    });
-  }
-
-  private normalizePhoneNumber(raw: string): string {
-    if (!raw) return '';
-    return raw.replace(/\s+/g, '').replace(/\+/g, '');
   }
 
   toggleFilterPanel(): void {

@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import {
-  LucideBell,
+  LucideAward,
   LucideLayoutDashboard,
   LucideMenu,
   LucideUsers,
-  LucideWallet,
 } from '@lucide/angular';
 import { SidebarService } from '../../services/sidebar.service';
 
@@ -20,8 +19,7 @@ import { SidebarService } from '../../services/sidebar.service';
     RouterLinkActive,
     LucideLayoutDashboard,
     LucideUsers,
-    LucideWallet,
-    LucideBell,
+    LucideAward,
     LucideMenu,
   ],
   template: `
@@ -29,10 +27,10 @@ import { SidebarService } from '../../services/sidebar.service';
       aria-label="Navigation mobile rapide"
       class="fixed bottom-0 inset-x-0 z-40 bg-surface/95 backdrop-blur-md border-t border-line shadow-ds-lg px-2 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom,0px))]"
     >
-      <ul class="grid grid-cols-5 items-center gap-1 list-none m-0 p-0">
+      <ul class="grid grid-cols-4 items-center gap-1 list-none m-0 p-0">
         <li>
           <a
-            routerLink="/members/list-contribution"
+            routerLink="/members/dashboard"
             routerLinkActive="text-brand bg-brand-soft"
             class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-md text-[11px] font-semibold text-ink-muted no-underline transition-colors hover:text-ink"
           >
@@ -54,24 +52,12 @@ import { SidebarService } from '../../services/sidebar.service';
 
         <li>
           <a
-            routerLink="/contributions"
-            [routerLinkActiveOptions]="{ exact: true }"
+            routerLink="/mandats"
             routerLinkActive="text-brand bg-brand-soft"
             class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-md text-[11px] font-semibold text-ink-muted no-underline transition-colors hover:text-ink"
           >
-            <svg lucideWallet [size]="20" [strokeWidth]="2" />
-            <span class="truncate max-w-full px-1">Finances</span>
-          </a>
-        </li>
-
-        <li>
-          <a
-            routerLink="/notifications/dashboard"
-            routerLinkActive="text-brand bg-brand-soft"
-            class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-md text-[11px] font-semibold text-ink-muted no-underline transition-colors hover:text-ink"
-          >
-            <svg lucideBell [size]="20" [strokeWidth]="2" />
-            <span class="truncate max-w-full px-1">Notifs</span>
+            <svg lucideAward [size]="20" [strokeWidth]="2" />
+            <span class="truncate max-w-full px-1">Mandats</span>
           </a>
         </li>
 

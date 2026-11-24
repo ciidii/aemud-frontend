@@ -39,6 +39,9 @@ import {
   UiTableCellDirective,
   UiTableColumn,
   UiTableMobileCardDirective,
+  UiTabComponent,
+  UiTabIconDirective,
+  UiTabsComponent,
   UiToolbarComponent,
 } from '../../../../shared/ui';
 import { MandateModel, PeriodeMandatDto } from '../../models/mandate.model';
@@ -56,6 +59,9 @@ export type MandatFilterTab = 'ALL' | 'ACTIVE' | 'DRAFT_UPCOMING' | 'ARCHIVED';
     UiPageShellComponent,
     UiPageHeaderComponent,
     UiToolbarComponent,
+    UiTabsComponent,
+    UiTabComponent,
+    UiTabIconDirective,
     UiDataTableComponent,
     UiTableCellDirective,
     UiTableMobileCardDirective,
@@ -96,7 +102,7 @@ export class PeriodeMandatListComponent implements OnInit {
   readonly mandatToDelete = signal<PeriodeMandatDto | null>(null);
 
   readonly breadcrumbs: UiBreadcrumbItem[] = [
-    { label: 'Tableau de bord', link: '/members/list-contribution' },
+    { label: 'Tableau de bord', link: '/members/dashboard' },
     { label: 'Gouvernance' },
     { label: 'Mandats' },
   ];
@@ -194,6 +200,10 @@ export class PeriodeMandatListComponent implements OnInit {
 
   setFilterTab(tab: MandatFilterTab): void {
     this.selectedTab.set(tab);
+  }
+
+  onTabChange(tabId: string): void {
+    this.setFilterTab(tabId as MandatFilterTab);
   }
 
   onSearchChange(value: string): void {

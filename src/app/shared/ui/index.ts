@@ -14,3 +14,6 @@ export * from './page-shell/ui-toolbar.component';
 export * from './skeleton/ui-skeleton.component';
 export * from './states/ui-empty-state.component';
 export * from './states/ui-error-state.component';
+export * from './tabs/ui-tab-icon.directive';
+export * from './tabs/ui-tab.component';
+export * from './tabs/ui-tabs.component';

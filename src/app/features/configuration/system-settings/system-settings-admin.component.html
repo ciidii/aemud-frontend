@@ -89,38 +89,8 @@
                   <div class="badge bg-warning text-dark px-2 py-1"><i class="bi bi-phone"></i> Orange Money</div>
                   <label class="form-label fw-bold text-dark mb-0">Numéro Orange Money Officiel AEMUD</label>
                 </div>
-                <p class="text-muted small mb-2">Numéro officiel utilisé pour les notifications de prélèvement OM.</p>
+                <p class="text-muted small mb-2">Numéro officiel AEMUD pour les paiements d'inscription via Orange Money.</p>
                 <input type="text" class="form-control form-control-lg" [(ngModel)]="orangeMoneyPhone" placeholder="+221 78 xxx xx xx">
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <!-- Section 3 : Paramètres Système & Notifications -->
-      <div class="card settings-section-card shadow-sm border-0 rounded-4 mb-4">
-        <div class="card-header bg-white border-bottom py-3 px-4 rounded-top-4">
-          <div class="d-flex align-items-center">
-            <div class="section-icon bg-info-subtle text-info rounded-circle me-3 d-flex align-items-center justify-content-center">
-              <i class="bi bi-chat-dots-fill fs-4"></i>
-            </div>
-            <div>
-              <h5 class="fw-bold text-dark mb-0">Paramètres Système & Communications</h5>
-              <small class="text-muted">Tarification des SMS et paramètres généraux de l'application</small>
-            </div>
-          </div>
-        </div>
-        <div class="card-body p-4">
-          <div class="row g-4">
-            <div class="col-md-6">
-              <div class="fee-input-card p-3 rounded-3 border bg-light-subtle">
-                <label class="form-label fw-bold text-dark mb-1">
-                  Coût unitaire SMS Orange (FCFA)
-                </label>
-                <p class="text-muted small mb-2">Utilisé pour le calcul prévisionnel des devis lors de l'envoi de campagnes SMS.</p>
-                <div class="input-group">
-                  <input type="number" class="form-control fw-bold" [(ngModel)]="smsCostPerUnit" min="0" step="1">
-                  <span class="input-group-text bg-white">FCFA / SMS</span>
-                </div>
               </div>
             </div>
           </div>
