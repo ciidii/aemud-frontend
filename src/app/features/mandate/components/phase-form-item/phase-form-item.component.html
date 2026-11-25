@@ -1,68 +1,258 @@
-<div [formGroup]="phaseForm" class="rounded-lg border border-line bg-subtle/50 p-4 flex flex-col gap-3">
-  <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-line">
-    <app-ui-badge variant="brand" size="sm">
-      <svg lucideTag [size]="12" />
-      <span>Phase {{ index + 1 }}</span>
-    </app-ui-badge>
+@let info = summary();
 
+<div
+  [formGroup]="phaseForm()"
+  (focusin)="onFocusCard()"
+  class="rounded-lg border transition-colors bg-surface overflow-hidden"
+  [class.border-brand]="selected()"
+  [class.ring-1]="selected()"
+  [class.ring-brand]="selected()"
+  [class.border-line]="!selected()"
+>
+  <!-- En-tête chronologique compact -->
+  <div
+    class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-subtle/50 border-b border-line"
+    [class.border-b-0]="!expanded()"
+  >
     <button
       type="button"
-      appUiButton
-      variant="danger-soft"
-      size="sm"
-      (click)="onDelete()"
-      title="Supprimer cette phase"
+      (click)="toggleExpanded()"
+      class="flex flex-wrap items-center gap-2 min-w-0 flex-1 text-left border-0 bg-transparent p-0 cursor-pointer"
     >
-      <svg lucideTrash [size]="14" />
-      <span class="hidden sm:inline">Supprimer</span>
+      <app-ui-badge [variant]="selected() ? 'brand' : 'neutral'" size="sm">
+        <svg lucideTag [size]="11" />
+        <span>#{{ index() + 1 }}</span>
+      </app-ui-badge>
+
+      <span class="font-display font-semibold text-sm text-ink truncate">
+        {{ info.title }}
+      </span>
+
+      <span class="text-xs font-mono text-ink-muted">
+        {{ info.dateRange }}
+      </span>
+
+      @if (info.durationLabel) {
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface border border-line text-[11px] font-mono font-medium text-ink">
+          <svg lucideClock [size]="11" class="text-brand" />
+          <span>{{ info.durationLabel }}</span>
+        </span>
+      }
+
+      @if (info.regDays > 0) {
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-brand-soft text-[11px] font-medium text-brand">
+          <svg lucideMegaphone [size]="11" />
+          <span>Inscr. {{ info.regDays }} j</span>
+        </span>
+      }
     </button>
-  </div>
 
-  <div class="flex flex-col gap-3">
-    <app-ui-form-field
-      label="Nom de la phase"
-      [htmlFor]="'phaseName' + index"
-      [required]="true"
-      [error]="phaseForm.get('nom')?.invalid && phaseForm.get('nom')?.touched ? 'Le nom de la phase est requis.' : null"
-    >
-      <input
-        [id]="'phaseName' + index"
-        appUiControl
-        size="sm"
-        formControlName="nom"
-        type="text"
-        placeholder="Ex: Premier Semestre / Phase 1"
-      />
-    </app-ui-form-field>
+    <div class="flex items-center gap-1 shrink-0">
+      @if (info.canSplit) {
+        <button
+          type="button"
+          appUiButton
+          variant="secondary"
+          size="sm"
+          (click)="onSplit()"
+          title="Scinder cette phase en 2 phases consécutives"
+        >
+          <svg lucideScissors [size]="13" />
+          <span class="hidden sm:inline">Scinder</span>
+        </button>
+      }
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <app-ui-form-field
-        label="Date de début"
-        [htmlFor]="'phaseStartDate' + index"
-        [required]="true"
-        [error]="phaseForm.get('dateDebut')?.invalid && phaseForm.get('dateDebut')?.touched ? 'Date de début requise.' : null"
+      <button
+        type="button"
+        appUiButton
+        variant="danger-soft"
+        size="icon"
+        (click)="onDelete()"
+        title="Supprimer cette phase"
+        aria-label="Supprimer cette phase"
       >
-        <input [id]="'phaseStartDate' + index" appUiControl size="sm" formControlName="dateDebut" type="date" />
-      </app-ui-form-field>
+        <svg lucideTrash [size]="14" />
+      </button>
 
-      <app-ui-form-field
-        label="Date de fin"
-        [htmlFor]="'phaseEndDate' + index"
-        [required]="true"
-        [error]="phaseForm.get('dateFin')?.invalid && phaseForm.get('dateFin')?.touched ? 'Date de fin requise.' : null"
+      <button
+        type="button"
+        appUiButton
+        variant="ghost"
+        size="icon"
+        (click)="toggleExpanded()"
+        [attr.aria-expanded]="expanded()"
+        aria-label="Afficher ou masquer les détails de la phase"
       >
-        <input [id]="'phaseEndDate' + index" appUiControl size="sm" formControlName="dateFin" type="date" />
-      </app-ui-form-field>
-    </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <app-ui-form-field label="Début inscription (optionnel)" [htmlFor]="'inscriptionStartDate' + index">
-        <input [id]="'inscriptionStartDate' + index" appUiControl size="sm" formControlName="dateDebutInscription" type="date" />
-      </app-ui-form-field>
-
-      <app-ui-form-field label="Fin inscription (optionnel)" [htmlFor]="'inscriptionEndDate' + index">
-        <input [id]="'inscriptionEndDate' + index" appUiControl size="sm" formControlName="dateFinInscription" type="date" />
-      </app-ui-form-field>
+        @if (expanded()) {
+          <svg lucideChevronUp [size]="15" />
+        } @else {
+          <svg lucideChevronDown [size]="15" />
+        }
+      </button>
     </div>
   </div>
+
+  @if (expanded()) {
+    <div class="p-3.5 sm:p-4 flex flex-col gap-4">
+      <app-ui-form-field
+        label="Nom de la phase"
+        [htmlFor]="'phaseName' + index()"
+        [required]="true"
+        [error]="phaseForm().get('nom')?.invalid && phaseForm().get('nom')?.touched ? 'Le nom de la phase est requis.' : null"
+      >
+        <input
+          [id]="'phaseName' + index()"
+          appUiControl
+          size="sm"
+          formControlName="nom"
+          type="text"
+          placeholder="Ex: Semestre 1 / Phase d'ouverture"
+        />
+      </app-ui-form-field>
+
+      <!-- Plage temporelle + raccourcis de durée -->
+      <div class="flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
+            <svg lucideCalendarRange [size]="13" class="text-brand" />
+            <span>Durée &amp; Bornes de la phase</span>
+          </span>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              (click)="applyDurationMonths(1)"
+              class="px-2 py-0.5 rounded-full border border-line bg-subtle hover:border-brand hover:text-brand text-[11px] font-medium text-ink-muted cursor-pointer transition-colors"
+            >
+              1 mois
+            </button>
+            <button
+              type="button"
+              (click)="applyDurationMonths(3)"
+              class="px-2 py-0.5 rounded-full border border-line bg-subtle hover:border-brand hover:text-brand text-[11px] font-medium text-ink-muted cursor-pointer transition-colors"
+            >
+              3 mois
+            </button>
+            <button
+              type="button"
+              (click)="applyDurationMonths(6)"
+              class="px-2 py-0.5 rounded-full border border-line bg-subtle hover:border-brand hover:text-brand text-[11px] font-medium text-ink-muted cursor-pointer transition-colors"
+            >
+              6 mois
+            </button>
+            @if (maxSlotEndDate() || mandateEndDate()) {
+              <button
+                type="button"
+                (click)="applyUntilSlotEnd()"
+                class="px-2 py-0.5 rounded-full border border-line bg-subtle hover:border-brand hover:text-brand text-[11px] font-medium text-ink-muted cursor-pointer transition-colors"
+              >
+                Jusqu’au terme
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <app-ui-form-field
+            label="Date de début"
+            [htmlFor]="'phaseStartDate' + index()"
+            [required]="true"
+            [error]="phaseForm().get('dateDebut')?.invalid && phaseForm().get('dateDebut')?.touched ? 'Date de début requise.' : null"
+          >
+            <input
+              [id]="'phaseStartDate' + index()"
+              appUiControl
+              size="sm"
+              formControlName="dateDebut"
+              type="date"
+              [min]="mandateStartDate() || null"
+              [max]="mandateEndDate() || null"
+            />
+          </app-ui-form-field>
+
+          <app-ui-form-field
+            label="Date de fin"
+            [htmlFor]="'phaseEndDate' + index()"
+            [required]="true"
+            [error]="phaseForm().get('dateFin')?.invalid && phaseForm().get('dateFin')?.touched ? 'Date de fin requise.' : null"
+          >
+            <input
+              [id]="'phaseEndDate' + index()"
+              appUiControl
+              size="sm"
+              formControlName="dateFin"
+              type="date"
+              [min]="phaseForm().get('dateDebut')?.value || mandateStartDate() || null"
+              [max]="mandateEndDate() || null"
+            />
+          </app-ui-form-field>
+        </div>
+      </div>
+
+      <!-- Campagne d'inscriptions + raccourcis -->
+      <div class="pt-3 border-t border-line flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
+            <svg lucideMegaphone [size]="13" class="text-gold" />
+            <span>Fenêtre des inscriptions (optionnel)</span>
+          </span>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              (click)="applyCampaignPreset('days15')"
+              class="px-2 py-0.5 rounded-full border border-line bg-subtle hover:border-brand hover:text-brand text-[11px] font-medium text-ink-muted cursor-pointer transition-colors"
+            >
+              15 premiers j
+            </button>
+            <button
+              type="button"
+              (click)="applyCampaignPreset('month1')"
+              class="px-2 py-0.5 rounded-full border border-line bg-subtle hover:border-brand hover:text-brand text-[11px] font-medium text-ink-muted cursor-pointer transition-colors"
+            >
+              1er mois
+            </button>
+            <button
+              type="button"
+              (click)="applyCampaignPreset('full')"
+              class="px-2 py-0.5 rounded-full border border-line bg-subtle hover:border-brand hover:text-brand text-[11px] font-medium text-ink-muted cursor-pointer transition-colors"
+            >
+              Toute la phase
+            </button>
+            @if (info.regDays > 0) {
+              <button
+                type="button"
+                (click)="applyCampaignPreset('clear')"
+                class="px-2 py-0.5 rounded-full border border-line bg-transparent hover:text-danger-700 text-[11px] font-medium text-ink-subtle cursor-pointer transition-colors"
+              >
+                Effacer
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <app-ui-form-field label="Début inscription" [htmlFor]="'inscriptionStartDate' + index()">
+            <input
+              [id]="'inscriptionStartDate' + index()"
+              appUiControl
+              size="sm"
+              formControlName="dateDebutInscription"
+              type="date"
+            />
+          </app-ui-form-field>
+
+          <app-ui-form-field label="Fin inscription" [htmlFor]="'inscriptionEndDate' + index()">
+            <input
+              [id]="'inscriptionEndDate' + index()"
+              appUiControl
+              size="sm"
+              formControlName="dateFinInscription"
+              type="date"
+            />
+          </app-ui-form-field>
+        </div>
+      </div>
+    </div>
+  }
 </div>
