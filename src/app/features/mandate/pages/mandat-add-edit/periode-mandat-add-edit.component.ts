@@ -677,6 +677,18 @@ export class PeriodeMandatAddEditComponent implements OnInit {
             );
           });
 
+          const gapStart = this.route.snapshot.queryParamMap.get('gapStart');
+          const gapEnd = this.route.snapshot.queryParamMap.get('gapEnd');
+          if (gapStart && gapEnd && gapStart <= gapEnd) {
+            const matchingSlot = this.freeSlots().find(
+              slot => slot.startDate <= gapStart && slot.endDate >= gapEnd
+            );
+            if (matchingSlot) {
+              this.addPhaseFromGap({ startDate: gapStart, endDate: gapEnd });
+              return;
+            }
+          }
+
           this.selectedPhaseIndex.set(sortedPhases.length > 0 ? 0 : null);
         }
       });

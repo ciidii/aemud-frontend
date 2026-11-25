@@ -8,11 +8,14 @@ import {
   LucideCalendarPlus,
   LucideCalendarRange,
   LucideCheck,
+  LucideCheckCircle2,
+  LucideClock,
   LucideInfo,
   LucideLayers,
   LucideLock,
   LucideMegaphone,
   LucidePencil,
+  LucidePlus,
   LucideTrash,
   LucideZap,
 } from '@lucide/angular';
@@ -41,7 +44,38 @@ import { PhaseTimelineComponent, TimelinePhase } from '../../components/phase-ti
 import { MandateModel, MandateStatus, PeriodeMandatDto } from '../../models/mandate.model';
 import { PhaseModel } from '../../models/phase.model';
 import { MandateHttpService } from '../../services/mandate-http.service';
-import { PhaseHttpService } from '../../services/phase-http.service';
+import { ClosePhaseRequest, PhaseHttpService } from '../../services/phase-http.service';
+import {
+  addDaysIso,
+  diffDaysInclusive,
+  formatIsoDateUtc,
+  formatShortFr,
+} from '../../utils/mandate-date.utils';
+
+export type MandatJourneyItem =
+  | {
+      kind: 'phase';
+      phase: PhaseModel;
+      phaseIndex: number;
+      startIso: string;
+      endIso: string;
+      dateRangeLabel: string;
+      totalDays: number;
+      elapsedDays: number;
+      remainingDays: number;
+      progressPct: number;
+      temporalState: 'past' | 'current' | 'upcoming';
+      temporalHint: string;
+      campaignOpen: boolean;
+      campaignDays: number;
+    }
+  | {
+      kind: 'gap';
+      startDate: string;
+      endDate: string;
+      dateRangeLabel: string;
+      durationDays: number;
+    };
 
 @Component({
   selector: 'app-periode-mandat-detail',
@@ -67,15 +101,18 @@ import { PhaseHttpService } from '../../services/phase-http.service';
     LucideArrowLeft,
     LucideCalendarRange,
     LucideCalendarPlus,
+    LucideClock,
     LucideLayers,
     LucideZap,
     LucideArchive,
     LucidePencil,
+    LucidePlus,
     LucideTrash,
     LucideMegaphone,
     LucideLock,
     LucideInfo,
     LucideCheck,
+    LucideCheckCircle2,
   ],
   templateUrl: './periode-mandat-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -108,21 +145,233 @@ export class PeriodeMandatDetailComponent implements OnInit {
   readonly prolongMotif = signal('');
   readonly isSubmittingProlong = signal(false);
 
+  // Close Phase & Transition dialog (Rolling Phases)
+  readonly isClosePhaseModalOpen = signal(false);
+  readonly selectedPhaseToClose = signal<PhaseModel | null>(null);
+  readonly closePhaseAutoNext = signal(true);
+  readonly nextPhaseName = signal('');
+  readonly nextPhaseStartDate = signal('');
+  readonly nextPhaseEndDate = signal('');
+  readonly nextPhaseRegStartDate = signal('');
+  readonly nextPhaseRegEndDate = signal('');
+  readonly isClosingPhase = signal(false);
+  readonly selectedPhaseIndex = signal<number | null>(null);
+
+  readonly existingNextPhaseForClose = computed<PhaseModel | null>(() => {
+    const closing = this.selectedPhaseToClose();
+    const mandat = this.periodeMandat();
+    if (!closing || !mandat?.phases) return null;
+    const closingEnd = this.dateArrayToString(closing.dateFin);
+    return (
+      mandat.phases.find(
+        p => p.id !== closing.id && this.dateArrayToString(p.dateDebut) > closingEnd && p.status !== 'CLOSED'
+      ) ?? null
+    );
+  });
+
+  readonly suggestedNextStartDate = computed<string>(() => {
+    const closing = this.selectedPhaseToClose();
+    if (!closing?.dateFin) return '';
+    const d = new Date(this.dateArrayToString(closing.dateFin));
+    d.setUTCDate(d.getUTCDate() + 1);
+    return d.toISOString().slice(0, 10);
+  });
+
+  readonly hasRemainingMandateTime = computed<boolean>(() => {
+    const mandat = this.periodeMandat();
+    const nextStart = this.suggestedNextStartDate();
+    if (!mandat?.dateFin || !nextStart) return false;
+    return nextStart <= this.dateArrayToString(mandat.dateFin);
+  });
+
   readonly breadcrumbs = computed<UiBreadcrumbItem[]>(() => [
     { label: 'Tableau de bord', link: '/members/dashboard' },
     { label: 'Mandats', link: '/mandats/list' },
     { label: this.periodeMandat()?.nom ?? 'Détails' },
   ]);
 
-  readonly timelinePhases = computed<TimelinePhase[]>(() => {
+  readonly sortedPhases = computed<PhaseModel[]>(() => {
     const mandat = this.periodeMandat();
     if (!mandat?.phases) return [];
-    return mandat.phases.map(p => ({
+    return [...mandat.phases].sort((a, b) =>
+      this.dateArrayToString(a.dateDebut).localeCompare(this.dateArrayToString(b.dateDebut))
+    );
+  });
+
+  readonly timelinePhases = computed<TimelinePhase[]>(() => {
+    return this.sortedPhases().map(p => ({
+      id: p.id,
       nom: p.nom,
       dateDebut: this.dateArrayToString(p.dateDebut),
       dateFin: this.dateArrayToString(p.dateFin),
+      dateDebutInscription: p.dateDebutInscription
+        ? this.dateArrayToString(p.dateDebutInscription)
+        : undefined,
+      dateFinInscription: p.dateFinInscription
+        ? this.dateArrayToString(p.dateFinInscription)
+        : undefined,
+      status: p.status,
       isValid: true,
     }));
+  });
+
+  readonly journeyItems = computed<MandatJourneyItem[]>(() => {
+    const mandat = this.periodeMandat();
+    if (!mandat) return [];
+
+    const mandateStart = this.dateArrayToString(mandat.dateDebut);
+    const mandateEnd = this.dateArrayToString(mandat.dateFin);
+    if (!mandateStart || !mandateEnd) return [];
+
+    const now = new Date();
+    const todayIso = formatIsoDateUtc(
+      new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
+    );
+
+    const items: MandatJourneyItem[] = [];
+    let cursor = mandateStart;
+
+    this.sortedPhases().forEach((phase, index) => {
+      const startIso = this.dateArrayToString(phase.dateDebut);
+      const endIso = this.dateArrayToString(phase.dateFin);
+      if (!startIso || !endIso) return;
+
+      if (startIso > cursor && cursor <= mandateEnd) {
+        const gapEnd = addDaysIso(startIso, -1);
+        const boundedGapEnd = gapEnd > mandateEnd ? mandateEnd : gapEnd;
+        if (boundedGapEnd >= cursor) {
+          items.push({
+            kind: 'gap',
+            startDate: cursor,
+            endDate: boundedGapEnd,
+            dateRangeLabel: `${formatShortFr(cursor, false)} → ${formatShortFr(boundedGapEnd, false)}`,
+            durationDays: diffDaysInclusive(cursor, boundedGapEnd),
+          });
+        }
+      }
+
+      const totalDays = Math.max(1, diffDaysInclusive(startIso, endIso));
+      const isClosedStatus = phase.status === 'CLOSED' || phase.status === 'PASSED';
+
+      let temporalState: 'past' | 'current' | 'upcoming' = 'upcoming';
+      let elapsedDays = 0;
+      let remainingDays = totalDays;
+      let progressPct = 0;
+      let temporalHint = 'Planifiée';
+
+      if (isClosedStatus || todayIso > endIso) {
+        temporalState = 'past';
+        elapsedDays = totalDays;
+        remainingDays = 0;
+        progressPct = 100;
+        temporalHint = isClosedStatus ? 'Clôturée' : 'Période achevée';
+      } else if (
+        (todayIso >= startIso && todayIso <= endIso) ||
+        phase.status === 'CURRENT' ||
+        phase.status === 'EXTENDED'
+      ) {
+        temporalState = 'current';
+        elapsedDays = Math.min(totalDays, Math.max(1, diffDaysInclusive(startIso, todayIso)));
+        remainingDays = Math.max(0, totalDays - elapsedDays);
+        progressPct = Math.round((elapsedDays / totalDays) * 100);
+        temporalHint = `J+${elapsedDays} / ${totalDays} j · reste ${remainingDays} j`;
+      } else {
+        temporalState = 'upcoming';
+        const daysBefore = Math.max(1, diffDaysInclusive(todayIso, startIso) - 1);
+        temporalHint = `Démarre dans ${daysBefore} j`;
+      }
+
+      const regStart = phase.dateDebutInscription
+        ? this.dateArrayToString(phase.dateDebutInscription)
+        : '';
+      const regEnd = phase.dateFinInscription
+        ? this.dateArrayToString(phase.dateFinInscription)
+        : '';
+      const campaignDays =
+        regStart && regEnd && regStart <= regEnd ? diffDaysInclusive(regStart, regEnd) : 0;
+
+      items.push({
+        kind: 'phase',
+        phase,
+        phaseIndex: index,
+        startIso,
+        endIso,
+        dateRangeLabel: `${formatShortFr(startIso)} → ${formatShortFr(endIso)}`,
+        totalDays,
+        elapsedDays,
+        remainingDays,
+        progressPct,
+        temporalState,
+        temporalHint,
+        campaignOpen: this.isCampaignOpen(phase),
+        campaignDays,
+      });
+
+      const afterEnd = addDaysIso(endIso, 1);
+      if (afterEnd > cursor) {
+        cursor = afterEnd;
+      }
+    });
+
+    if (cursor <= mandateEnd) {
+      items.push({
+        kind: 'gap',
+        startDate: cursor,
+        endDate: mandateEnd,
+        dateRangeLabel: `${formatShortFr(cursor, false)} → ${formatShortFr(mandateEnd, false)}`,
+        durationDays: diffDaysInclusive(cursor, mandateEnd),
+      });
+    }
+
+    return items;
+  });
+
+  readonly mandateTimeStats = computed(() => {
+    const mandat = this.periodeMandat();
+    if (!mandat) {
+      return {
+        totalDays: 0,
+        elapsedDays: 0,
+        remainingDays: 0,
+        progressPct: 0,
+        gapCount: 0,
+        gapDaysTotal: 0,
+      };
+    }
+
+    const start = this.dateArrayToString(mandat.dateDebut);
+    const end = this.dateArrayToString(mandat.dateFin);
+    const totalDays = start && end ? Math.max(0, diffDaysInclusive(start, end)) : 0;
+
+    const now = new Date();
+    const todayIso = formatIsoDateUtc(
+      new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
+    );
+
+    let elapsedDays = 0;
+    if (start && end) {
+      if (todayIso > end) {
+        elapsedDays = totalDays;
+      } else if (todayIso >= start) {
+        elapsedDays = Math.min(totalDays, diffDaysInclusive(start, todayIso));
+      }
+    }
+
+    const remainingDays = Math.max(0, totalDays - elapsedDays);
+    const progressPct = totalDays > 0 ? Math.round((elapsedDays / totalDays) * 100) : 0;
+    const gaps = this.journeyItems().filter(
+      (i): i is Extract<MandatJourneyItem, { kind: 'gap' }> => i.kind === 'gap'
+    );
+    const gapDaysTotal = gaps.reduce((sum, g) => sum + g.durationDays, 0);
+
+    return {
+      totalDays,
+      elapsedDays,
+      remainingDays,
+      progressPct,
+      gapCount: gaps.length,
+      gapDaysTotal,
+    };
   });
 
   private readonly route = inject(ActivatedRoute);
@@ -202,6 +451,22 @@ export class PeriodeMandatDetailComponent implements OnInit {
     this.router.navigate(['/mandats', 'edit', periodeMandatId]);
   }
 
+  onTimelinePhaseSelect(index: number): void {
+    this.selectedPhaseIndex.set(index);
+    const el = document.getElementById(`journey-phase-${index}`);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  onJourneyPhaseFocus(index: number): void {
+    this.selectedPhaseIndex.set(index);
+  }
+
+  planGapSlot(periodeMandatId: string, startDate: string, endDate: string): void {
+    this.router.navigate(['/mandats', 'edit', periodeMandatId], {
+      queryParams: { gapStart: startDate, gapEnd: endDate },
+    });
+  }
+
   activateMandat(mandat: MandateModel): void {
     if (mandat.status === 'ACTIVE' || mandat.estActif) return;
     this.isActivating.set(true);
@@ -230,6 +495,7 @@ export class PeriodeMandatDetailComponent implements OnInit {
       next: () => {
         this.isUpdatingStatus.set(false);
         this.toast.success('Le statut du mandat a été mis à jour.');
+        this.appStateService.refreshMandats().subscribe();
         this.loadMandat();
       },
       error: err => {
@@ -255,6 +521,7 @@ export class PeriodeMandatDetailComponent implements OnInit {
     this.mandateHttpService.deleteMandate(id).subscribe({
       next: () => {
         this.isDeleting.set(false);
+        this.appStateService.refreshMandats().subscribe();
         this.toast.success('Le mandat a été supprimé avec succès.');
         this.closeDeleteModal();
         this.router.navigate(['/mandats', 'list']);
@@ -358,6 +625,82 @@ export class PeriodeMandatDetailComponent implements OnInit {
       error: err => {
         this.toast.error('Impossible de clôturer la campagne.');
         console.error('Failed to close campaign', err);
+      },
+    });
+  }
+
+  openClosePhaseModal(phase: PhaseModel): void {
+    const mandat = this.periodeMandat();
+    this.selectedPhaseToClose.set(phase);
+    this.closePhaseAutoNext.set(true);
+
+    const nextIndex = (mandat?.phases?.length ?? 1) + 1;
+    this.nextPhaseName.set(`Phase ${nextIndex}`);
+
+    const d = new Date(this.dateArrayToString(phase.dateFin));
+    d.setUTCDate(d.getUTCDate() + 1);
+    const defaultStart = d.toISOString().slice(0, 10);
+    const mandatEnd = mandat ? this.dateArrayToString(mandat.dateFin) : defaultStart;
+
+    this.nextPhaseStartDate.set(defaultStart <= mandatEnd ? defaultStart : '');
+    this.nextPhaseEndDate.set(defaultStart <= mandatEnd ? mandatEnd : '');
+    this.nextPhaseRegStartDate.set('');
+    this.nextPhaseRegEndDate.set('');
+    this.isClosePhaseModalOpen.set(true);
+  }
+
+  closeClosePhaseModal(): void {
+    this.isClosePhaseModalOpen.set(false);
+    this.selectedPhaseToClose.set(null);
+  }
+
+  submitClosePhase(): void {
+    const phase = this.selectedPhaseToClose();
+    if (!phase) return;
+
+    const existingNext = this.existingNextPhaseForClose();
+    const canTransition = !existingNext && this.hasRemainingMandateTime();
+    const useAuto = this.closePhaseAutoNext();
+
+    const payload: ClosePhaseRequest = {
+      autoCreateNextPhase: canTransition ? useAuto : false,
+    };
+
+    if (canTransition && !useAuto) {
+      if (!this.nextPhaseStartDate() || !this.nextPhaseEndDate()) {
+        this.toast.error('Veuillez renseigner les dates de la phase suivante.');
+        return;
+      }
+      payload.nextPhaseName = this.nextPhaseName().trim() || undefined;
+      payload.nextPhaseDateDebut = this.nextPhaseStartDate();
+      payload.nextPhaseDateFin = this.nextPhaseEndDate();
+      if (this.nextPhaseRegStartDate()) payload.nextPhaseDateDebutInscription = this.nextPhaseRegStartDate();
+      if (this.nextPhaseRegEndDate()) payload.nextPhaseDateFinInscription = this.nextPhaseRegEndDate();
+    } else if (canTransition && useAuto && this.nextPhaseName().trim()) {
+      payload.nextPhaseName = this.nextPhaseName().trim();
+    }
+
+    this.isClosingPhase.set(true);
+    this.phaseHttpService.closePhase(phase.id, payload).subscribe({
+      next: res => {
+        this.isClosingPhase.set(false);
+        const result = res.data;
+        if (result?.nextPhase) {
+          const modeLabel = result.nextPhaseCreatedAutomatically ? 'automatiquement' : 'manuellement';
+          this.toast.success(
+            `Phase "${phase.nom}" clôturée. "${result.nextPhase.nom}" prête (${modeLabel}).`
+          );
+        } else {
+          this.toast.success(`Phase "${phase.nom}" clôturée.`);
+        }
+        this.closeClosePhaseModal();
+        this.appStateService.refreshMandats().subscribe();
+        this.loadMandat();
+      },
+      error: err => {
+        this.isClosingPhase.set(false);
+        this.toast.error(err?.error?.message || 'Impossible de clôturer cette phase.');
+        console.error('Failed to close phase', err);
       },
     });
   }
