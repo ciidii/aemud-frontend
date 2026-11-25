@@ -73,17 +73,20 @@
     </app-ui-tab>
   </app-ui-tabs>
 
-  <!-- Zone 3 : Barre de recherche & filtres contextuels -->
-  <app-table-filters
-    page-toolbar
-    (openFilterPanel)="toggleFilterPanel()"
-  />
-
-  <!-- Zone 4 & 5 : Tableau unifié adaptatif selon le segment -->
+  <!-- Zone 3, 4 & 5 : Recherche, filtres & tableau unifié adaptatif selon le segment -->
   <app-ui-data-table
     [items]="members$ | async"
     [columns]="columns()"
     [loading]="loading$ | async"
+    [searchable]="true"
+    [searchQuery]="searchKeyword()"
+    [searchDebounceMs]="350"
+    searchPlaceholder="Rechercher un membre (nom, tél, email, métier, école...)"
+    searchAriaLabel="Rechercher un membre"
+    [filterable]="true"
+    filterButtonLabel="Filtres avancés"
+    [activeFilterCount]="activeFilterCount()"
+    [filtersActive]="filtersActive()"
     [selectable]="true"
     [selectedIds]="(selectedMemberIds$ | async) ?? []"
     [sortColumn]="(sortColumn$ | async) === 'personalInfo.firstname' ? 'member' : (sortColumn$ | async)"
@@ -92,6 +95,9 @@
     itemLabel="membres"
     emptyTitle="Aucun membre trouvé dans ce segment"
     emptyDescription="Aucun adhérent ne correspond à vos critères de recherche ou aux filtres actifs."
+    (searchChange)="onSearchChange($event)"
+    (searchSubmit)="onSearchChange($event)"
+    (filterClick)="toggleFilterPanel()"
     (rowClick)="navigateToMember($event)"
     (sortChange)="onSort($event)"
     (toggleSelectAll)="onToggleSelectAll()"
@@ -100,6 +106,33 @@
     (pageChange)="onPageChange($event)"
     (pageSizeChange)="onPageSizeChange($event)"
   >
+    @if (activeChips().length > 0) {
+      <div table-active-filters class="contents">
+        <span class="text-xs font-semibold text-ink-muted mr-1">Filtres actifs :</span>
+        @for (chip of activeChips(); track chip.key) {
+          <span class="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full border border-teal-200 dark:border-teal-700/40 bg-brand-soft text-xs font-medium text-teal-800 dark:text-teal-300">
+            <span>{{ chip.label }}</span>
+            <button
+              type="button"
+              (click)="removeChip(chip)"
+              class="h-4 w-4 rounded-full inline-flex items-center justify-center border-0 bg-transparent text-current hover:bg-black/10 cursor-pointer"
+              title="Retirer ce filtre"
+              aria-label="Retirer ce filtre"
+            >
+              <svg lucideX [size]="11" />
+            </button>
+          </span>
+        }
+        <button
+          type="button"
+          (click)="resetFilters()"
+          class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold border-0 bg-transparent text-ink-muted hover:text-ink cursor-pointer"
+        >
+          <svg lucideRotateCcw [size]="12" />
+          <span>Tout réinitialiser</span>
+        </button>
+      </div>
+    }
     <!-- Cellule : Membre -->
     <ng-template appTableCell="member" let-member>
       <div class="flex items-center gap-3 min-w-0">

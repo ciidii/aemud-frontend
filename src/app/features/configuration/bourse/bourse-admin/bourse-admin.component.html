@@ -20,30 +20,16 @@
   </button>
 
   <div class="flex flex-col gap-3">
-    <app-ui-toolbar>
-      <div search class="relative w-full">
-        <svg
-          lucideSearch
-          [size]="16"
-          class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
-        />
-        <input
-          type="search"
-          [value]="searchTerm()"
-          (input)="onSearchInput($event)"
-          placeholder="Filtrer par libellé..."
-          aria-label="Filtrer les bourses"
-          class="w-full h-10 pl-9 pr-3 rounded-md border border-line-strong bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-brand transition-colors"
-        />
-      </div>
-    </app-ui-toolbar>
-
     <app-ui-data-table
       [items]="filteredBourses()"
       [columns]="columns"
       [loading]="loading()"
       [error]="errorMessage()"
       [clickableRows]="false"
+      [searchable]="true"
+      [(searchQuery)]="searchTerm"
+      searchPlaceholder="Filtrer par libellé..."
+      searchAriaLabel="Filtrer les bourses"
       [sortColumn]="sortColumn()"
       [sortDirection]="sortDirection()"
       [skeletonRows]="4"

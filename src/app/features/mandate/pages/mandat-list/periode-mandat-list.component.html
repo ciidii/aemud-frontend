@@ -66,49 +66,16 @@
     }
   </app-ui-tabs>
 
-  <!-- Zone 3 : Barre d'Outils Recherche -->
-  <app-ui-toolbar page-toolbar>
-    <div search class="relative w-full">
-      <svg
-        lucideSearch
-        [size]="16"
-        class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
-      />
-      <input
-        type="text"
-        [ngModel]="searchTerm()"
-        (ngModelChange)="onSearchChange($event)"
-        placeholder="Rechercher par nom de mandat ou phase..."
-        aria-label="Rechercher un mandat"
-        class="w-full h-10 pl-9 pr-9 rounded-md border border-line-strong bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-brand transition-colors"
-      />
-      @if (searchTerm()) {
-        <button
-          type="button"
-          (click)="clearSearch()"
-          class="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full flex items-center justify-center text-ink-muted hover:text-ink hover:bg-subtle border-0 bg-transparent cursor-pointer"
-          title="Effacer la recherche"
-          aria-label="Effacer la recherche"
-        >
-          <svg lucideX [size]="14" />
-        </button>
-      }
-    </div>
-
-    @if (searchTerm()) {
-      <div toolbar-actions class="text-xs font-medium text-ink-muted">
-        <strong class="text-ink">{{ filteredMandats().length }}</strong>
-        résultat{{ filteredMandats().length > 1 ? 's' : '' }}
-      </div>
-    }
-  </app-ui-toolbar>
-
-  <!-- Zone 4 : Tableau / Liste Unifiée -->
+  <!-- Zone 3 & 4 : Tableau / Liste Unifiée avec Recherche Intégrée -->
   <app-ui-data-table
     [items]="filteredMandats()"
     [columns]="columns"
     [loading]="isLoading()"
     [error]="hasError() ? 'Impossible de charger les périodes de mandat.' : null"
+    [searchable]="true"
+    [(searchQuery)]="searchTerm"
+    searchPlaceholder="Rechercher par nom de mandat ou phase..."
+    searchAriaLabel="Rechercher un mandat"
     [sortColumn]="sortColumn()"
     [sortDirection]="sortDirection()"
     itemLabel="mandats"
@@ -124,6 +91,12 @@
     (sortChange)="onSortChange($event)"
     (retry)="loadPeriodeMandats()"
   >
+    @if (searchTerm()) {
+      <div table-toolbar-actions class="text-xs font-medium text-ink-muted">
+        <strong class="text-ink">{{ filteredMandats().length }}</strong>
+        résultat{{ filteredMandats().length > 1 ? 's' : '' }}
+      </div>
+    }
     <!-- Colonne Mandat -->
     <ng-template appTableCell="nom" let-mandat>
       <div class="flex items-center gap-2.5 min-w-0">

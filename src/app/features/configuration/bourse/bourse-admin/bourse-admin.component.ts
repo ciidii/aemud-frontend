@@ -1,6 +1,6 @@
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { LucideAward, LucidePencil, LucidePlus, LucideSearch, LucideTrash2 } from '@lucide/angular';
+import { LucideAward, LucidePencil, LucidePlus, LucideTrash2 } from '@lucide/angular';
 import { BourseModel } from '../../../../core/models/bourse.model';
 import { NotificationService } from '../../../../core/services/notification.service';
 import {
@@ -13,7 +13,6 @@ import {
   UiTableCellDirective,
   UiTableColumn,
   UiTableMobileCardDirective,
-  UiToolbarComponent,
 } from '../../../../shared/ui';
 import { BourseService } from '../../services/bourse.service';
 import { BourseFormComponent } from '../bourse-form/bourse-form.component';
@@ -24,7 +23,6 @@ import { BourseFormComponent } from '../bourse-form/bourse-form.component';
     CurrencyPipe,
     BourseFormComponent,
     UiSectionComponent,
-    UiToolbarComponent,
     UiDataTableComponent,
     UiTableCellDirective,
     UiTableMobileCardDirective,
@@ -33,7 +31,6 @@ import { BourseFormComponent } from '../bourse-form/bourse-form.component';
     UiButtonDirective,
     LucideAward,
     LucidePlus,
-    LucideSearch,
     LucidePencil,
     LucideTrash2,
   ],
@@ -110,10 +107,6 @@ export class BourseAdminComponent implements OnInit {
       this.sortColumn.set(colKey);
       this.sortDirection.set('asc');
     }
-  }
-
-  onSearchInput(event: Event): void {
-    this.searchTerm.set((event.target as HTMLInputElement).value);
   }
 
   openBourseModal(bourse: BourseModel | null = null): void {

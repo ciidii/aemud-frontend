@@ -25,11 +25,13 @@ import {
   LucideMessageCircle,
   LucidePencil,
   LucidePhone,
+  LucideRotateCcw,
   LucideShieldCheck,
   LucideTrash,
   LucideUserPlus,
   LucideUsers,
   LucideUserX,
+  LucideX,
 } from '@lucide/angular';
 import { combineLatest, firstValueFrom, forkJoin, map, Observable, Subject, take, takeUntil } from 'rxjs';
 import { MemberDataResponse } from '../../../../core/models/member-data.model';
@@ -58,7 +60,11 @@ import { MemberHttpService, MemberSegmentsSummary } from '../../services/member.
 import { MemberStateService, PaginationInfo, SortDirection } from '../../services/member.state.service';
 import { ExportModalComponent } from './export-modal/export-modal.component';
 import { FilterPanelComponent } from './filter-panel/filter-panel.component';
-import { TableFiltersComponent } from './table-filters/table-filters.component';
+
+interface MemberFilterChip {
+  key: string;
+  label: string;
+}
 
 const TAB_PARAM_TO_SEGMENT: Record<string, MemberSegment> = {
   all: 'ALL',
@@ -91,7 +97,6 @@ const SUPPORT_TYPE_LABELS: Record<string, string> = {
     UpperCasePipe,
     ExportModalComponent,
     FilterPanelComponent,
-    TableFiltersComponent,
     UiModalComponent,
     UiPageShellComponent,
     UiPageHeaderComponent,
@@ -123,6 +128,8 @@ const SUPPORT_TYPE_LABELS: Record<string, string> = {
     LucideEye,
     LucidePencil,
     LucideTrash,
+    LucideX,
+    LucideRotateCcw,
   ],
   templateUrl: './member-list.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -142,6 +149,10 @@ export class MemberListComponent implements OnInit, OnDestroy {
 
   readonly activeSegment = signal<MemberSegment>('ALL');
   readonly segmentsSummary = signal<MemberSegmentsSummary | null>(null);
+  readonly searchKeyword = signal<string>('');
+  readonly activeChips = signal<MemberFilterChip[]>([]);
+  readonly activeFilterCount = computed(() => this.activeChips().length);
+  readonly filtersActive = computed(() => this.activeChips().length > 0);
   readonly isExportModalOpen = signal(false);
   readonly isFilterPanelOpen = signal(false);
   readonly isDeleteModalOpen = signal(false);
@@ -265,6 +276,8 @@ export class MemberListComponent implements OnInit, OnDestroy {
       .subscribe(params => {
         const segment = params.segment ?? 'ALL';
         this.activeSegment.set(segment);
+        this.searchKeyword.set(params.keyword ?? '');
+        this.activeChips.set(this.buildActiveFilterChips(params));
 
         const queryParams: Record<string, string | number> = {};
         if (segment !== 'ALL') {
@@ -440,6 +453,32 @@ export class MemberListComponent implements OnInit, OnDestroy {
     this.memberStateService.fetchMembers().subscribe();
   }
 
+  onSearchChange(term: string): void {
+    const keyword = term.trim() || null;
+    this.memberStateService.updateSearchParams({ keyword, page: 1 });
+    this.memberStateService.fetchMembers().subscribe();
+  }
+
+  removeChip(chip: MemberFilterChip): void {
+    const resetPatches: Record<string, Partial<SearchParams>> = {
+      keyword: { keyword: null },
+      status: { status: null },
+      paymentStatus: { paymentStatus: '' },
+      registrationStatus: { registrationStatus: null },
+      club: { club: [] },
+      commission: { commission: [] },
+      bourse: { bourse: [] },
+      mandatIds: { mandatIds: [] },
+      phaseIds: { phaseIds: [] },
+    };
+    const patch = resetPatches[chip.key];
+    if (!patch) {
+      return;
+    }
+    this.memberStateService.updateSearchParams({ page: 1, ...patch });
+    this.memberStateService.fetchMembers().subscribe();
+  }
+
   resetFilters(): void {
     this.memberStateService.updateSearchParams({
       page: 1,
@@ -454,6 +493,60 @@ export class MemberListComponent implements OnInit, OnDestroy {
       phaseIds: [],
     });
     this.memberStateService.fetchMembers().subscribe();
+  }
+
+  private buildActiveFilterChips(params: Partial<SearchParams>): MemberFilterChip[] {
+    const chips: MemberFilterChip[] = [];
+
+    if (params.keyword?.trim()) {
+      chips.push({ key: 'keyword', label: `Recherche : "${params.keyword}"` });
+    }
+
+    if (params.status && (!params.segment || params.segment === 'ALL')) {
+      const statusLabels: Record<string, string> = {
+        ACTIVE: 'Étudiants Actifs',
+        ALUMNI: 'Alumni / Diplômés',
+        INACTIVE: 'Inactifs',
+      };
+      chips.push({
+        key: 'status',
+        label: `Statut : ${statusLabels[params.status] ?? params.status}`,
+      });
+    }
+
+    if (params.paymentStatus) {
+      chips.push({
+        key: 'paymentStatus',
+        label: params.paymentStatus === 'PAID' ? "Frais d'adhésion réglés" : 'Frais en attente',
+      });
+    }
+
+    if (params.registrationStatus) {
+      const regLabels: Record<string, string> = {
+        COMPLETED: 'Dossier : Complété',
+        UNCOMPLETED: 'Dossier : Incomplet',
+        EXPIRED: 'Dossier : Expiré',
+      };
+      chips.push({
+        key: 'registrationStatus',
+        label: regLabels[params.registrationStatus] ?? `Inscription : ${params.registrationStatus}`,
+      });
+    }
+
+    const arrayChips: { key: string; label: string; values?: unknown[] | null }[] = [
+      { key: 'club', label: 'Clubs', values: params.club },
+      { key: 'commission', label: 'Commissions', values: params.commission },
+      { key: 'bourse', label: 'Bourses', values: params.bourse },
+      { key: 'mandatIds', label: 'Mandats', values: params.mandatIds },
+      { key: 'phaseIds', label: 'Phases', values: params.phaseIds },
+    ];
+    for (const entry of arrayChips) {
+      if (entry.values && entry.values.length > 0) {
+        chips.push({ key: entry.key, label: `${entry.label} (${entry.values.length})` });
+      }
+    }
+
+    return chips;
   }
 
   getFullName(member: MemberDataResponse): string {

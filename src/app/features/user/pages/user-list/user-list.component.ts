@@ -8,7 +8,6 @@ import {
   LucideLock,
   LucideLockOpen,
   LucideRotateCcw,
-  LucideSearch,
   LucideShieldCheck,
   LucideUserPlus,
   LucideUsers,
@@ -29,7 +28,6 @@ import {
   UiTableCellDirective,
   UiTableColumn,
   UiTableMobileCardDirective,
-  UiToolbarComponent,
 } from '../../../../shared/ui';
 import { UserResponseDto, UserSearchParams, UserService, UserStats } from '../../services/user.service';
 
@@ -41,7 +39,6 @@ import { UserResponseDto, UserSearchParams, UserService, UserStats } from '../..
     UiPageShellComponent,
     UiPageHeaderComponent,
     UiKpiCardComponent,
-    UiToolbarComponent,
     UiDataTableComponent,
     UiTableCellDirective,
     UiTableMobileCardDirective,
@@ -53,7 +50,6 @@ import { UserResponseDto, UserSearchParams, UserService, UserStats } from '../..
     LucideShieldCheck,
     LucideLock,
     LucideLockOpen,
-    LucideSearch,
     LucideCheck,
     LucideRotateCcw,
     LucideEye,
@@ -70,6 +66,7 @@ export class UserListComponent implements OnInit {
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly userStats = signal<UserStats | null>(null);
+  readonly searchKeyword = signal('');
 
   // Pagination
   readonly page = signal(1);
@@ -191,6 +188,7 @@ export class UserListComponent implements OnInit {
   }
 
   resetFilters(): void {
+    this.searchKeyword.set('');
     this.filterForm.reset({
       keyword: '',
       roles: [],
@@ -281,11 +279,12 @@ export class UserListComponent implements OnInit {
 
   private buildSearchParams(): UserSearchParams {
     const formValue = this.filterForm.value;
+    const trimmedKeyword = this.searchKeyword().trim();
 
     const params: UserSearchParams = {
       page: this.page(),
       rpp: this.rpp(),
-      keyword: formValue.keyword || undefined,
+      keyword: trimmedKeyword || undefined,
       roles: formValue.roles && formValue.roles.length ? formValue.roles : undefined,
     };
 

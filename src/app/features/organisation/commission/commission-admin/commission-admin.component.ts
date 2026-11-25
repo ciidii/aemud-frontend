@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { LucideGitBranch, LucidePencil, LucidePlus, LucideSearch, LucideTrash2 } from '@lucide/angular';
+import { LucideGitBranch, LucidePencil, LucidePlus, LucideTrash2 } from '@lucide/angular';
 import { Commission } from '../../../../core/models/member-data.model';
 import { NotificationService } from '../../../../core/services/notification.service';
 import {
@@ -12,7 +12,6 @@ import {
   UiTableCellDirective,
   UiTableColumn,
   UiTableMobileCardDirective,
-  UiToolbarComponent,
 } from '../../../../shared/ui';
 import { CommissionService } from '../../services/commission.service';
 import { CommissionFormComponent } from '../commission-form/commission-form.component';
@@ -22,7 +21,6 @@ import { CommissionFormComponent } from '../commission-form/commission-form.comp
   imports: [
     CommissionFormComponent,
     UiSectionComponent,
-    UiToolbarComponent,
     UiDataTableComponent,
     UiTableCellDirective,
     UiTableMobileCardDirective,
@@ -31,7 +29,6 @@ import { CommissionFormComponent } from '../commission-form/commission-form.comp
     UiButtonDirective,
     LucideGitBranch,
     LucidePlus,
-    LucideSearch,
     LucidePencil,
     LucideTrash2,
   ],
@@ -96,10 +93,6 @@ export class CommissionAdminComponent implements OnInit {
   toggleSort(colKey: string): void {
     if (colKey !== 'name') return;
     this.sortDirection.update(d => (d === 'asc' ? 'desc' : 'asc'));
-  }
-
-  onSearchInput(event: Event): void {
-    this.searchTerm.set((event.target as HTMLInputElement).value);
   }
 
   openCommissionModal(commission: Commission | null = null): void {

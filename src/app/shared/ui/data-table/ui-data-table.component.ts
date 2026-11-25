@@ -5,8 +5,12 @@ import {
   computed,
   contentChild,
   contentChildren,
+  effect,
   input,
+  model,
+  OnDestroy,
   output,
+  signal,
   TemplateRef,
 } from '@angular/core';
 import {
@@ -16,10 +20,13 @@ import {
   LucideCheckCheck,
   LucideChevronLeft,
   LucideChevronRight,
+  LucideSearch,
+  LucideSlidersHorizontal,
   LucideX,
 } from '@lucide/angular';
 import { UiButtonDirective } from '../button/ui-button.directive';
 import { UiCardComponent } from '../card/ui-card.component';
+import { UiControlDirective } from '../form-field/ui-control.directive';
 import { UiSkeletonComponent } from '../skeleton/ui-skeleton.component';
 import { UiEmptyStateComponent } from '../states/ui-empty-state.component';
 import { UiErrorStateComponent } from '../states/ui-error-state.component';
@@ -45,8 +52,9 @@ export interface UiPaginationState {
 
 /**
  * Unified responsive Data Table & Mobile Card List component.
- * Provides consistent sorting, row selection, bulk-actions bar, pagination,
- * skeleton loading, empty state, and error recovery across all features.
+ * Provides consistent sorting, row selection, bulk-actions bar, optional
+ * integrated search and filter controls, pagination, skeleton loading,
+ * empty state, and error recovery across all features.
  */
 @Component({
   selector: 'app-ui-data-table',
@@ -55,6 +63,7 @@ export interface UiPaginationState {
     NgTemplateOutlet,
     UiCardComponent,
     UiButtonDirective,
+    UiControlDirective,
     UiSkeletonComponent,
     UiEmptyStateComponent,
     UiErrorStateComponent,
@@ -62,12 +71,86 @@ export interface UiPaginationState {
     LucideArrowUp,
     LucideArrowDown,
     LucideCheckCheck,
+    LucideSearch,
+    LucideSlidersHorizontal,
     LucideX,
     LucideChevronLeft,
     LucideChevronRight,
   ],
   template: `
     <div class="@container flex flex-col gap-3">
+      <!-- Optional Integrated Search & Filter Bar -->
+      @if (searchable() || filterable() || showToolbar()) {
+        <div
+          class="flex flex-col gap-2.5 rounded-lg border border-line bg-surface p-3 shadow-ds-sm"
+          role="region"
+          aria-label="Recherche et filtres du tableau"
+        >
+          <div class="flex flex-col gap-2.5 @md:flex-row @md:flex-wrap @md:items-center">
+            @if (searchable()) {
+              <div class="relative min-w-0 flex-1 @md:min-w-[220px] @md:max-w-md">
+                <svg
+                  lucideSearch
+                  [size]="16"
+                  class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
+                />
+                <input
+                  appUiControl
+                  type="text"
+                  [value]="inputValue()"
+                  (input)="onSearchInput($event)"
+                  (keydown.enter)="onSearchEnter($event)"
+                  [placeholder]="searchPlaceholder()"
+                  [attr.aria-label]="searchAriaLabel()"
+                  class="!pl-9 !pr-9"
+                />
+                @if (inputValue().length > 0) {
+                  <button
+                    type="button"
+                    (click)="onClearSearch()"
+                    aria-label="Effacer la recherche"
+                    class="absolute right-2.5 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full border-0 bg-transparent text-ink-muted transition-colors hover:bg-subtle hover:text-ink cursor-pointer"
+                  >
+                    <svg lucideX [size]="14" />
+                  </button>
+                }
+              </div>
+            }
+
+            <div class="hidden flex-wrap items-center gap-2 has-[>*]:flex">
+              <ng-content select="[table-filters]" />
+            </div>
+
+            <div class="hidden flex-wrap items-center gap-2 has-[>*]:flex @md:ml-auto">
+              @if (filterable()) {
+                <button
+                  type="button"
+                  appUiButton
+                  [variant]="filtersActive() || activeFilterCount() > 0 ? 'accent' : 'secondary'"
+                  size="sm"
+                  (click)="filterClick.emit()"
+                >
+                  <svg lucideSlidersHorizontal [size]="14" />
+                  <span>{{ filterButtonLabel() }}</span>
+                  @if (activeFilterCount() > 0) {
+                    <span
+                      class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white"
+                    >
+                      {{ activeFilterCount() }}
+                    </span>
+                  }
+                </button>
+              }
+              <ng-content select="[table-toolbar-actions]" />
+            </div>
+          </div>
+
+          <div class="hidden flex-wrap items-center gap-2 border-t border-line pt-2.5 has-[>*]:flex">
+            <ng-content select="[table-active-filters]" />
+          </div>
+        </div>
+      }
+
       <!-- Error State -->
       @if (error()) {
         <app-ui-error-state [message]="error()!" (retry)="retry.emit()" />
@@ -394,7 +477,7 @@ export interface UiPaginationState {
     </div>
   `,
 })
-export class UiDataTableComponent<T = Record<string, unknown>> {
+export class UiDataTableComponent<T = Record<string, unknown>> implements OnDestroy {
   readonly items = input<readonly T[] | null>([]);
   readonly columns = input.required<readonly UiTableColumn[]>();
   readonly loading = input<boolean | null>(false);
@@ -412,6 +495,18 @@ export class UiDataTableComponent<T = Record<string, unknown>> {
   readonly skeletonRows = input<number>(6);
   readonly idSelector = input<(item: T) => string>(item => String((item as { id?: unknown }).id ?? ''));
 
+  readonly searchable = input<boolean>(false);
+  readonly searchQuery = model<string>('');
+  readonly searchPlaceholder = input<string>('Rechercher...');
+  readonly searchAriaLabel = input<string>('Rechercher dans le tableau');
+  readonly searchDebounceMs = input<number>(0);
+
+  readonly filterable = input<boolean>(false);
+  readonly filterButtonLabel = input<string>('Filtres');
+  readonly activeFilterCount = input<number>(0);
+  readonly filtersActive = input<boolean>(false);
+  readonly showToolbar = input<boolean>(false);
+
   readonly rowClick = output<T>();
   readonly sortChange = output<string>();
   readonly toggleSelectAll = output<void>();
@@ -420,6 +515,75 @@ export class UiDataTableComponent<T = Record<string, unknown>> {
   readonly pageChange = output<number>();
   readonly pageSizeChange = output<number>();
   readonly retry = output<void>();
+  readonly searchChange = output<string>();
+  readonly searchSubmit = output<string>();
+  readonly searchClear = output<void>();
+  readonly filterClick = output<void>();
+
+  protected readonly inputValue = signal<string>('');
+  private lastSyncedQuery = '';
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    effect(() => {
+      const external = this.searchQuery() ?? '';
+      if (external !== this.lastSyncedQuery) {
+        this.clearSearchTimer();
+        this.lastSyncedQuery = external;
+        this.inputValue.set(external);
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.clearSearchTimer();
+  }
+
+  protected onSearchInput(event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.inputValue.set(value);
+    const delay = Math.max(0, this.searchDebounceMs());
+    this.clearSearchTimer();
+    if (delay === 0) {
+      this.commitSearch(value);
+      return;
+    }
+    this.searchTimer = setTimeout(() => {
+      this.searchTimer = null;
+      this.commitSearch(value);
+    }, delay);
+  }
+
+  protected onClearSearch(): void {
+    this.clearSearchTimer();
+    this.inputValue.set('');
+    this.lastSyncedQuery = '';
+    this.searchQuery.set('');
+    this.searchChange.emit('');
+    this.searchClear.emit();
+  }
+
+  protected onSearchEnter(event: Event): void {
+    event.preventDefault();
+    this.clearSearchTimer();
+    const value = this.inputValue();
+    this.lastSyncedQuery = value;
+    this.searchQuery.set(value);
+    this.searchSubmit.emit(value);
+  }
+
+  private commitSearch(value: string): void {
+    this.lastSyncedQuery = value;
+    this.searchQuery.set(value);
+    this.searchChange.emit(value);
+  }
+
+  private clearSearchTimer(): void {
+    if (this.searchTimer !== null) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = null;
+    }
+  }
 
   protected readonly cellDirectives = contentChildren(UiTableCellDirective);
   protected readonly mobileCardDirective = contentChild(UiTableMobileCardDirective);

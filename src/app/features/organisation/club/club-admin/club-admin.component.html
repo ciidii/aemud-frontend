@@ -20,30 +20,16 @@
   </button>
 
   <div class="flex flex-col gap-3">
-    <app-ui-toolbar>
-      <div search class="relative w-full">
-        <svg
-          lucideSearch
-          [size]="16"
-          class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
-        />
-        <input
-          type="search"
-          [value]="searchTerm()"
-          (input)="onSearchInput($event)"
-          placeholder="Filtrer les clubs par nom..."
-          aria-label="Filtrer les clubs"
-          class="w-full h-10 pl-9 pr-3 rounded-md border border-line-strong bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-brand transition-colors"
-        />
-      </div>
-    </app-ui-toolbar>
-
     <app-ui-data-table
       [items]="filteredClubs()"
       [columns]="columns"
       [loading]="loading()"
       [error]="errorMessage()"
       [clickableRows]="false"
+      [searchable]="true"
+      [(searchQuery)]="searchTerm"
+      searchPlaceholder="Filtrer les clubs par nom..."
+      searchAriaLabel="Filtrer les clubs"
       sortColumn="name"
       [sortDirection]="sortDirection()"
       [skeletonRows]="4"

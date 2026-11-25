@@ -63,25 +63,34 @@
     </app-ui-kpi-card>
   </div>
 
-  <!-- Zone 3 : Barre d'Outils Recherche & Filtres -->
-  <form [formGroup]="filterForm" (ngSubmit)="applyFilters()" page-toolbar>
-    <app-ui-toolbar>
-      <div search class="relative w-full">
-        <svg
-          lucideSearch
-          [size]="16"
-          class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
-        />
-        <input
-          type="text"
-          formControlName="keyword"
-          placeholder="Rechercher par email, nom..."
-          aria-label="Rechercher un utilisateur"
-          class="w-full h-10 pl-9 pr-3 rounded-md border border-line-strong bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-brand transition-colors"
-        />
-      </div>
-
-      <div filters class="flex items-center gap-1.5">
+  <!-- Zone 3 & 4 : Tableau / Liste Unifiée avec Recherche & Filtres Intégrés -->
+  <form [formGroup]="filterForm" (ngSubmit)="applyFilters()">
+    <app-ui-data-table
+      [items]="users()"
+      [columns]="columns"
+      [loading]="loading()"
+      [error]="errorMessage()"
+      [searchable]="true"
+      [(searchQuery)]="searchKeyword"
+      searchPlaceholder="Rechercher par email, nom..."
+      searchAriaLabel="Rechercher un utilisateur"
+      [pagination]="{
+        pageIndex: page(),
+        pageSize: rpp(),
+        totalItems: totalRecords(),
+        totalPages: totalPages()
+      }"
+      itemLabel="utilisateurs"
+      emptyTitle="Aucun utilisateur trouvé"
+      emptyDescription="Essayez de modifier vos filtres ou créez un nouvel utilisateur."
+      (searchSubmit)="applyFilters()"
+      (searchClear)="applyFilters()"
+      (rowClick)="goToUserDetails($event)"
+      (pageChange)="goToPage($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+      (retry)="loadUsers()"
+    >
+      <div table-filters class="flex flex-wrap items-center gap-1.5">
         @for (role of roleOptions; track role.value) {
           @let active = isRoleSelected(role.value);
           <button
@@ -104,7 +113,7 @@
         }
       </div>
 
-      <div toolbar-actions class="flex flex-wrap items-center gap-2">
+      <div table-toolbar-actions class="flex flex-wrap items-center gap-2">
         <select
           formControlName="locked"
           aria-label="Filtrer par statut de verrouillage"
@@ -141,29 +150,6 @@
           Filtrer
         </button>
       </div>
-    </app-ui-toolbar>
-  </form>
-
-  <!-- Zone 4 : Tableau / Liste Unifiée -->
-  <app-ui-data-table
-    [items]="users()"
-    [columns]="columns"
-    [loading]="loading()"
-    [error]="errorMessage()"
-    [pagination]="{
-      pageIndex: page(),
-      pageSize: rpp(),
-      totalItems: totalRecords(),
-      totalPages: totalPages()
-    }"
-    itemLabel="utilisateurs"
-    emptyTitle="Aucun utilisateur trouvé"
-    emptyDescription="Essayez de modifier vos filtres ou créez un nouvel utilisateur."
-    (rowClick)="goToUserDetails($event)"
-    (pageChange)="goToPage($event)"
-    (pageSizeChange)="onPageSizeChange($event)"
-    (retry)="loadUsers()"
-  >
     <!-- Colonne Utilisateur -->
     <ng-template appTableCell="user" let-user>
       <div class="flex items-center gap-3 min-w-0">
@@ -352,4 +338,5 @@
       </a>
     </div>
   </app-ui-data-table>
+  </form>
 </app-ui-page-shell>

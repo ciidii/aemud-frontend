@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { LucidePencil, LucidePlus, LucideSearch, LucideTrash2, LucideUsers } from '@lucide/angular';
+import { LucidePencil, LucidePlus, LucideTrash2, LucideUsers } from '@lucide/angular';
 import { Club } from '../../../../core/models/member-data.model';
 import { NotificationService } from '../../../../core/services/notification.service';
 import {
@@ -12,7 +12,6 @@ import {
   UiTableCellDirective,
   UiTableColumn,
   UiTableMobileCardDirective,
-  UiToolbarComponent,
 } from '../../../../shared/ui';
 import { ClubService } from '../../services/club.service';
 import { ClubFormComponent } from '../club-form/club-form.component';
@@ -22,7 +21,6 @@ import { ClubFormComponent } from '../club-form/club-form.component';
   imports: [
     ClubFormComponent,
     UiSectionComponent,
-    UiToolbarComponent,
     UiDataTableComponent,
     UiTableCellDirective,
     UiTableMobileCardDirective,
@@ -31,7 +29,6 @@ import { ClubFormComponent } from '../club-form/club-form.component';
     UiButtonDirective,
     LucideUsers,
     LucidePlus,
-    LucideSearch,
     LucidePencil,
     LucideTrash2,
   ],
@@ -96,10 +93,6 @@ export class ClubAdminComponent implements OnInit {
   toggleSort(colKey: string): void {
     if (colKey !== 'name') return;
     this.sortDirection.update(d => (d === 'asc' ? 'desc' : 'asc'));
-  }
-
-  onSearchInput(event: Event): void {
-    this.searchTerm.set((event.target as HTMLInputElement).value);
   }
 
   openClubModal(club: Club | null = null): void {

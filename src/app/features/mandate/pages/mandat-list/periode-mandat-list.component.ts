@@ -1,6 +1,5 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
   LucideArchive,
@@ -15,9 +14,7 @@ import {
   LucidePencil,
   LucidePlus,
   LucideRotateCcw,
-  LucideSearch,
   LucideTrash,
-  LucideX,
   LucideZap,
 } from '@lucide/angular';
 import { of } from 'rxjs';
@@ -40,7 +37,6 @@ import {
   UiTabComponent,
   UiTabIconDirective,
   UiTabsComponent,
-  UiToolbarComponent,
 } from '../../../../shared/ui';
 import { MandateModel, PeriodeMandatDto } from '../../models/mandate.model';
 import { PhaseModel } from '../../models/phase.model';
@@ -51,11 +47,9 @@ export type MandatFilterTab = 'ALL' | 'ACTIVE' | 'DRAFT_UPCOMING' | 'ARCHIVED';
 @Component({
   selector: 'app-periode-mandat-list',
   imports: [
-    FormsModule,
     DatePipe,
     UiPageShellComponent,
     UiPageHeaderComponent,
-    UiToolbarComponent,
     UiTabsComponent,
     UiTabComponent,
     UiTabIconDirective,
@@ -66,8 +60,6 @@ export type MandatFilterTab = 'ALL' | 'ACTIVE' | 'DRAFT_UPCOMING' | 'ARCHIVED';
     UiBadgeComponent,
     UiButtonDirective,
     LucidePlus,
-    LucideSearch,
-    LucideX,
     LucideLayoutGrid,
     LucideZap,
     LucideHourglass,
@@ -203,10 +195,6 @@ export class PeriodeMandatListComponent implements OnInit {
 
   onTabChange(tabId: string): void {
     this.setFilterTab(tabId as MandatFilterTab);
-  }
-
-  onSearchChange(value: string): void {
-    this.searchTerm.set(value);
   }
 
   clearSearch(): void {
