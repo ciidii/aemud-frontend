@@ -4,23 +4,48 @@ import {
   Component,
   ElementRef,
   EventEmitter,
-  inject,
   Input,
   OnChanges,
   OnDestroy,
   OnInit,
   Output,
   SimpleChanges,
-  ViewChild
+  ViewChild,
+  inject,
 } from '@angular/core';
-
-import {AsyncValidatorFn, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators} from '@angular/forms';
-import {Subscription} from 'rxjs';
-import {filter, take} from 'rxjs/operators';
-import {FormFieldDefinition, FormGroupDefinition, FormSchema} from '../../../core/models/form-schema.model';
-import {MemberContactValidationService} from '../../../core/services/member-contact-validation.service';
-import {normalizePhoneToE164, phoneValidator} from '../../../core/utils/phone.utils';
-import {DynamicFieldComponent} from './dynamic-field/dynamic-field.component';
+import {
+  AsyncValidatorFn,
+  FormBuilder,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
+import {
+  LucideArrowLeft,
+  LucideArrowRight,
+  LucideBriefcase,
+  LucideCheckCircle2,
+  LucideGraduationCap,
+  LucidePencil,
+} from '@lucide/angular';
+import { Subscription } from 'rxjs';
+import { filter, take } from 'rxjs/operators';
+import { FormFieldDefinition, FormGroupDefinition, FormSchema } from '../../../core/models/form-schema.model';
+import { MemberContactValidationService } from '../../../core/services/member-contact-validation.service';
+import { normalizePhoneToE164, phoneValidator } from '../../../core/utils/phone.utils';
+import {
+  UiBadgeComponent,
+  UiButtonDirective,
+  UiChoiceCardComponent,
+  UiDescriptionItemComponent,
+  UiDescriptionListComponent,
+  UiSectionComponent,
+  UiStepperComponent,
+  UiStepperStep,
+} from '../../ui';
+import { DynamicFieldComponent } from './dynamic-field/dynamic-field.component';
 
 export interface WizardStep {
   id: string;
@@ -31,31 +56,46 @@ export interface WizardStep {
 }
 
 @Component({
-    selector: 'app-dynamic-form',
-    imports: [ReactiveFormsModule, DynamicFieldComponent],
-    templateUrl: './dynamic-form.component.html',
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    styleUrls: ['./dynamic-form.component.scss']
+  selector: 'app-dynamic-form',
+  imports: [
+    ReactiveFormsModule,
+    DynamicFieldComponent,
+    UiStepperComponent,
+    UiSectionComponent,
+    UiChoiceCardComponent,
+    UiDescriptionListComponent,
+    UiDescriptionItemComponent,
+    UiBadgeComponent,
+    UiButtonDirective,
+    LucideArrowLeft,
+    LucideArrowRight,
+    LucideCheckCircle2,
+    LucideGraduationCap,
+    LucideBriefcase,
+    LucidePencil,
+  ],
+  templateUrl: './dynamic-form.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./dynamic-form.component.scss'],
 })
 export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
-  private fb = inject(FormBuilder);
-  private cdr = inject(ChangeDetectorRef);
-  private contactValidationService = inject(MemberContactValidationService);
+  private readonly fb = inject(FormBuilder);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly contactValidationService = inject(MemberContactValidationService);
 
   @Input() schema!: FormSchema;
   @Input() initialValues?: Record<string, unknown>;
   @Input() excludeMemberId?: string;
-  @Input() submitButtonText: string = 'Enregistrer';
-  @Input() isSubmitting: boolean = false;
-  @Input() isStepper: boolean = true;
-  @Input() showReviewStep: boolean = true;
+  @Input() submitButtonText = 'Enregistrer';
+  @Input() isSubmitting = false;
+  @Input() isStepper = true;
+  @Input() showReviewStep = true;
 
   @Output() formSubmit = new EventEmitter<Record<string, unknown>>();
-  @ViewChild('stepperTop') stepperTopRef?: ElementRef;
-  @ViewChild('desktopTrackScrollContainer') desktopTrackScrollContainer?: ElementRef;
+  @ViewChild('stepperTop') stepperTopRef?: ElementRef<HTMLElement>;
 
   form!: FormGroup;
-  currentStepIndex: number = 0;
+  currentStepIndex = 0;
   private valueChangeSubscriptions: Subscription[] = [];
   private pendingNavSub?: Subscription;
 
@@ -67,13 +107,15 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if ((changes['schema'] && !changes['schema'].firstChange)
-        || (changes['initialValues'] && !changes['initialValues'].firstChange)) {
+    if (
+      (changes['schema'] && !changes['schema'].firstChange) ||
+      (changes['initialValues'] && !changes['initialValues'].firstChange)
+    ) {
       this.buildForm();
     } else if (changes['excludeMemberId'] && !changes['excludeMemberId'].firstChange && this.form) {
-      this.form.get('email')?.updateValueAndValidity({onlySelf: true});
-      this.form.get('numberPhone')?.updateValueAndValidity({onlySelf: true});
-      this.form.get('phoneNumber')?.updateValueAndValidity({onlySelf: true});
+      this.form.get('email')?.updateValueAndValidity({ onlySelf: true });
+      this.form.get('numberPhone')?.updateValueAndValidity({ onlySelf: true });
+      this.form.get('phoneNumber')?.updateValueAndValidity({ onlySelf: true });
     }
   }
 
@@ -82,31 +124,27 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     this.valueChangeSubscriptions.forEach(sub => sub.unsubscribe());
   }
 
-  /**
-   * Retourne la liste ordonnée des groupes visibles et non vides.
-   */
   get visibleGroups(): FormGroupDefinition[] {
-    if (!this.schema || !this.schema.groups) return [];
+    if (!this.schema?.groups) return [];
     return this.schema.groups
       .filter(g => this.isGroupVisible(g) && (g.fields?.length ?? 0) > 0)
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   }
 
-  /**
-   * Regroupe les sections logiques en 3 grandes étapes métier (+ étape Récapitulatif).
-   */
   get wizardSteps(): WizardStep[] {
     const groups = this.visibleGroups;
     if (groups.length === 0) return [];
 
     if (!this.isStepper) {
-      return [{
-        id: 'step-all',
-        title: 'Fiche Membre',
-        description: '',
-        isReview: false,
-        groups
-      }];
+      return [
+        {
+          id: 'step-all',
+          title: 'Fiche Membre',
+          description: '',
+          isReview: false,
+          groups,
+        },
+      ];
     }
 
     const identityGroups: FormGroupDefinition[] = [];
@@ -118,8 +156,8 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       if (DynamicFormComponent.STEP_IDENTITY_CODES.has(code)) {
         identityGroups.push(group);
       } else if (
-        DynamicFormComponent.STEP_PROFILE_CODES.has(code)
-        || group.visibilityCondition?.dependsOn === 'isStudent'
+        DynamicFormComponent.STEP_PROFILE_CODES.has(code) ||
+        group.visibilityCondition?.dependsOn === 'isStudent'
       ) {
         profileGroups.push(group);
       } else {
@@ -133,9 +171,9 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       steps.push({
         id: 'step-identity',
         title: 'Identité & Coordonnées',
-        description: 'État civil, coordonnées téléphoniques et adresses du membre',
+        description: 'État civil, téléphones et adresses',
         isReview: false,
-        groups: identityGroups
+        groups: identityGroups,
       });
     }
 
@@ -143,19 +181,19 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       steps.push({
         id: 'step-profile',
         title: 'Profil & Parcours',
-        description: 'Statut (Étudiant actif ou Alumni) et parcours académique ou professionnel',
+        description: 'Statut étudiant ou Alumni',
         isReview: false,
-        groups: profileGroups
+        groups: profileGroups,
       });
     }
 
     if (associationGroups.length > 0) {
       steps.push({
         id: 'step-associations',
-        title: 'Vie Associative & Compléments',
-        description: 'Parcours spirituel, engagements dans les clubs/commissions et questions spécifiques',
+        title: 'Vie Associative',
+        description: 'Engagements et compléments',
         isReview: false,
-        groups: associationGroups
+        groups: associationGroups,
       });
     }
 
@@ -163,13 +201,22 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       steps.push({
         id: 'step-review',
         title: 'Récapitulatif',
-        description: 'Vérifiez l\'ensemble des informations saisies avant d\'enregistrer l\'inscription',
+        description: 'Vérification finale',
         isReview: true,
-        groups: []
+        groups: [],
       });
     }
 
     return steps;
+  }
+
+  get stepperItems(): UiStepperStep[] {
+    return this.wizardSteps.map((step, idx) => ({
+      id: step.id,
+      label: step.title,
+      description: step.description,
+      hasError: !step.isReview && idx < this.currentStepIndex && !this.isStepValid(idx),
+    }));
   }
 
   get formSteps(): WizardStep[] {
@@ -197,11 +244,8 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     return step.groups.reduce((sum, g) => sum + (g.fields?.length ?? 0), 0);
   }
 
-  /**
-   * Construit le FormGroup réactif complet à partir du schéma.
-   */
   private buildForm(): void {
-    if (!this.schema || !this.schema.groups) return;
+    if (!this.schema?.groups) return;
 
     this.pendingNavSub?.unsubscribe();
     this.valueChangeSubscriptions.forEach(sub => sub.unsubscribe());
@@ -242,12 +286,8 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     if (field.defaultValue !== undefined && field.defaultValue !== null) {
       return field.defaultValue;
     }
-    if (field.type === 'BOOLEAN') {
-      return false;
-    }
-    if (field.type === 'MULTI_SELECT') {
-      return [];
-    }
+    if (field.type === 'BOOLEAN') return false;
+    if (field.type === 'MULTI_SELECT') return [];
     return '';
   }
 
@@ -262,20 +302,15 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   private buildValidators(field: FormFieldDefinition): ValidatorFn[] {
     const validators: ValidatorFn[] = [];
 
-    if (this.isFieldMandatory(field)) {
-      if (field.type !== 'BOOLEAN') {
-        validators.push(Validators.required);
-      }
+    if (this.isFieldMandatory(field) && field.type !== 'BOOLEAN') {
+      validators.push(Validators.required);
     }
-
     if (field.key === 'email') {
       validators.push(Validators.email);
     }
-
     if (field.key === 'numberPhone' || field.key === 'phoneNumber') {
       validators.push(phoneValidator());
     }
-
     if (field.validation) {
       if (field.validation.minLength != null && field.validation.minLength > 0) {
         validators.push(Validators.minLength(field.validation.minLength));
@@ -289,7 +324,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       if (field.validation.max != null) {
         validators.push(Validators.max(field.validation.max));
       }
-      if (field.validation.pattern && field.validation.pattern.trim().length > 0) {
+      if (field.validation.pattern?.trim()) {
         validators.push(Validators.pattern(field.validation.pattern));
       }
     }
@@ -309,7 +344,6 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
 
   private setupConditionalVisibilityListeners(): void {
     const observedKeys = new Set<string>();
-
     this.schema.groups.forEach(group => {
       if (group.visibilityCondition?.dependsOn) {
         observedKeys.add(group.visibilityCondition.dependsOn);
@@ -345,7 +379,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
         } else {
           control.clearValidators();
         }
-        control.updateValueAndValidity({emitEvent: false});
+        control.updateValueAndValidity({ emitEvent: false });
       });
     });
   }
@@ -361,8 +395,10 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   isPivotGroup(group: FormGroupDefinition): boolean {
-    return (group.code || '').toUpperCase() === 'PIVOT_STATUS'
-      || (group.fields?.length === 1 && group.fields[0].key === 'isStudent');
+    return (
+      (group.code || '').toUpperCase() === 'PIVOT_STATUS' ||
+      (group.fields?.length === 1 && group.fields[0].key === 'isStudent')
+    );
   }
 
   isStudentSelected(): boolean {
@@ -377,8 +413,6 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     control.markAsTouched();
   }
 
-  // ================= NAVIGATION DANS LE STEPPER =================
-
   get isCurrentStepPending(): boolean {
     const step = this.currentStep;
     return step ? this.isStepPending(step) : false;
@@ -386,9 +420,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
 
   private isStepPending(step: WizardStep): boolean {
     if (!step || !this.form || step.isReview) return false;
-    return step.groups.some(group =>
-      group.fields.some(field => Boolean(this.form.get(field.key)?.pending))
-    );
+    return step.groups.some(group => group.fields.some(field => Boolean(this.form.get(field.key)?.pending)));
   }
 
   isStepValid(stepIndex: number): boolean {
@@ -414,7 +446,6 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       return;
     }
 
-    // Lors d'un saut vers l'avant, valider toutes les étapes intermédiaires
     for (let idx = this.currentStepIndex; idx < targetIndex; idx++) {
       const stepToValidate = steps[idx];
       if (!this.validateStep(stepToValidate)) {
@@ -501,33 +532,30 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     return !hasErrors;
   }
 
-  // ================= HELPERS DU RÉCAPITULATIF =================
-
   getReviewFullName(): string {
-    const first = (this.form?.get('firstname')?.value || '').trim();
-    const last = (this.form?.get('name')?.value || '').trim();
-    const combined = `${first} ${last}`.trim();
-    return combined || 'Nouveau membre';
+    const first = String(this.form?.get('firstname')?.value || '').trim();
+    const last = String(this.form?.get('name')?.value || '').trim();
+    return `${first} ${last}`.trim() || 'Nouveau membre';
   }
 
-  getReviewHighlightMeta(): {label: string; value: string}[] {
+  getReviewHighlightMeta(): { label: string; value: string }[] {
     const isStudent = this.isStudentSelected();
-    const items: {label: string; value: string}[] = [
-      {label: 'Profil', value: isStudent ? 'Étudiant actif' : 'Alumni / Diplômé'},
-      {label: 'Email', value: this.form?.get('email')?.value || 'Non renseigné'},
-      {label: 'Téléphone', value: this.form?.get('numberPhone')?.value || 'Non renseigné'}
+    const items: { label: string; value: string }[] = [
+      { label: 'Profil', value: isStudent ? 'Étudiant actif' : 'Alumni / Diplômé' },
+      { label: 'Email', value: String(this.form?.get('email')?.value || 'Non renseigné') },
+      { label: 'Téléphone', value: String(this.form?.get('numberPhone')?.value || 'Non renseigné') },
     ];
 
     if (isStudent) {
       const bourseField = this.findFieldByKey('bourseId');
       items.push({
         label: 'Bourse',
-        value: bourseField ? (this.getReviewScalarValue(bourseField) || 'Non renseignée') : 'Non renseignée'
+        value: bourseField ? this.getReviewScalarValue(bourseField) || 'Non renseignée' : 'Non renseignée',
       });
     } else {
       items.push({
         label: 'Profession',
-        value: this.form?.get('currentProfession')?.value || 'Non renseignée'
+        value: String(this.form?.get('currentProfession')?.value || 'Non renseignée'),
       });
     }
 
@@ -579,33 +607,13 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
 
   private resolveOptionLabel(field: FormFieldDefinition, value: string): string {
     const resolved = field.resolvedOptions?.find(opt => opt.value === value);
-    if (resolved) return resolved.label;
-    return value;
+    return resolved ? resolved.label : value;
   }
 
   private scrollToTop(): void {
-    if (this.stepperTopRef) {
-      this.stepperTopRef.nativeElement.scrollIntoView({behavior: 'smooth', block: 'start'});
-    }
-    this.scrollActiveChipIntoView();
+    this.stepperTopRef?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  private scrollActiveChipIntoView(): void {
-    setTimeout(() => {
-      if (this.desktopTrackScrollContainer) {
-        const dContainer = this.desktopTrackScrollContainer.nativeElement as HTMLElement;
-        const dActiveItem = dContainer.querySelector('.step-item.active') as HTMLElement;
-        if (dActiveItem) {
-          const dScrollLeft = dActiveItem.offsetLeft - (dContainer.offsetWidth / 2) + (dActiveItem.offsetWidth / 2);
-          dContainer.scrollTo({left: Math.max(0, dScrollLeft), behavior: 'smooth'});
-        }
-      }
-    }, 50);
-  }
-
-  /**
-   * Traitement et soumission finale du formulaire.
-   */
   onSubmit(): void {
     const step = this.currentStep;
     if (step && !step.isReview && !this.validateStep(step)) {
@@ -636,7 +644,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       return;
     }
 
-    const rawValues = this.form.value;
+    const rawValues = this.form.value as Record<string, unknown>;
     const corePresetPayload: Record<string, unknown> = {};
     const dynamicAttributes: Record<string, unknown> = {};
 
@@ -644,7 +652,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       if (this.isGroupVisible(group)) {
         group.fields.forEach(field => {
           let val = rawValues[field.key];
-          if (field.key === 'numberPhone' || field.key === 'phoneNumber') {
+          if ((field.key === 'numberPhone' || field.key === 'phoneNumber') && typeof val === 'string') {
             val = normalizePhoneToE164(val);
           } else if (field.key === 'email' && typeof val === 'string') {
             val = val.trim();
@@ -658,12 +666,10 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       }
     });
 
-    const finalPayload = {
+    this.formSubmit.emit({
       ...corePresetPayload,
-      dynamicAttributes
-    };
-
-    this.formSubmit.emit(finalPayload);
+      dynamicAttributes,
+    });
   }
 
   private markAllAsTouched(): void {

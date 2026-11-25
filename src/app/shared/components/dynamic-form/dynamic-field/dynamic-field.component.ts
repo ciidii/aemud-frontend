@@ -1,18 +1,44 @@
-import {ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, Input, OnChanges, OnDestroy, OnInit, SimpleChanges} from '@angular/core';
-import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
-import {Subscription} from 'rxjs';
-import {FieldOption, FormFieldDefinition} from '../../../../core/models/form-schema.model';
-import {normalizePhoneToE164} from '../../../../core/utils/phone.utils';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  Input,
+  OnChanges,
+  OnDestroy,
+  OnInit,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { LucideCheck, LucideCheckCircle2 } from '@lucide/angular';
+import { Subscription } from 'rxjs';
+import { FieldOption, FormFieldDefinition } from '../../../../core/models/form-schema.model';
+import { normalizePhoneToE164 } from '../../../../core/utils/phone.utils';
+import {
+  UiChoiceCardComponent,
+  UiControlDirective,
+  UiControlState,
+  UiFormFieldComponent,
+  UiSwitchComponent,
+} from '../../../ui';
 
 @Component({
-    selector: 'app-dynamic-field',
-    imports: [ReactiveFormsModule],
-    templateUrl: './dynamic-field.component.html',
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    styleUrls: ['./dynamic-field.component.scss']
+  selector: 'app-dynamic-field',
+  imports: [
+    ReactiveFormsModule,
+    UiFormFieldComponent,
+    UiControlDirective,
+    UiSwitchComponent,
+    UiChoiceCardComponent,
+    LucideCheck,
+    LucideCheckCircle2,
+  ],
+  templateUrl: './dynamic-field.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./dynamic-field.component.scss'],
 })
 export class DynamicFieldComponent implements OnInit, OnChanges, OnDestroy {
-  private cdr = inject(ChangeDetectorRef);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   @Input() field!: FormFieldDefinition;
   @Input() formGroup!: FormGroup;
@@ -47,7 +73,7 @@ export class DynamicFieldComponent implements OnInit, OnChanges, OnDestroy {
     if (this.field.resolvedOptions && this.field.resolvedOptions.length > 0) {
       return this.field.resolvedOptions;
     }
-    return (this.field.options || []).map(opt => ({value: opt, label: opt}));
+    return (this.field.options || []).map(opt => ({ value: opt, label: opt }));
   }
 
   get control(): FormControl {
@@ -81,13 +107,24 @@ export class DynamicFieldComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   get isInvalid(): boolean {
-    return Boolean(this.control && this.control.invalid && !this.control.pending && (this.control.dirty || this.control.touched));
+    return Boolean(
+      this.control && this.control.invalid && !this.control.pending && (this.control.dirty || this.control.touched)
+    );
   }
 
   get isAvailableVerified(): boolean {
     if (!this.isAvailabilityField || !this.control) return false;
     const raw = typeof this.control.value === 'string' ? this.control.value.trim() : '';
-    return Boolean(raw.length > 0 && !this.control.pending && this.control.valid && (this.control.dirty || this.control.touched));
+    return Boolean(
+      raw.length > 0 && !this.control.pending && this.control.valid && (this.control.dirty || this.control.touched)
+    );
+  }
+
+  get controlState(): UiControlState {
+    if (this.isPending) return 'pending';
+    if (this.isInvalid) return 'invalid';
+    if (this.isAvailableVerified) return 'valid';
+    return 'default';
   }
 
   onTextBlur(): void {
@@ -95,14 +132,20 @@ export class DynamicFieldComponent implements OnInit, OnChanges, OnDestroy {
     if (this.isPhoneField) {
       const normalized = normalizePhoneToE164(this.control.value);
       if (normalized && normalized !== this.control.value) {
-        this.control.setValue(normalized, {emitEvent: true});
+        this.control.setValue(normalized, { emitEvent: true });
       }
     } else if (this.isEmailField) {
       const trimmed = this.control.value.trim();
       if (trimmed !== this.control.value) {
-        this.control.setValue(trimmed, {emitEvent: true});
+        this.control.setValue(trimmed, { emitEvent: true });
       }
     }
+  }
+
+  selectRadioOption(val: string): void {
+    this.control.setValue(val);
+    this.control.markAsDirty();
+    this.control.markAsTouched();
   }
 
   get errorMessage(): string {
@@ -115,7 +158,7 @@ export class DynamicFieldComponent implements OnInit, OnChanges, OnDestroy {
       return String(this.control.errors['phoneTaken']);
     }
     if (this.control.errors['invalidPhone']) {
-      const phoneErr = this.control.errors['invalidPhone'] as {message?: string};
+      const phoneErr = this.control.errors['invalidPhone'] as { message?: string };
       return phoneErr?.message || 'Numéro de téléphone invalide.';
     }
 
@@ -132,16 +175,16 @@ export class DynamicFieldComponent implements OnInit, OnChanges, OnDestroy {
     if (this.control.errors['pattern']) {
       return `Veuillez respecter le format attendu pour "${this.field.label}".`;
     }
-    if (this.control.errors['minlength'] && this.control.errors['minlength'].requiredLength != null) {
+    if (this.control.errors['minlength']?.requiredLength != null) {
       return `Minimum ${this.control.errors['minlength'].requiredLength} caractères requis.`;
     }
-    if (this.control.errors['maxlength'] && this.control.errors['maxlength'].requiredLength != null) {
+    if (this.control.errors['maxlength']?.requiredLength != null) {
       return `Maximum ${this.control.errors['maxlength'].requiredLength} caractères autorisés.`;
     }
-    if (this.control.errors['min'] && this.control.errors['min'].min != null) {
+    if (this.control.errors['min']?.min != null) {
       return `La valeur minimale autorisée est ${this.control.errors['min'].min}.`;
     }
-    if (this.control.errors['max'] && this.control.errors['max'].max != null) {
+    if (this.control.errors['max']?.max != null) {
       return `La valeur maximale autorisée est ${this.control.errors['max'].max}.`;
     }
 

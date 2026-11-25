@@ -126,6 +126,7 @@ export class UiStepperComponent {
   readonly steps = input.required<readonly UiStepperStep[]>();
   readonly currentIndex = model<number>(0);
   readonly allowStepClick = input<boolean>(true);
+  readonly controlled = input<boolean>(false);
   readonly ariaLabel = input<string>('Progression du formulaire');
 
   readonly stepChange = output<number>();
@@ -142,7 +143,9 @@ export class UiStepperComponent {
     const step = this.steps()[index];
     if (!step || step.disabled) return;
     if (!this.allowStepClick() && index > this.currentIndex()) return;
-    this.currentIndex.set(index);
+    if (!this.controlled()) {
+      this.currentIndex.set(index);
+    }
     this.stepChange.emit(index);
   }
 }
