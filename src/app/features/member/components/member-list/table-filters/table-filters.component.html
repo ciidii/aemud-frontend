@@ -10,7 +10,7 @@
       <input
         type="text"
         class="w-full h-10 pl-9 pr-9 rounded-md border border-line-strong bg-surface text-ink text-[15px] placeholder:text-ink-subtle focus:outline-none focus:border-brand transition-colors"
-        placeholder="Rechercher un membre (nom, tél, matricule...)"
+        placeholder="Rechercher un membre (nom, tél, email, métier, école...)"
         [(ngModel)]="searchTerm"
         (ngModelChange)="onSearchInput($event)"
         (keyup.enter)="applySearchTerm()"
@@ -29,76 +29,7 @@
       }
     </div>
 
-    <!-- Tabs rapides défilables sur mobile -->
-    <div filters class="flex items-center gap-1.5">
-      <button
-        type="button"
-        class="px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0"
-        [class.bg-brand]="selectedMemberStatus === null && !selectedPaymentStatus"
-        [class.text-white]="selectedMemberStatus === null && !selectedPaymentStatus"
-        [class.border-brand]="selectedMemberStatus === null && !selectedPaymentStatus"
-        [class.bg-subtle]="!(selectedMemberStatus === null && !selectedPaymentStatus)"
-        [class.text-ink-muted]="!(selectedMemberStatus === null && !selectedPaymentStatus)"
-        [class.border-line]="!(selectedMemberStatus === null && !selectedPaymentStatus)"
-        (click)="onQuickMemberStatusChange(null)"
-      >
-        Tous
-      </button>
-      <button
-        type="button"
-        class="px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0"
-        [class.bg-brand]="selectedMemberStatus === 'ACTIVE'"
-        [class.text-white]="selectedMemberStatus === 'ACTIVE'"
-        [class.border-brand]="selectedMemberStatus === 'ACTIVE'"
-        [class.bg-subtle]="selectedMemberStatus !== 'ACTIVE'"
-        [class.text-ink-muted]="selectedMemberStatus !== 'ACTIVE'"
-        [class.border-line]="selectedMemberStatus !== 'ACTIVE'"
-        (click)="onQuickMemberStatusChange('ACTIVE')"
-      >
-        Étudiants Actifs
-      </button>
-      <button
-        type="button"
-        class="px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0"
-        [class.bg-brand]="selectedMemberStatus === 'ALUMNI'"
-        [class.text-white]="selectedMemberStatus === 'ALUMNI'"
-        [class.border-brand]="selectedMemberStatus === 'ALUMNI'"
-        [class.bg-subtle]="selectedMemberStatus !== 'ALUMNI'"
-        [class.text-ink-muted]="selectedMemberStatus !== 'ALUMNI'"
-        [class.border-line]="selectedMemberStatus !== 'ALUMNI'"
-        (click)="onQuickMemberStatusChange('ALUMNI')"
-      >
-        Alumni
-      </button>
-      <button
-        type="button"
-        class="px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0"
-        [class.bg-brand]="selectedPaymentStatus === 'PENDING'"
-        [class.text-white]="selectedPaymentStatus === 'PENDING'"
-        [class.border-brand]="selectedPaymentStatus === 'PENDING'"
-        [class.bg-subtle]="selectedPaymentStatus !== 'PENDING'"
-        [class.text-ink-muted]="selectedPaymentStatus !== 'PENDING'"
-        [class.border-line]="selectedPaymentStatus !== 'PENDING'"
-        (click)="onQuickPaymentStatusChange(selectedPaymentStatus === 'PENDING' ? '' : 'PENDING')"
-      >
-        Cotisations en attente
-      </button>
-      <button
-        type="button"
-        class="px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0"
-        [class.bg-brand]="selectedMemberStatus === 'INACTIVE'"
-        [class.text-white]="selectedMemberStatus === 'INACTIVE'"
-        [class.border-brand]="selectedMemberStatus === 'INACTIVE'"
-        [class.bg-subtle]="selectedMemberStatus !== 'INACTIVE'"
-        [class.text-ink-muted]="selectedMemberStatus !== 'INACTIVE'"
-        [class.border-line]="selectedMemberStatus !== 'INACTIVE'"
-        (click)="onQuickMemberStatusChange('INACTIVE')"
-      >
-        Inactifs
-      </button>
-    </div>
-
-    <!-- Bouton Filtres avancés -->
+    <!-- Bouton Filtres avancés contextuels -->
     <button
       toolbar-actions
       type="button"
@@ -106,10 +37,10 @@
       [variant]="filtersActive ? 'accent' : 'secondary'"
       size="sm"
       (click)="openFilterPanel.emit()"
-      title="Ouvrir les filtres avancés (Clubs, Commissions, Bourses, Mandats)"
+      title="Ouvrir les filtres avancés"
     >
       <svg lucideSlidersHorizontal [size]="14" />
-      <span>Filtres</span>
+      <span>Filtres avancés</span>
       @if (activeFilterCount > 0) {
         <span class="px-1.5 py-0.5 rounded-full bg-brand text-white text-[10px] font-bold leading-none">
           {{ activeFilterCount }}

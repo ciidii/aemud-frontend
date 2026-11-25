@@ -619,30 +619,44 @@
 <!-- Modales Enfants Métier Existantes -->
 @if (isReregisterModalOpen()) {
   <app-reregister-modal
-    (close)="toggleReregisterModal()"
+    (closed)="toggleReregisterModal()"
     (save)="handleSaveRegistration($event)"
     [availableMandats]="availableMandats()"
   />
 }
 
-@if (isDeleteModalOpen()) {
-  <app-confirm-delete-modal
-    (close)="toggleDeleteModal()"
-    (confirm)="onDeleteConfirmed()"
-    [itemCount]="1"
-  />
-}
+<app-ui-modal
+  [open]="isDeleteModalOpen()"
+  title="Supprimer le membre"
+  subtitle="Cette action est irréversible."
+  size="sm"
+  (closed)="toggleDeleteModal()"
+>
+  <p class="text-sm text-ink-muted m-0 leading-relaxed">
+    Confirmez-vous la suppression définitive de
+    <strong class="text-ink">{{ member()?.personalInfo?.firstname }} {{ member()?.personalInfo?.name }}</strong> ?
+  </p>
+
+  <ng-container modal-footer>
+    <button type="button" appUiButton variant="secondary" size="sm" (click)="toggleDeleteModal()">
+      Annuler
+    </button>
+    <button type="button" appUiButton variant="danger" size="sm" (click)="onDeleteConfirmed()">
+      Supprimer
+    </button>
+  </ng-container>
+</app-ui-modal>
 
 @if (isExportModalOpen()) {
   <app-export-modal
-    (close)="closeExportModal()"
+    (closed)="closeExportModal()"
     [searchRequest]="searchParamsForExport"
   />
 }
 
 @if (isEditPersonalInfoModalOpen() && member()?.personalInfo) {
   <app-edit-personal-info-modal
-    (close)="closeEditPersonalInfoModal()"
+    (closed)="closeEditPersonalInfoModal()"
     (save)="handleSavePersonalInfo($event)"
     [initialData]="member()!.personalInfo"
   />
@@ -650,7 +664,7 @@
 
 @if (isEditContactInfoModalOpen() && member()?.contactInfo) {
   <app-edit-contact-info-modal
-    (close)="closeEditContactInfoModal()"
+    (closed)="closeEditContactInfoModal()"
     (save)="handleSaveContactInfo($event)"
     [initialData]="member()!.contactInfo"
   />
@@ -658,14 +672,14 @@
 
 @if (isEditAcademicInfoModalOpen()) {
   <app-edit-academic-info-modal
-    (close)="closeEditAcademicInfoModal()"
+    (closed)="closeEditAcademicInfoModal()"
     (save)="handleSaveAcademicInfo($event)"
   />
 }
 
 @if (isEditEngagementsModalOpen() && member()) {
   <app-edit-engagements-modal
-    (close)="closeEditEngagementsModal()"
+    (closed)="closeEditEngagementsModal()"
     (save)="handleSaveEngagements($event)"
     [memberClubs]="member()!.clubs || []"
     [memberCommissions]="member()!.commissions || []"
@@ -674,7 +688,7 @@
 
 @if (isEditReligiousKnowledgeModalOpen() && member()?.religiousKnowledge) {
   <app-edit-religious-knowledge-modal
-    (close)="closeEditReligiousKnowledgeModal()"
+    (closed)="closeEditReligiousKnowledgeModal()"
     (save)="handleSaveReligiousKnowledge($event)"
     [initialData]="member()!.religiousKnowledge!"
   />
@@ -682,7 +696,7 @@
 
 @if (isEditAddressInfoModalOpen() && member()?.addressInfo) {
   <app-edit-address-info-modal
-    (close)="closeEditAddressInfoModal()"
+    (closed)="closeEditAddressInfoModal()"
     (save)="handleSaveAddressInfo($event)"
     [initialData]="member()!.addressInfo"
   />

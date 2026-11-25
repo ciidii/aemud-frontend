@@ -1,33 +1,45 @@
-<div (click)="onClose()" class="modal-backdrop"></div>
-@if (engagementsForm) {
-  <div class="modal-content">
-    <div class="modal-header">
-      <h3>Modifier les Engagements</h3>
-      <button (click)="onClose()" class="btn-close">&times;</button>
-    </div>
-    <form (ngSubmit)="onSave()" [formGroup]="engagementsForm">
-      <div class="modal-body">
-        <div class="form-group">
-          <label class="form-label">Clubs</label>
-          <app-custom-multiselect
-            [items]="allClubs"
-            formControlName="clubIds"
-            placeholder="Sélectionner des clubs">
-          </app-custom-multiselect>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Commissions</label>
-          <app-custom-multiselect
-            [items]="allCommissions"
-            formControlName="commissionIds"
-            placeholder="Sélectionner des commissions">
-          </app-custom-multiselect>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button (click)="onClose()" class="btn btn-secondary" type="button">Annuler</button>
-        <button [disabled]="engagementsForm.invalid" class="btn btn-primary" type="submit">Enregistrer</button>
-      </div>
+<app-ui-modal
+  [open]="true"
+  title="Modifier les Engagements"
+  subtitle="Sélectionnez les clubs et commissions du membre."
+  size="md"
+  (closed)="onClose()"
+>
+  @if (isLoading()) {
+    <app-ui-skeleton variant="text" [lines]="4" />
+  } @else if (engagementsForm) {
+    <form [formGroup]="engagementsForm" (ngSubmit)="onSave()" class="flex flex-col gap-4">
+      <app-ui-form-field label="Clubs">
+        <app-custom-multiselect
+          [items]="allClubs()"
+          formControlName="clubIds"
+          placeholder="Sélectionner des clubs"
+        />
+      </app-ui-form-field>
+
+      <app-ui-form-field label="Commissions">
+        <app-custom-multiselect
+          [items]="allCommissions()"
+          formControlName="commissionIds"
+          placeholder="Sélectionner des commissions"
+        />
+      </app-ui-form-field>
     </form>
-  </div>
-}
+  }
+
+  <ng-container modal-footer>
+    <button type="button" appUiButton variant="secondary" size="sm" (click)="onClose()">
+      Annuler
+    </button>
+    <button
+      type="button"
+      appUiButton
+      variant="primary"
+      size="sm"
+      [disabled]="engagementsForm.invalid"
+      (click)="onSave()"
+    >
+      Enregistrer
+    </button>
+  </ng-container>
+</app-ui-modal>

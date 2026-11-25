@@ -1,31 +1,32 @@
-import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
-import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { UiButtonDirective, UiControlDirective, UiFormFieldComponent, UiModalComponent } from '../../../../../shared/ui';
 
-
-// Define the interface for the address data
 export interface AddressInfo {
   addressInDakar: string;
   addressToCampus: string;
 }
 
 @Component({
-    selector: 'app-edit-address-info-modal',
-    imports: [ReactiveFormsModule],
-    templateUrl: './edit-address-info-modal.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrls: ['./edit-address-info-modal.component.scss']
+  selector: 'app-edit-address-info-modal',
+  imports: [ReactiveFormsModule, UiModalComponent, UiFormFieldComponent, UiControlDirective, UiButtonDirective],
+  templateUrl: './edit-address-info-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./edit-address-info-modal.component.scss'],
 })
 export class EditAddressInfoModalComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+
   @Input() initialData!: AddressInfo;
-  @Output() close = new EventEmitter<void>();
+  @Output() closed = new EventEmitter<void>();
   @Output() save = new EventEmitter<AddressInfo>();
+
   addressForm!: FormGroup;
-  private fb = inject(FormBuilder);
 
   ngOnInit(): void {
     this.addressForm = this.fb.group({
       addressInDakar: [this.initialData?.addressInDakar || '', Validators.required],
-      addressToCampus: [this.initialData?.addressToCampus || '', Validators.required]
+      addressToCampus: [this.initialData?.addressToCampus || '', Validators.required],
     });
   }
 
@@ -37,6 +38,6 @@ export class EditAddressInfoModalComponent implements OnInit {
   }
 
   onClose(): void {
-    this.close.emit();
+    this.closed.emit();
   }
 }

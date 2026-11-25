@@ -4,7 +4,7 @@
     page-header
     [breadcrumbs]="breadcrumbs"
     title="Répertoire des Membres"
-    subtitle="Gestion centralisée des adhérents, étudiants actifs et anciens de l'AEMUD."
+    subtitle="Consultez et pilotez vos adhérents par segment métier : étudiants, encaissements, alumni et relances."
   >
     <ng-container title-meta>
       @if ((totalItems$ | async); as total) {
@@ -43,16 +43,45 @@
     </div>
   </app-ui-page-header>
 
-  <!-- Zone 3 : Barre d'outils et filtres -->
+  <!-- Zone 2 : Onglets de segmentation métier avec compteurs -->
+  <app-ui-tabs
+    [activeTab]="activeSegment()"
+    (activeTabChange)="onSegmentChange($event)"
+    [navOnly]="true"
+    variant="underline"
+    ariaLabel="Segments du répertoire des membres"
+  >
+    <app-ui-tab id="ALL" label="Répertoire complet" [badge]="segmentsSummary()?.allCount ?? null">
+      <ng-template appTabIcon><svg lucideUsers [size]="15" /></ng-template>
+    </app-ui-tab>
+
+    <app-ui-tab id="STUDENTS" label="Étudiants Actifs" [badge]="segmentsSummary()?.studentsCount ?? null">
+      <ng-template appTabIcon><svg lucideGraduationCap [size]="15" /></ng-template>
+    </app-ui-tab>
+
+    <app-ui-tab id="UNPAID_REGISTRATIONS" label="À encaisser" [badge]="segmentsSummary()?.unpaidRegistrationsCount ?? null">
+      <ng-template appTabIcon><svg lucideBanknote [size]="15" /></ng-template>
+    </app-ui-tab>
+
+    <app-ui-tab id="ALUMNI" label="Réseau Alumni" [badge]="segmentsSummary()?.alumniCount ?? null">
+      <ng-template appTabIcon><svg lucideBriefcase [size]="15" /></ng-template>
+    </app-ui-tab>
+
+    <app-ui-tab id="INACTIVE" label="Inactifs" [badge]="segmentsSummary()?.inactiveCount ?? null">
+      <ng-template appTabIcon><svg lucideUserX [size]="15" /></ng-template>
+    </app-ui-tab>
+  </app-ui-tabs>
+
+  <!-- Zone 3 : Barre de recherche & filtres contextuels -->
   <app-table-filters
     page-toolbar
     (openFilterPanel)="toggleFilterPanel()"
   />
 
-  <!-- Zone 4 & 5 : Tableau unifié (Desktop Table + Cartes Mobile + Sélection groupée + Pagination) -->
+  <!-- Zone 4 & 5 : Tableau unifié adaptatif selon le segment -->
   <app-ui-data-table
     [items]="members$ | async"
-    [columns]="columns"
+    [columns]="columns()"
     [loading]="loading$ | async"
     [selectable]="true"
     [selectedIds]="(selectedMemberIds$ | async) ?? []"
@@ -60,7 +89,7 @@
     [sortDirection]="sortDirection$ | async"
     [pagination]="paginationInfo$ | async"
     itemLabel="membres"
-    emptyTitle="Aucun membre trouvé"
+    emptyTitle="Aucun membre trouvé dans ce segment"
     emptyDescription="Aucun adhérent ne correspond à vos critères de recherche ou aux filtres actifs."
     (rowClick)="navigateToMember($event)"
     (sortChange)="onSort($event)"
@@ -76,7 +105,7 @@
         <app-ui-avatar [name]="getFullName(member)" size="md" />
         <div class="min-w-0">
           <div class="font-display font-semibold text-ink truncate">
-            {{ member.personalInfo.firstname }} {{ member.personalInfo.name | uppercase }}
+            {{ member.personalInfo?.firstname }} {{ member.personalInfo?.name | uppercase }}
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
             @if (member.memberNumber) {
@@ -123,7 +152,37 @@
       </app-ui-badge>
     </ng-template>
 
-    <!-- Cellule : Cursus -->
+    <!-- Cellule : Profil mixte (onglet Répertoire complet) -->
+    <ng-template appTableCell="profile" let-member>
+      @if (member.status === 'ALUMNI' && member.alumniProfile) {
+        <div class="text-xs font-medium text-ink">
+          {{ member.alumniProfile.currentProfession || 'Profession non renseignée' }}
+        </div>
+        @if (member.alumniProfile.companyOrInstitution || member.alumniProfile.residenceCity) {
+          <div class="text-[11px] text-ink-muted truncate max-w-[210px]">
+            {{ member.alumniProfile.companyOrInstitution }}
+            @if (member.alumniProfile.companyOrInstitution && member.alumniProfile.residenceCity) { · }
+            {{ member.alumniProfile.residenceCity }}
+          </div>
+        }
+      } @else if (member.academicInfo?.institutionName || member.academicInfo?.studiesDomain) {
+        <div class="text-xs font-medium text-ink">
+          {{ member.academicInfo.institutionName }}
+          @if (member.academicInfo?.studiesLevel) {
+            <span class="text-ink-muted">({{ member.academicInfo.studiesLevel }})</span>
+          }
+        </div>
+        @if (member.academicInfo?.studiesDomain) {
+          <div class="text-[11px] text-ink-muted truncate max-w-[200px]">
+            {{ member.academicInfo.studiesDomain }}
+          </div>
+        }
+      } @else {
+        <span class="text-xs text-ink-subtle italic">Non spécifié</span>
+      }
+    </ng-template>
+
+    <!-- Cellule : Cursus étudiant -->
     <ng-template appTableCell="cursus" let-member>
       @if (member.academicInfo?.institutionName || member.academicInfo?.studiesDomain) {
         <div class="text-xs font-medium text-ink">
@@ -142,10 +201,88 @@
       }
     </ng-template>
 
-    <!-- Cellule : Engagement -->
+    <!-- Cellule : Inscription & Bourse (onglet Étudiants) -->
+    <ng-template appTableCell="registrationPayment" let-member>
+      @let latestReg = getLatestRegistration(member);
+      <div class="flex flex-col gap-1 items-start">
+        @if (latestReg) {
+          <app-ui-badge [variant]="latestReg.statusPayment ? 'success' : 'warning'" [dot]="true" size="sm">
+            {{ latestReg.statusPayment ? 'Frais réglés' : 'Frais en attente' }}
+          </app-ui-badge>
+        } @else {
+          <app-ui-badge variant="neutral" size="sm">Aucune inscription</app-ui-badge>
+        }
+        @if (member.bourse?.libelle) {
+          <span class="text-[11px] text-ink-muted">Bourse : {{ member.bourse.libelle }}</span>
+        }
+      </div>
+    </ng-template>
+
+    <!-- Cellule : Frais à encaisser (onglet À encaisser) -->
+    <ng-template appTableCell="unpaidFee" let-member>
+      @let unpaidReg = getUnpaidRegistration(member);
+      @if (unpaidReg) {
+        <div class="flex items-center gap-2 flex-wrap">
+          <app-ui-badge variant="warning" [dot]="true" size="sm">
+            {{ unpaidReg.registrationType === 'INITIAL' ? '1ère Inscription' : 'Réinscription' }}
+          </app-ui-badge>
+          @if (unpaidReg.amount) {
+            <span class="font-mono text-xs font-semibold text-ink">
+              {{ unpaidReg.amount | currency: 'XOF' : 'symbol' : '1.0-0' }}
+            </span>
+          } @else {
+            <span class="text-xs text-ink-muted">À régler</span>
+          }
+        </div>
+      } @else {
+        <app-ui-badge variant="warning" size="sm">En attente</app-ui-badge>
+      }
+    </ng-template>
+
+    <!-- Cellule : Profession Alumni -->
+    <ng-template appTableCell="profession" let-member>
+      @if (member.alumniProfile) {
+        <div class="text-xs font-medium text-ink">
+          {{ member.alumniProfile.currentProfession || 'Non renseignée' }}
+          @if (member.alumniProfile.companyOrInstitution) {
+            <span class="text-ink-muted"> · {{ member.alumniProfile.companyOrInstitution }}</span>
+          }
+        </div>
+        <div class="text-[11px] text-ink-muted flex items-center gap-1.5 flex-wrap">
+          @if (member.alumniProfile.industrySector) {
+            <span>{{ member.alumniProfile.industrySector }}</span>
+          }
+          @if (member.alumniProfile.residenceCity || member.alumniProfile.residenceCountry) {
+            <span class="inline-flex items-center gap-0.5">
+              <svg lucideMapPin [size]="10" />
+              {{ member.alumniProfile.residenceCity }}{{ member.alumniProfile.residenceCountry ? ' (' + member.alumniProfile.residenceCountry + ')' : '' }}
+            </span>
+          }
+        </div>
+      } @else {
+        <span class="text-xs text-ink-subtle italic">Profil à compléter</span>
+      }
+    </ng-template>
+
+    <!-- Cellule : Mécénat & Promotion Alumni -->
+    <ng-template appTableCell="support" let-member>
+      <div class="flex flex-wrap items-center gap-1 max-w-[230px]">
+        @if (member.alumniProfile?.promotionYear) {
+          <app-ui-badge variant="info" size="sm">Promo {{ member.alumniProfile!.promotionYear }}</app-ui-badge>
+        }
+        @for (support of (member.alumniProfile?.supportTypes || []); track support) {
+          <app-ui-badge variant="brand" size="sm">{{ formatSupportType(support) }}</app-ui-badge>
+        }
+        @if (!member.alumniProfile?.promotionYear && (!member.alumniProfile?.supportTypes || member.alumniProfile!.supportTypes!.length === 0)) {
+          <span class="text-xs text-ink-subtle italic">Non renseigné</span>
+        }
+      </div>
+    </ng-template>
+
+    <!-- Cellule : Engagement (Clubs, Commissions, Bourse selon onglet) -->
     <ng-template appTableCell="engagement" let-member>
       <div class="flex flex-wrap items-center gap-1 max-w-[220px]">
-        @if (member.bourse?.libelle) {
+        @if (activeSegment() !== 'STUDENTS' && member.bourse?.libelle) {
           <app-ui-badge variant="gold" size="sm">{{ member.bourse.libelle }}</app-ui-badge>
         }
         @for (club of (member.clubs || []); track club.id) {
@@ -154,7 +291,7 @@
         @for (com of (member.commissions || []); track com.id) {
           <app-ui-badge variant="neutral" size="sm">{{ com.name }}</app-ui-badge>
         }
-        @if (!member.bourse?.libelle && (!member.clubs || member.clubs.length === 0) && (!member.commissions || member.commissions.length === 0)) {
+        @if ((activeSegment() === 'STUDENTS' || !member.bourse?.libelle) && (!member.clubs || member.clubs.length === 0) && (!member.commissions || member.commissions.length === 0)) {
           <span class="text-xs text-ink-subtle italic">Aucun</span>
         }
       </div>
@@ -183,7 +320,7 @@
               class="w-full px-3 py-2 text-left text-xs font-medium text-ink bg-transparent border-0 hover:bg-subtle flex items-center gap-2 cursor-pointer"
             >
               <svg lucideEye [size]="14" class="text-brand" />
-              <span>Voir la fiche complète</span>
+              <span>{{ activeSegment() === 'UNPAID_REGISTRATIONS' ? 'Encaisser / Fiche' : 'Voir la fiche complète' }}</span>
             </button>
             <button
               type="button"
@@ -224,7 +361,7 @@
             <app-ui-avatar [name]="getFullName(member)" size="md" />
             <div class="min-w-0">
               <div class="font-display text-sm font-bold text-ink truncate">
-                {{ member.personalInfo.firstname }} {{ member.personalInfo.name | uppercase }}
+                {{ member.personalInfo?.firstname }} {{ member.personalInfo?.name | uppercase }}
               </div>
               @if (member.memberNumber) {
                 <div class="font-mono text-[11px] font-semibold text-brand">{{ member.memberNumber }}</div>
@@ -279,9 +416,16 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
-          <app-ui-badge [variant]="badge.variant" [dot]="true" size="sm">
-            {{ badge.label }}
-          </app-ui-badge>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <app-ui-badge [variant]="badge.variant" [dot]="true" size="sm">
+              {{ badge.label }}
+            </app-ui-badge>
+            @if (getLatestRegistration(member); as latestReg) {
+              <app-ui-badge [variant]="latestReg.statusPayment ? 'success' : 'warning'" size="sm">
+                {{ latestReg.statusPayment ? 'Frais réglés' : 'À encaisser' }}
+              </app-ui-badge>
+            }
+          </div>
 
           @if (member.contactInfo?.numberPhone) {
             <div class="inline-flex items-center gap-1.5">
@@ -310,7 +454,20 @@
           }
         </div>
 
-        @if (member.academicInfo && (member.academicInfo.institutionName || member.academicInfo.studiesDomain)) {
+        @if (member.status === 'ALUMNI' && member.alumniProfile) {
+          <div class="flex items-center gap-2 text-xs text-ink-muted bg-subtle/60 rounded px-2.5 py-1.5">
+            <svg lucideBriefcase [size]="13" class="shrink-0 text-brand" />
+            <span class="truncate">
+              {{ member.alumniProfile.currentProfession }}
+              @if (member.alumniProfile.companyOrInstitution) {
+                — {{ member.alumniProfile.companyOrInstitution }}
+              }
+              @if (member.alumniProfile.residenceCity) {
+                ({{ member.alumniProfile.residenceCity }})
+              }
+            </span>
+          </div>
+        } @else if (member.academicInfo && (member.academicInfo.institutionName || member.academicInfo.studiesDomain)) {
           <div class="flex items-center gap-2 text-xs text-ink-muted bg-subtle/60 rounded px-2.5 py-1.5">
             <svg lucideBuilding [size]="13" class="shrink-0 text-brand" />
             <span class="truncate">
@@ -363,7 +520,7 @@
       </button>
     </ng-container>
 
-    <!-- CTA Etat vide -->
+    <!-- CTA État vide -->
     <button empty-actions type="button" appUiButton variant="primary" size="sm" (click)="onAddMember()">
       <svg lucideUserPlus [size]="15" />
       <span>Inscrire un nouveau membre</span>
@@ -373,22 +530,37 @@
 
 @if (isExportModalOpen()) {
   <app-export-modal
-    (close)="toggleExportModal()"
+    (closed)="toggleExportModal()"
     [searchRequest]="searchParamsForExport$ | async"
   />
 }
 
 <app-filter-panel
   (applyFilters)="applyFilters($event)"
-  (close)="toggleFilterPanel()"
+  (closed)="toggleFilterPanel()"
   (resetFilters)="resetFilters()"
   [isOpen]="isFilterPanelOpen()"
 />
 
-@if (isDeleteModalOpen()) {
-  <app-confirm-delete-modal
-    (close)="toggleDeleteModal()"
-    (confirm)="onDeleteConfirmed()"
-    [itemCount]="memberToDelete() ? 1 : ((selectedMembersCount$ | async) || 0)"
-  />
-}
+<app-ui-modal
+  [open]="isDeleteModalOpen()"
+  title="Supprimer la sélection"
+  subtitle="Cette action est définitive et irréversible."
+  size="sm"
+  (closed)="toggleDeleteModal()"
+>
+  @let deleteCount = memberToDelete() ? 1 : ((selectedMembersCount$ | async) || 0);
+  <p class="text-sm text-ink-muted m-0 leading-relaxed">
+    Confirmez-vous la suppression de
+    <strong class="text-ink">{{ deleteCount }} membre{{ deleteCount > 1 ? 's' : '' }}</strong> ?
+  </p>
+
+  <ng-container modal-footer>
+    <button type="button" appUiButton variant="secondary" size="sm" (click)="toggleDeleteModal()">
+      Annuler
+    </button>
+    <button type="button" appUiButton variant="danger" size="sm" (click)="onDeleteConfirmed()">
+      Oui, supprimer
+    </button>
+  </ng-container>
+</app-ui-modal>

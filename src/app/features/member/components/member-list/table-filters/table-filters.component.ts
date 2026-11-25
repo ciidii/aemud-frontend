@@ -47,9 +47,6 @@ export class TableFiltersComponent implements OnInit, OnDestroy {
   activeFilterCount = 0;
   activeChips: FilterChip[] = [];
   searchTerm = '';
-  selectedMemberStatus: string | null = null;
-  selectedPaymentStatus = '';
-  selectedRegistrationStatus: string | null = null;
 
   private memberStateService = inject(MemberStateService);
   private cdr = inject(ChangeDetectorRef);
@@ -71,9 +68,6 @@ export class TableFiltersComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(params => {
         this.searchTerm = params.keyword || '';
-        this.selectedMemberStatus = params.status ?? null;
-        this.selectedPaymentStatus = params.paymentStatus || '';
-        this.selectedRegistrationStatus = params.registrationStatus ?? null;
         this.calculateActiveFiltersAndChips(params);
         this.cdr.markForCheck();
       });
@@ -101,31 +95,6 @@ export class TableFiltersComponent implements OnInit, OnDestroy {
     this.searchSubject.next('');
   }
 
-  onQuickMemberStatusChange(status: string | null): void {
-    this.selectedMemberStatus = status;
-    this.memberStateService.setStatusTab(status);
-  }
-
-  onQuickPaymentStatusChange(status: string): void {
-    this.selectedPaymentStatus = status;
-    this.selectedMemberStatus = null;
-    this.memberStateService.updateSearchParams({
-      status: null,
-      paymentStatus: status,
-      mandatIds: [],
-      phaseIds: [],
-      registrationStatus: null,
-      page: 1,
-    });
-    this.memberStateService.fetchMembers().subscribe();
-  }
-
-  onQuickRegistrationStatusChange(status: string | null): void {
-    this.selectedRegistrationStatus = status;
-    this.memberStateService.updateSearchParams({ registrationStatus: status, page: 1 });
-    this.memberStateService.fetchMembers().subscribe();
-  }
-
   removeChip(chip: FilterChip): void {
     const update: Partial<SearchParams> = { page: 1 };
     if (chip.key === 'keyword') {
@@ -143,6 +112,10 @@ export class TableFiltersComponent implements OnInit, OnDestroy {
       update.commission = [];
     } else if (chip.key === 'bourse') {
       update.bourse = [];
+    } else if (chip.key === 'mandatIds') {
+      update.mandatIds = [];
+    } else if (chip.key === 'phaseIds') {
+      update.phaseIds = [];
     }
 
     this.memberStateService.updateSearchParams(update);
@@ -160,6 +133,8 @@ export class TableFiltersComponent implements OnInit, OnDestroy {
       paymentStatus: '',
       bourse: [],
       registrationStatus: null,
+      mandatIds: [],
+      phaseIds: [],
     });
     this.memberStateService.fetchMembers().subscribe();
   }
@@ -171,7 +146,7 @@ export class TableFiltersComponent implements OnInit, OnDestroy {
       chips.push({ key: 'keyword', label: `Recherche : "${params.keyword}"`, value: params.keyword });
     }
 
-    if (params.status) {
+    if (params.status && (!params.segment || params.segment === 'ALL')) {
       const statusLabel =
         params.status === 'ACTIVE'
           ? 'Étudiants Actifs'
@@ -184,7 +159,7 @@ export class TableFiltersComponent implements OnInit, OnDestroy {
     }
 
     if (params.paymentStatus && params.paymentStatus !== '') {
-      const payLabel = params.paymentStatus === 'PAID' ? 'Cotisations à jour' : 'Cotisations en attente';
+      const payLabel = params.paymentStatus === 'PAID' ? 'Frais d\'adhésion réglés' : 'Frais en attente';
       chips.push({ key: 'paymentStatus', label: payLabel, value: params.paymentStatus });
     }
 
@@ -214,6 +189,14 @@ export class TableFiltersComponent implements OnInit, OnDestroy {
 
     if (params.bourse && params.bourse.length > 0) {
       chips.push({ key: 'bourse', label: `Bourses (${params.bourse.length})`, value: params.bourse });
+    }
+
+    if (params.mandatIds && params.mandatIds.length > 0) {
+      chips.push({ key: 'mandatIds', label: `Mandats (${params.mandatIds.length})`, value: params.mandatIds });
+    }
+
+    if (params.phaseIds && params.phaseIds.length > 0) {
+      chips.push({ key: 'phaseIds', label: `Phases (${params.phaseIds.length})`, value: params.phaseIds });
     }
 
     this.activeChips = chips;

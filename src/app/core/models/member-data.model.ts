@@ -1,4 +1,5 @@
 import {BourseModel} from "./bourse.model";
+import {RegistrationModel} from "./RegistrationModel";
 import {RegistrationOverview} from "./timeline.model";
 
 export type MemberStatusType = 'ACTIVE' | 'INACTIVE' | 'ALUMNI' | 'SUSPENDED' | 'HONORARY' | 'ARCHIVED';
@@ -16,6 +17,7 @@ export interface MemberDataResponse {
   bourse: BourseModel;
   clubs: Club[];
   commissions: Commission[];
+  registrations?: RegistrationModel[];
   registrationOverview: RegistrationOverview;
   religiousKnowledge: ReligiousKnowledge;
   alumniProfile?: AlumniProfile;

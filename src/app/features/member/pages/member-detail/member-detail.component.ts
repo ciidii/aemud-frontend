@@ -48,9 +48,6 @@ import { AppStateService } from '../../../../core/services/app-state.service';
 import { FormReferentialsService } from '../../../../core/services/form-referentials.service';
 import { FormSchemaService } from '../../../../core/services/form-schema.service';
 import { ToastService } from '../../../../core/services/toast.service';
-import {
-  ConfirmDeleteModalComponent,
-} from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { DynamicFormComponent } from '../../../../shared/components/dynamic-form/dynamic-form.component';
 import {
   UiAccordionComponent,
@@ -68,6 +65,7 @@ import {
   UiFormFieldComponent,
   UiListComponent,
   UiListRowComponent,
+  UiModalComponent,
   UiPageHeaderComponent,
   UiPageShellComponent,
   UiSectionComponent,
@@ -96,7 +94,6 @@ import { ReregisterModalComponent } from './reregister-modal/reregister-modal.co
     CurrencyPipe,
     FormsModule,
     ReregisterModalComponent,
-    ConfirmDeleteModalComponent,
     ExportModalComponent,
     EditPersonalInfoModalComponent,
     EditContactInfoModalComponent,
@@ -125,6 +122,7 @@ import { ReregisterModalComponent } from './reregister-modal/reregister-modal.co
     UiSkeletonComponent,
     UiErrorStateComponent,
     UiDialogShellComponent,
+    UiModalComponent,
     UiFormFieldComponent,
     LucideArrowLeft,
     LucidePhone,

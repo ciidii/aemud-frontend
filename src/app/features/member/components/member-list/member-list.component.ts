@@ -1,7 +1,8 @@
-import { AsyncPipe, UpperCasePipe } from '@angular/common';
+import { AsyncPipe, CurrencyPipe, UpperCasePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   HostListener,
   inject,
   OnDestroy,
@@ -11,12 +12,16 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   LucideAward,
+  LucideBanknote,
+  LucideBriefcase,
   LucideBuilding,
   LucideDownload,
   LucideEllipsisVertical,
   LucideEye,
   LucideGitBranch,
+  LucideGraduationCap,
   LucideMail,
+  LucideMapPin,
   LucideMessageCircle,
   LucidePencil,
   LucidePhone,
@@ -24,15 +29,14 @@ import {
   LucideTrash,
   LucideUserPlus,
   LucideUsers,
+  LucideUserX,
 } from '@lucide/angular';
 import { combineLatest, firstValueFrom, forkJoin, map, Observable, Subject, take, takeUntil } from 'rxjs';
 import { MemberDataResponse } from '../../../../core/models/member-data.model';
-import { SearchParams } from '../../../../core/models/SearchParams';
+import { RegistrationModel } from '../../../../core/models/RegistrationModel';
+import { MemberSegment, SearchParams } from '../../../../core/models/SearchParams';
 import { AppStateService } from '../../../../core/services/app-state.service';
 import { ToastService } from '../../../../core/services/toast.service';
-import {
-  ConfirmDeleteModalComponent,
-} from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import {
   UiAvatarComponent,
   UiBadgeComponent,
@@ -40,29 +44,60 @@ import {
   UiBreadcrumbItem,
   UiButtonDirective,
   UiDataTableComponent,
+  UiModalComponent,
   UiPageHeaderComponent,
   UiPageShellComponent,
+  UiTabComponent,
+  UiTabIconDirective,
   UiTableCellDirective,
   UiTableColumn,
   UiTableMobileCardDirective,
+  UiTabsComponent,
 } from '../../../../shared/ui';
-import { MemberHttpService } from '../../services/member.http.service';
+import { MemberHttpService, MemberSegmentsSummary } from '../../services/member.http.service';
 import { MemberStateService, PaginationInfo, SortDirection } from '../../services/member.state.service';
 import { ExportModalComponent } from './export-modal/export-modal.component';
 import { FilterPanelComponent } from './filter-panel/filter-panel.component';
 import { TableFiltersComponent } from './table-filters/table-filters.component';
 
+const TAB_PARAM_TO_SEGMENT: Record<string, MemberSegment> = {
+  all: 'ALL',
+  students: 'STUDENTS',
+  unpaid: 'UNPAID_REGISTRATIONS',
+  alumni: 'ALUMNI',
+  inactive: 'INACTIVE',
+};
+
+const SEGMENT_TO_TAB_PARAM: Record<MemberSegment, string> = {
+  ALL: 'all',
+  STUDENTS: 'students',
+  UNPAID_REGISTRATIONS: 'unpaid',
+  ALUMNI: 'alumni',
+  INACTIVE: 'inactive',
+};
+
+const SUPPORT_TYPE_LABELS: Record<string, string> = {
+  FINANCIAL_DONATION: 'Soutien financier',
+  ACADEMIC_MENTORING: 'Mentorat',
+  JOB_INTERNSHIP_SHARING: 'Emploi & Stages',
+  CONFERENCE_SPEAKER: 'Conférences',
+};
+
 @Component({
   selector: 'app-member-list',
   imports: [
     AsyncPipe,
+    CurrencyPipe,
     UpperCasePipe,
     ExportModalComponent,
     FilterPanelComponent,
     TableFiltersComponent,
-    ConfirmDeleteModalComponent,
+    UiModalComponent,
     UiPageShellComponent,
     UiPageHeaderComponent,
+    UiTabsComponent,
+    UiTabComponent,
+    UiTabIconDirective,
     UiDataTableComponent,
     UiTableCellDirective,
     UiTableMobileCardDirective,
@@ -73,9 +108,14 @@ import { TableFiltersComponent } from './table-filters/table-filters.component';
     LucideUserPlus,
     LucideMessageCircle,
     LucideUsers,
+    LucideGraduationCap,
+    LucideBanknote,
+    LucideBriefcase,
+    LucideUserX,
     LucideMail,
     LucidePhone,
     LucideBuilding,
+    LucideMapPin,
     LucideAward,
     LucideShieldCheck,
     LucideGitBranch,
@@ -100,6 +140,8 @@ export class MemberListComponent implements OnInit, OnDestroy {
   paginationInfo$: Observable<PaginationInfo>;
   searchParamsForExport$: Observable<Partial<SearchParams>>;
 
+  readonly activeSegment = signal<MemberSegment>('ALL');
+  readonly segmentsSummary = signal<MemberSegmentsSummary | null>(null);
   readonly isExportModalOpen = signal(false);
   readonly isFilterPanelOpen = signal(false);
   readonly isDeleteModalOpen = signal(false);
@@ -112,14 +154,53 @@ export class MemberListComponent implements OnInit, OnDestroy {
     { label: 'Membres' },
   ];
 
-  readonly columns: UiTableColumn[] = [
-    { key: 'member', label: 'Membre', sortable: true },
-    { key: 'contact', label: 'Contact' },
-    { key: 'status', label: 'Statut' },
-    { key: 'cursus', label: 'Cursus / Métier' },
-    { key: 'engagement', label: 'Engagement' },
-    { key: 'actions', label: 'Actions', align: 'right' },
-  ];
+  readonly columns = computed<UiTableColumn[]>(() => {
+    switch (this.activeSegment()) {
+      case 'STUDENTS':
+        return [
+          { key: 'member', label: 'Étudiant', sortable: true },
+          { key: 'contact', label: 'Contact' },
+          { key: 'cursus', label: 'Cursus & Établissement' },
+          { key: 'registrationPayment', label: 'Inscription & Bourse' },
+          { key: 'engagement', label: 'Clubs & Commissions' },
+          { key: 'actions', label: 'Actions', align: 'right' },
+        ];
+      case 'UNPAID_REGISTRATIONS':
+        return [
+          { key: 'member', label: 'Étudiant', sortable: true },
+          { key: 'contact', label: 'Contact' },
+          { key: 'cursus', label: 'Cursus' },
+          { key: 'unpaidFee', label: 'Frais à encaisser' },
+          { key: 'actions', label: 'Actions', align: 'right' },
+        ];
+      case 'ALUMNI':
+        return [
+          { key: 'member', label: 'Diplômé / Alumni', sortable: true },
+          { key: 'contact', label: 'Contact' },
+          { key: 'profession', label: 'Profession & Localisation' },
+          { key: 'support', label: 'Mécénat & Promotion' },
+          { key: 'actions', label: 'Actions', align: 'right' },
+        ];
+      case 'INACTIVE':
+        return [
+          { key: 'member', label: 'Membre inactif', sortable: true },
+          { key: 'contact', label: 'Contact' },
+          { key: 'cursus', label: 'Dernier profil connu' },
+          { key: 'engagement', label: 'Engagement' },
+          { key: 'actions', label: 'Actions', align: 'right' },
+        ];
+      case 'ALL':
+      default:
+        return [
+          { key: 'member', label: 'Membre', sortable: true },
+          { key: 'contact', label: 'Contact' },
+          { key: 'status', label: 'Statut' },
+          { key: 'profile', label: 'Cursus / Métier' },
+          { key: 'engagement', label: 'Engagement' },
+          { key: 'actions', label: 'Actions', align: 'right' },
+        ];
+    }
+  });
 
   private memberStateService = inject(MemberStateService);
   private memberHttpService = inject(MemberHttpService);
@@ -154,29 +235,43 @@ export class MemberListComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.memberStateService.segmentsSummary$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(summary => this.segmentsSummary.set(summary));
+
     this.route.queryParamMap.pipe(take(1)).subscribe(params => {
+      const tab = params.get('tab');
       const status = params.get('status');
       const keyword = params.get('keyword');
       const paymentStatus = params.get('paymentStatus');
       const pageStr = params.get('page');
       const page = pageStr ? parseInt(pageStr, 10) : 1;
 
-      if (status || keyword || paymentStatus || pageStr) {
-        this.memberStateService.updateSearchParams({
-          status: status || null,
-          keyword: keyword || null,
-          paymentStatus: paymentStatus || '',
-          page: !isNaN(page) && page > 0 ? page : 1,
-        });
-      }
+      const resolvedSegment = this.resolveInitialSegment(tab, status, paymentStatus);
+      this.activeSegment.set(resolvedSegment);
+
+      const update: Partial<SearchParams> = {
+        segment: resolvedSegment,
+        status: resolvedSegment === 'ALL' && status ? status : null,
+        keyword: keyword || null,
+        paymentStatus: resolvedSegment === 'UNPAID_REGISTRATIONS' ? '' : paymentStatus || '',
+        page: !isNaN(page) && page > 0 ? page : 1,
+      };
+      this.memberStateService.updateSearchParams(update);
     });
 
     this.memberStateService.searchMemberParamsObject$
       .pipe(takeUntil(this.destroy$))
       .subscribe(params => {
+        const segment = params.segment ?? 'ALL';
+        this.activeSegment.set(segment);
+
         const queryParams: Record<string, string | number> = {};
+        if (segment !== 'ALL') {
+          queryParams['tab'] = SEGMENT_TO_TAB_PARAM[segment];
+        }
         if (params.keyword) queryParams['keyword'] = params.keyword;
-        if (params.status) queryParams['status'] = params.status;
+        if (segment === 'ALL' && params.status) queryParams['status'] = params.status;
         if (params.paymentStatus) queryParams['paymentStatus'] = params.paymentStatus;
         if (params.page && params.page > 1) queryParams['page'] = params.page;
 
@@ -188,12 +283,39 @@ export class MemberListComponent implements OnInit, OnDestroy {
       });
 
     this.appStateService.loadInitialMandat().subscribe();
+    this.memberStateService.fetchSegmentsSummary().subscribe();
     this.memberStateService.fetchMembers().subscribe();
+  }
+
+  private resolveInitialSegment(
+    tab: string | null,
+    status: string | null,
+    paymentStatus: string | null
+  ): MemberSegment {
+    if (tab && TAB_PARAM_TO_SEGMENT[tab.toLowerCase()]) {
+      return TAB_PARAM_TO_SEGMENT[tab.toLowerCase()];
+    }
+    if (paymentStatus === 'PENDING') {
+      return 'UNPAID_REGISTRATIONS';
+    }
+    if (status === 'ACTIVE') return 'STUDENTS';
+    if (status === 'ALUMNI') return 'ALUMNI';
+    if (status === 'INACTIVE') return 'INACTIVE';
+    return 'ALL';
   }
 
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  onSegmentChange(tabId: string): void {
+    const nextSegment = (tabId as MemberSegment) || 'ALL';
+    if (nextSegment === this.activeSegment()) {
+      return;
+    }
+    this.activeSegment.set(nextSegment);
+    this.memberStateService.setSegment(nextSegment);
   }
 
   @HostListener('document:click')
@@ -280,6 +402,7 @@ export class MemberListComponent implements OnInit, OnDestroy {
           this.toast.success('Membre supprimé avec succès.');
           this.memberToDelete.set(null);
           this.isDeleteModalOpen.set(false);
+          this.memberStateService.fetchSegmentsSummary().subscribe();
           this.memberStateService.fetchMembers().subscribe();
         },
         error: () => {
@@ -297,6 +420,7 @@ export class MemberListComponent implements OnInit, OnDestroy {
             this.toast.success(`${selectedIds.length} membre(s) supprimé(s) avec succès.`);
             this.memberStateService.clearSelection();
             this.isDeleteModalOpen.set(false);
+            this.memberStateService.fetchSegmentsSummary().subscribe();
             this.memberStateService.fetchMembers().subscribe();
           },
           error: () => {
@@ -322,7 +446,7 @@ export class MemberListComponent implements OnInit, OnDestroy {
       keyword: null,
       status: null,
       paymentStatus: '',
-      registrationStatus: '',
+      registrationStatus: null,
       club: [],
       commission: [],
       bourse: [],
@@ -346,6 +470,29 @@ export class MemberListComponent implements OnInit, OnDestroy {
       return { label: 'Inactif', variant: 'neutral' };
     }
     return { label: 'Étudiant Actif', variant: 'success' };
+  }
+
+  getLatestRegistration(member: MemberDataResponse): RegistrationModel | null {
+    const regs = member.registrations;
+    if (!regs || regs.length === 0) {
+      return null;
+    }
+    const active = regs.filter(r => r.registrationStatus !== 'CANCELLED');
+    const pool = active.length > 0 ? active : regs;
+    return pool[pool.length - 1];
+  }
+
+  getUnpaidRegistration(member: MemberDataResponse): RegistrationModel | null {
+    const regs = member.registrations;
+    if (!regs || regs.length === 0) {
+      return null;
+    }
+    const unpaid = regs.filter(r => !r.statusPayment && r.registrationStatus !== 'CANCELLED');
+    return unpaid.length > 0 ? unpaid[unpaid.length - 1] : null;
+  }
+
+  formatSupportType(raw: string): string {
+    return SUPPORT_TYPE_LABELS[raw] ?? raw;
   }
 
   getWhatsAppUrl(phone?: string): string {

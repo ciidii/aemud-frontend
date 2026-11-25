@@ -11,6 +11,14 @@ import {SearchParams} from "../../../core/models/SearchParams";
 import {ResponsePageableApi} from "../../../core/models/response-pageable-api";
 import {MemberExportRequestDto} from "../../../core/models/member-export-request.model";
 
+export interface MemberSegmentsSummary {
+  allCount: number;
+  studentsCount: number;
+  unpaidRegistrationsCount: number;
+  alumniCount: number;
+  inactiveCount: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -21,6 +29,12 @@ export class MemberHttpService {
 
   searchMember(searchParams: SearchParams): Observable<ResponsePageableApi<MemberDataResponse[]>> {
     return this.httpClient.post<ResponsePageableApi<MemberDataResponse[]>>(`${environment.API_URL}/members/search`, searchParams);
+  }
+
+  getSegmentsSummary(): Observable<MemberSegmentsSummary> {
+    return this._http
+      .get<ResponseEntityApi<MemberSegmentsSummary>>(`${this._url}/segments-summary`)
+      .pipe(map(res => res.data));
   }
 
   exportMembers(request: MemberExportRequestDto): Observable<HttpResponse<Blob>> {

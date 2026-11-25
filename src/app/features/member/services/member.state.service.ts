@@ -1,8 +1,8 @@
-import {inject, Injectable} from '@angular/core';
-import {BehaviorSubject, map, tap} from "rxjs";
-import {MemberHttpService} from "./member.http.service";
-import {MemberDataResponse} from "../../../core/models/member-data.model";
-import {SearchParams} from "../../../core/models/SearchParams";
+import { inject, Injectable } from '@angular/core';
+import { BehaviorSubject, map, tap } from 'rxjs';
+import { MemberHttpService, MemberSegmentsSummary } from './member.http.service';
+import { MemberDataResponse } from '../../../core/models/member-data.model';
+import { MemberSegment, SearchParams } from '../../../core/models/SearchParams';
 
 export type SortDirection = 'asc' | 'desc' | '';
 
@@ -14,25 +14,25 @@ export interface PaginationInfo {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class MemberStateService {
-
   private readonly _searchMemberParamsObject$ = new BehaviorSubject<SearchParams>({
     page: 1,
     rpp: 10,
     keyword: null,
+    segment: 'ALL',
     status: null,
     club: [],
     commission: [],
-    paymentStatus: "",
+    paymentStatus: '',
     bourse: [],
     registrationStatus: null,
     mandatIds: [],
     phaseIds: [],
     registrationType: null,
-    sortColumn: "personalInfo.name",
-    sortDirection: true
+    sortColumn: 'personalInfo.name',
+    sortDirection: true,
   });
 
   private readonly _selectedMemberIds = new BehaviorSubject<string[]>([]);
@@ -40,19 +40,23 @@ export class MemberStateService {
   readonly selectedMemberIds$ = this._selectedMemberIds.asObservable();
   readonly selectedMembersCount$ = this.selectedMemberIds$.pipe(map(ids => ids.length));
   readonly hasSelection$ = this.selectedMembersCount$.pipe(map(count => count > 0));
-  readonly sortDirection$ = this.searchMemberParamsObject$.pipe(map(params => params.sortDirection ? 'asc' : 'desc'));
+  readonly sortDirection$ = this.searchMemberParamsObject$.pipe(map(params => (params.sortDirection ? 'asc' : 'desc')));
   readonly sortColumn$ = this.searchMemberParamsObject$.pipe(map(params => params.sortColumn));
+  readonly activeSegment$ = this.searchMemberParamsObject$.pipe(map(params => params.segment ?? 'ALL'));
   readonly activeStatusTab$ = this.searchMemberParamsObject$.pipe(map(params => params.status ?? null));
 
   private memberHttpService = inject(MemberHttpService);
   private readonly _paginatedMemberSubject = new BehaviorSubject<MemberDataResponse[]>([]);
   readonly paginatedMembers$ = this._paginatedMemberSubject.asObservable();
 
+  private readonly _segmentsSummarySubject = new BehaviorSubject<MemberSegmentsSummary | null>(null);
+  readonly segmentsSummary$ = this._segmentsSummarySubject.asObservable();
+
   private readonly _paginationInfoSubject = new BehaviorSubject<PaginationInfo>({
     pageIndex: 1,
     pageSize: 10,
     totalItems: 0,
-    totalPages: 0
+    totalPages: 0,
   });
   readonly paginationInfo$ = this._paginationInfoSubject.asObservable();
   readonly totalItems$ = this.paginationInfo$.pipe(map(info => info.totalItems));
@@ -65,62 +69,81 @@ export class MemberStateService {
     if (clear) {
       this.clearSelection();
     }
-    return this.memberHttpService.searchMember(this._searchMemberParamsObject$.getValue())
-      .pipe(
-        tap(response => {
-          this._paginatedMemberSubject.next(response.items || []);
-          this._paginationInfoSubject.next({
-            pageIndex: response.page || 1,
-            pageSize: this._searchMemberParamsObject$.getValue().rpp,
-            totalItems: response.records || 0,
-            totalPages: response.pages || 1
-          });
-          this._loading.next(false);
-        })
-      );
+    return this.memberHttpService.searchMember(this._searchMemberParamsObject$.getValue()).pipe(
+      tap(response => {
+        this._paginatedMemberSubject.next(response.items || []);
+        this._paginationInfoSubject.next({
+          pageIndex: response.page || 1,
+          pageSize: this._searchMemberParamsObject$.getValue().rpp,
+          totalItems: response.records || 0,
+          totalPages: response.pages || 1,
+        });
+        this._loading.next(false);
+      })
+    );
   }
 
-  setStatusTab(status: string | null) {
-    this.updateSearchParams({
-      status: status || null,
-      paymentStatus: "",
-      mandatIds: [],
-      phaseIds: [],
-      registrationStatus: null,
-      page: 1
-    });
+  fetchSegmentsSummary() {
+    return this.memberHttpService.getSegmentsSummary().pipe(
+      tap(summary => this._segmentsSummarySubject.next(summary))
+    );
+  }
+
+  setSegment(segment: MemberSegment): void {
+    const patch: Partial<SearchParams> = {
+      segment,
+      status: null,
+      page: 1,
+    };
+
+    if (segment === 'ALUMNI') {
+      patch.paymentStatus = '';
+      patch.bourse = [];
+      patch.mandatIds = [];
+      patch.phaseIds = [];
+      patch.registrationStatus = null;
+      patch.registrationType = null;
+    } else if (segment === 'UNPAID_REGISTRATIONS') {
+      patch.paymentStatus = '';
+    }
+
+    this.clearSelection();
+    this.updateSearchParams(patch);
     this.fetchMembers().subscribe();
   }
 
-  setPageSize(pageSize: number) {
+  setStatusTab(status: string | null): void {
+    if (status === 'ACTIVE') {
+      this.setSegment('STUDENTS');
+    } else if (status === 'ALUMNI') {
+      this.setSegment('ALUMNI');
+    } else if (status === 'INACTIVE') {
+      this.setSegment('INACTIVE');
+    } else {
+      this.setSegment('ALL');
+    }
+  }
+
+  setPageSize(pageSize: number): void {
     this.updateSearchParams({
       rpp: pageSize,
-      page: 1
+      page: 1,
     });
     this.fetchMembers().subscribe();
   }
 
-  goToPage(page: number) {
+  goToPage(page: number): void {
     this.updateSearchParams({ page });
     this.fetchMembers().subscribe();
   }
 
-  updateSort(column: string) {
+  updateSort(column: string): void {
     const currentParams = this._searchMemberParamsObject$.getValue();
-    const currentSortColumn = currentParams.sortColumn;
-    const currentSortDirection = currentParams.sortDirection;
-
-    let newDirectionBool: boolean;
-
-    if (column === currentSortColumn) {
-      newDirectionBool = !currentSortDirection;
-    } else {
-      newDirectionBool = true;
-    }
+    const newDirectionBool = column === currentParams.sortColumn ? !currentParams.sortDirection : true;
 
     this.updateSearchParams({
       sortColumn: column,
-      sortDirection: newDirectionBool
+      sortDirection: newDirectionBool,
     });
 
     this.fetchMembers().subscribe();
@@ -152,9 +175,9 @@ export class MemberStateService {
     this._selectedMemberIds.next([]);
   }
 
-  updateSearchParams(partial: Partial<SearchParams>) {
+  updateSearchParams(partial: Partial<SearchParams>): void {
     const current = this._searchMemberParamsObject$.getValue();
-    this._searchMemberParamsObject$.next({...current, ...partial});
+    this._searchMemberParamsObject$.next({ ...current, ...partial });
   }
 
   getCurrentSearchParams(): SearchParams {

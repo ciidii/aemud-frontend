@@ -1,45 +1,56 @@
-import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
-import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
-
-import {TypeInscription} from "../../../../../core/models/member-data.model";
-import {PeriodeMandatDto} from "../../../../configuration/periode-mandat/models/periode-mandat.model";
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { TypeInscription } from '../../../../../core/models/member-data.model';
+import {
+  UiButtonDirective,
+  UiControlDirective,
+  UiFormFieldComponent,
+  UiModalComponent,
+  UiSwitchComponent,
+} from '../../../../../shared/ui';
+import { PeriodeMandatDto } from '../../../../configuration/periode-mandat/models/periode-mandat.model';
 
 @Component({
-    selector: 'app-reregister-modal',
-    imports: [
-    ReactiveFormsModule
-],
-    templateUrl: './reregister-modal.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrl: './reregister-modal.component.scss'
+  selector: 'app-reregister-modal',
+  imports: [
+    ReactiveFormsModule,
+    UiModalComponent,
+    UiFormFieldComponent,
+    UiControlDirective,
+    UiSwitchComponent,
+    UiButtonDirective,
+  ],
+  templateUrl: './reregister-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './reregister-modal.component.scss',
 })
 export class ReregisterModalComponent implements OnInit {
+  private readonly formBuilder = inject(FormBuilder);
+
   @Input() availableMandats: PeriodeMandatDto[] = [];
-  @Output() close = new EventEmitter<void>();
-  @Output() save = new EventEmitter<any>();
+  @Output() closed = new EventEmitter<void>();
+  @Output() save = new EventEmitter<Record<string, unknown>>();
 
   reregisterForm!: FormGroup;
-  registrationTypes = Object.values(TypeInscription);
-
-  private formBuilder = inject(FormBuilder);
+  readonly registrationTypes = Object.values(TypeInscription);
 
   ngOnInit(): void {
     this.reregisterForm = this.formBuilder.group({
       phaseId: [null, Validators.required],
       statusPayment: [false, Validators.required],
-      registrationType: [TypeInscription.INITIAL, Validators.required]
+      registrationType: [TypeInscription.INITIAL, Validators.required],
     });
   }
 
   onSave(): void {
     if (this.reregisterForm.valid) {
       this.save.emit(this.reregisterForm.value);
-      this.close.emit();
+      this.closed.emit();
     }
   }
 
   onClose(): void {
-    this.close.emit();
+    this.closed.emit();
   }
 
   private toDate(dateArray: [number, number, number]): Date {
@@ -49,16 +60,10 @@ export class ReregisterModalComponent implements OnInit {
   }
 
   getPeriodeStatus(mandat: PeriodeMandatDto): 'PASSED' | 'CURRENT' | 'FUTURE' {
-    if (mandat.estActif) {
-      return 'CURRENT';
-    }
+    if (mandat.estActif) return 'CURRENT';
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const endDate = this.toDate(mandat.dateFin);
-
-    if (endDate < today) {
-      return 'PASSED';
-    }
-    return 'FUTURE';
+    return endDate < today ? 'PASSED' : 'FUTURE';
   }
 }

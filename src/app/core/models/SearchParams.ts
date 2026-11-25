@@ -1,7 +1,15 @@
+export type MemberSegment =
+  | 'ALL'
+  | 'STUDENTS'
+  | 'UNPAID_REGISTRATIONS'
+  | 'ALUMNI'
+  | 'INACTIVE';
+
 export interface SearchParams {
   page: number;
   rpp: number;
   keyword: string | null;
+  segment?: MemberSegment | null;
   status?: string | null;
   club: string[];
   commission: string[];
