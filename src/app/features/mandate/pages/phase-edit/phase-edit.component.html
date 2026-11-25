@@ -43,126 +43,108 @@
   </app-ui-page-header>
 
   @if (isLoading()) {
-    <div class="flex flex-col gap-4">
-      <app-ui-card padding="md"><app-ui-skeleton variant="text" [lines]="3" /></app-ui-card>
-      <app-ui-card padding="md"><app-ui-skeleton variant="text" [lines]="4" /></app-ui-card>
+    <div class="rounded-lg border border-line bg-surface p-5 flex flex-col gap-4">
+      <app-ui-skeleton variant="text" [lines]="3" />
+      <app-ui-skeleton variant="text" [lines]="4" />
     </div>
   } @else {
     <form [formGroup]="phaseForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-5">
-      <!-- Section 1 : Identification -->
-      <app-ui-card padding="lg">
-        <div class="flex items-start gap-3 pb-4 mb-4 border-b border-line">
-          <span class="h-10 w-10 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center shrink-0">
-            <svg lucideTag [size]="18" />
-          </span>
-          <div>
-            <h2 class="font-display text-lg font-bold text-ink m-0">Identification de la Phase</h2>
-            <p class="text-xs text-ink-muted m-0 mt-0.5">
-              Désignation officielle telle qu'affichée sur la chronologie et les relevés administratifs.
-            </p>
-          </div>
-        </div>
-
-        <app-ui-form-field
-          label="Nom de la phase"
-          htmlFor="nom"
-          [required]="true"
-          [error]="phaseForm.get('nom')?.invalid && phaseForm.get('nom')?.touched ? 'Le nom de la phase est requis (2 caractères min.).' : null"
+      <!-- Conteneur structuré sans cartes empilées -->
+      <div class="rounded-lg border border-line bg-surface p-4 @md:p-6 flex flex-col gap-6 shadow-ds-sm">
+        <app-ui-section
+          title="Identification de la Phase"
+          subtitle="Désignation officielle telle qu'affichée sur la chronologie et les relevés administratifs."
+          surface="plain"
         >
-          <input
-            id="nom"
-            type="text"
-            formControlName="nom"
-            placeholder="Ex: Premier Semestre / Phase 1"
-            class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-brand"
-          />
-        </app-ui-form-field>
-      </app-ui-card>
-
-      <!-- Section 2 : Calendrier -->
-      <app-ui-card padding="lg">
-        <div class="flex items-start gap-3 pb-4 mb-4 border-b border-line">
-          <span class="h-10 w-10 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center shrink-0">
-            <svg lucideCalendarRange [size]="18" />
+          <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+            <svg lucideTag [size]="16" />
           </span>
-          <div>
-            <h2 class="font-display text-lg font-bold text-ink m-0">Calendrier de la Phase</h2>
-            <p class="text-xs text-ink-muted m-0 mt-0.5">
-              Définissez l'intervalle temporel de validité de cette phase au sein du mandat.
-            </p>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 @sm:grid-cols-2 gap-4">
-          <app-ui-form-field
-            label="Date de début"
-            htmlFor="dateDebut"
-            [required]="true"
-            [error]="phaseForm.get('dateDebut')?.invalid && phaseForm.get('dateDebut')?.touched ? 'La date de début est requise.' : null"
-          >
-            <input
-              id="dateDebut"
-              type="date"
-              formControlName="dateDebut"
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-            />
-          </app-ui-form-field>
 
           <app-ui-form-field
-            label="Date de fin"
-            htmlFor="dateFin"
+            label="Nom de la phase"
+            htmlFor="nom"
             [required]="true"
-            [error]="phaseForm.get('dateFin')?.invalid && phaseForm.get('dateFin')?.touched ? 'La date de fin est requise.' : null"
+            [error]="phaseForm.get('nom')?.invalid && phaseForm.get('nom')?.touched ? 'Le nom de la phase est requis (2 caractères min.).' : null"
           >
             <input
-              id="dateFin"
-              type="date"
-              formControlName="dateFin"
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
+              id="nom"
+              type="text"
+              appUiControl
+              [state]="phaseForm.get('nom')?.invalid && phaseForm.get('nom')?.touched ? 'invalid' : 'default'"
+              formControlName="nom"
+              placeholder="Ex: Premier Semestre / Phase 1"
             />
           </app-ui-form-field>
-        </div>
+        </app-ui-section>
 
-        <div class="mt-4 rounded-md border border-info-500/30 bg-info-50 dark:bg-sky-500/10 p-3 flex items-start gap-2 text-xs text-info-700 dark:text-sky-300">
-          <svg lucideInfo [size]="15" class="shrink-0 mt-0.5" />
-          <span>La chronologie globale du mandat sera automatiquement réajustée selon ces dates.</span>
-        </div>
-      </app-ui-card>
-
-      <!-- Section 3 : Campagne d'Adhésion -->
-      <app-ui-card padding="lg">
-        <div class="flex items-start gap-3 pb-4 mb-4 border-b border-line">
-          <span class="h-10 w-10 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center shrink-0">
-            <svg lucideMegaphone [size]="18" />
+        <app-ui-section
+          title="Calendrier de la Phase"
+          subtitle="Définissez l'intervalle temporel de validité de cette phase au sein du mandat."
+          surface="plain"
+        >
+          <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+            <svg lucideCalendarRange [size]="16" />
           </span>
-          <div>
-            <h2 class="font-display text-lg font-bold text-ink m-0">Campagne d'Adhésion & Inscriptions</h2>
-            <p class="text-xs text-ink-muted m-0 mt-0.5">
-              Période pendant laquelle les membres peuvent soumettre leur adhésion ou renouvellement.
-            </p>
+
+          <div class="flex flex-col gap-4">
+            <div class="grid grid-cols-1 @sm:grid-cols-2 gap-4">
+              <app-ui-form-field
+                label="Date de début"
+                htmlFor="dateDebut"
+                [required]="true"
+                [error]="phaseForm.get('dateDebut')?.invalid && phaseForm.get('dateDebut')?.touched ? 'La date de début est requise.' : null"
+              >
+                <input
+                  id="dateDebut"
+                  type="date"
+                  appUiControl
+                  [state]="phaseForm.get('dateDebut')?.invalid && phaseForm.get('dateDebut')?.touched ? 'invalid' : 'default'"
+                  formControlName="dateDebut"
+                />
+              </app-ui-form-field>
+
+              <app-ui-form-field
+                label="Date de fin"
+                htmlFor="dateFin"
+                [required]="true"
+                [error]="phaseForm.get('dateFin')?.invalid && phaseForm.get('dateFin')?.touched ? 'La date de fin est requise.' : null"
+              >
+                <input
+                  id="dateFin"
+                  type="date"
+                  appUiControl
+                  [state]="phaseForm.get('dateFin')?.invalid && phaseForm.get('dateFin')?.touched ? 'invalid' : 'default'"
+                  formControlName="dateFin"
+                />
+              </app-ui-form-field>
+            </div>
+
+            <app-ui-callout tone="info">
+              <span>La chronologie globale du mandat sera automatiquement réajustée selon ces dates.</span>
+            </app-ui-callout>
           </div>
-        </div>
+        </app-ui-section>
 
-        <div class="grid grid-cols-1 @sm:grid-cols-2 gap-4">
-          <app-ui-form-field label="Début des inscriptions (optionnel)" htmlFor="dateDebutInscription">
-            <input
-              id="dateDebutInscription"
-              type="date"
-              formControlName="dateDebutInscription"
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-            />
-          </app-ui-form-field>
+        <app-ui-section
+          title="Campagne d'Adhésion & Inscriptions"
+          subtitle="Période pendant laquelle les membres peuvent soumettre leur adhésion ou renouvellement."
+          surface="plain"
+        >
+          <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+            <svg lucideMegaphone [size]="16" />
+          </span>
 
-          <app-ui-form-field label="Fin des inscriptions (optionnel)" htmlFor="dateFinInscription">
-            <input
-              id="dateFinInscription"
-              type="date"
-              formControlName="dateFinInscription"
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-            />
-          </app-ui-form-field>
-        </div>
-      </app-ui-card>
+          <div class="grid grid-cols-1 @sm:grid-cols-2 gap-4">
+            <app-ui-form-field label="Début des inscriptions (optionnel)" htmlFor="dateDebutInscription">
+              <input id="dateDebutInscription" type="date" appUiControl formControlName="dateDebutInscription" />
+            </app-ui-form-field>
+
+            <app-ui-form-field label="Fin des inscriptions (optionnel)" htmlFor="dateFinInscription">
+              <input id="dateFinInscription" type="date" appUiControl formControlName="dateFinInscription" />
+            </app-ui-form-field>
+          </div>
+        </app-ui-section>
+      </div>
 
       <!-- Barre de validation collante -->
       <div

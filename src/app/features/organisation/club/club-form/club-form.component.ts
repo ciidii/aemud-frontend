@@ -1,12 +1,11 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Club } from '../../../../core/models/member-data.model';
-import { ValidationMessageComponent } from '../../../../shared/components/validation-message/validation-message.component';
-import { UiButtonDirective, UiFormFieldComponent } from '../../../../shared/ui';
+import { UiButtonDirective, UiControlDirective, UiFormFieldComponent } from '../../../../shared/ui';
 
 @Component({
   selector: 'app-club-form',
-  imports: [ReactiveFormsModule, ValidationMessageComponent, UiFormFieldComponent, UiButtonDirective],
+  imports: [ReactiveFormsModule, UiFormFieldComponent, UiControlDirective, UiButtonDirective],
   templateUrl: './club-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./club-form.component.scss'],
@@ -26,6 +25,14 @@ export class ClubFormComponent implements OnInit {
       id: [this.club?.id],
       name: [this.club?.name || '', [Validators.required, Validators.minLength(3)]],
     });
+  }
+
+  get nameError(): string | null {
+    const ctrl = this.clubForm?.get('name');
+    if (!ctrl || !ctrl.invalid || (!ctrl.dirty && !ctrl.touched)) return null;
+    if (ctrl.hasError('required')) return 'Ce champ est requis.';
+    if (ctrl.hasError('minlength')) return 'Minimum 3 caractères requis.';
+    return 'Valeur invalide.';
   }
 
   onSubmit(): void {

@@ -3,15 +3,15 @@
     Les champs marqués d'un <span class="text-danger-500 font-semibold">*</span> sont obligatoires.
   </p>
 
-  <app-ui-form-field label="Nom de la commission" htmlFor="commissionNameInput" [required]="true">
+  <app-ui-form-field label="Nom de la commission" htmlFor="commissionNameInput" [required]="true" [error]="nameError">
     <input
       id="commissionNameInput"
+      appUiControl
+      [state]="nameError ? 'invalid' : 'default'"
       type="text"
       formControlName="name"
       placeholder="Ex: Commission Pédagogique, Sociale..."
-      class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-brand transition-colors"
     />
-    <app-validation-message [control]="commissionForm.get('name')!" />
   </app-ui-form-field>
 
   <div class="pt-3 border-t border-line flex flex-wrap items-center justify-end gap-2">

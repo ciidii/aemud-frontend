@@ -13,7 +13,6 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   LucideCheck,
-  LucideCircleAlert,
   LucideInfo,
   LucideLayers,
   LucidePlus,
@@ -25,10 +24,13 @@ import { ToastService } from '../../../../core/services/toast.service';
 import {
   UiBreadcrumbItem,
   UiButtonDirective,
-  UiCardComponent,
+  UiCalloutComponent,
+  UiChoiceCardComponent,
+  UiControlDirective,
   UiFormFieldComponent,
   UiPageHeaderComponent,
   UiPageShellComponent,
+  UiSectionComponent,
 } from '../../../../shared/ui';
 import { PhaseFormItemComponent } from '../../components/phase-form-item/phase-form-item.component';
 import { PhaseTimelineComponent, TimelinePhase } from '../../components/phase-timeline/phase-timeline.component';
@@ -142,8 +144,11 @@ const phasesValidator: ValidatorFn = (control: AbstractControl): ValidationError
     PhaseFormItemComponent,
     UiPageShellComponent,
     UiPageHeaderComponent,
-    UiCardComponent,
+    UiSectionComponent,
+    UiCalloutComponent,
+    UiChoiceCardComponent,
     UiFormFieldComponent,
+    UiControlDirective,
     UiButtonDirective,
     LucideInfo,
     LucideLayers,
@@ -151,7 +156,6 @@ const phasesValidator: ValidatorFn = (control: AbstractControl): ValidationError
     LucideSlidersHorizontal,
     LucidePlus,
     LucideCheck,
-    LucideCircleAlert,
   ],
 })
 export class PeriodeMandatAddEditComponent implements OnInit, OnDestroy {

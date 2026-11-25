@@ -1,7 +1,12 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { LucideTag, LucideTrash } from '@lucide/angular';
-import { UiBadgeComponent, UiButtonDirective, UiFormFieldComponent } from '../../../../shared/ui';
+import {
+  UiBadgeComponent,
+  UiButtonDirective,
+  UiControlDirective,
+  UiFormFieldComponent,
+} from '../../../../shared/ui';
 
 @Component({
   selector: 'app-phase-form-item',
@@ -10,6 +15,7 @@ import { UiBadgeComponent, UiButtonDirective, UiFormFieldComponent } from '../..
     UiBadgeComponent,
     UiButtonDirective,
     UiFormFieldComponent,
+    UiControlDirective,
     LucideTag,
     LucideTrash,
   ],

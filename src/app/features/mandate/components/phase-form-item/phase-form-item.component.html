@@ -27,10 +27,11 @@
     >
       <input
         [id]="'phaseName' + index"
+        appUiControl
+        size="sm"
         formControlName="nom"
         type="text"
         placeholder="Ex: Premier Semestre / Phase 1"
-        class="w-full h-10 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-brand"
       />
     </app-ui-form-field>
 
@@ -41,12 +42,7 @@
         [required]="true"
         [error]="phaseForm.get('dateDebut')?.invalid && phaseForm.get('dateDebut')?.touched ? 'Date de début requise.' : null"
       >
-        <input
-          [id]="'phaseStartDate' + index"
-          formControlName="dateDebut"
-          type="date"
-          class="w-full h-10 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-        />
+        <input [id]="'phaseStartDate' + index" appUiControl size="sm" formControlName="dateDebut" type="date" />
       </app-ui-form-field>
 
       <app-ui-form-field
@@ -55,32 +51,17 @@
         [required]="true"
         [error]="phaseForm.get('dateFin')?.invalid && phaseForm.get('dateFin')?.touched ? 'Date de fin requise.' : null"
       >
-        <input
-          [id]="'phaseEndDate' + index"
-          formControlName="dateFin"
-          type="date"
-          class="w-full h-10 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-        />
+        <input [id]="'phaseEndDate' + index" appUiControl size="sm" formControlName="dateFin" type="date" />
       </app-ui-form-field>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <app-ui-form-field label="Début inscription (optionnel)" [htmlFor]="'inscriptionStartDate' + index">
-        <input
-          [id]="'inscriptionStartDate' + index"
-          formControlName="dateDebutInscription"
-          type="date"
-          class="w-full h-10 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-        />
+        <input [id]="'inscriptionStartDate' + index" appUiControl size="sm" formControlName="dateDebutInscription" type="date" />
       </app-ui-form-field>
 
       <app-ui-form-field label="Fin inscription (optionnel)" [htmlFor]="'inscriptionEndDate' + index">
-        <input
-          [id]="'inscriptionEndDate' + index"
-          formControlName="dateFinInscription"
-          type="date"
-          class="w-full h-10 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-        />
+        <input [id]="'inscriptionEndDate' + index" appUiControl size="sm" formControlName="dateFinInscription" type="date" />
       </app-ui-form-field>
     </div>
   </div>
