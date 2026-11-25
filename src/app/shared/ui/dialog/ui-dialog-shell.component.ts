@@ -1,5 +1,5 @@
 import { DialogRef } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { LucideX } from '@lucide/angular';
 import { UiButtonDirective } from '../button/ui-button.directive';
 
@@ -30,14 +30,14 @@ import { UiButtonDirective } from '../button/ui-button.directive';
             </p>
           }
         </div>
-        @if (dialogRef) {
+        @if (dialogRef || closable()) {
           <button
             type="button"
             appUiButton
             variant="ghost"
             size="icon"
             aria-label="Fermer"
-            (click)="dialogRef.close()"
+            (click)="handleClose()"
           >
             <svg lucideX [size]="18" />
           </button>
@@ -60,4 +60,12 @@ export class UiDialogShellComponent {
   readonly dialogRef = inject(DialogRef, { optional: true });
   readonly title = input.required<string>();
   readonly subtitle = input<string>('');
+  readonly closable = input<boolean>(false);
+
+  readonly closed = output<void>();
+
+  protected handleClose(): void {
+    this.dialogRef?.close();
+    this.closed.emit();
+  }
 }

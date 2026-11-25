@@ -1,44 +1,85 @@
-<div [class.disabled]="isDisabled" class="multiselect-container">
-  <div (click)="toggleDropdown()" class="multiselect-display">
-    @if (selectedItems.length === 0) {
-      <span class="placeholder">{{ placeholder }}</span>
+<div class="relative w-full">
+  <div
+    class="min-h-[44px] w-full rounded-md border border-line-strong bg-surface px-2.5 py-1.5 pr-9 flex flex-wrap items-center gap-1.5 transition-colors cursor-pointer"
+    [class.bg-subtle]="isDisabled()"
+    [class.opacity-60]="isDisabled()"
+    [class.cursor-not-allowed]="isDisabled()"
+    [class.border-brand]="isOpen()"
+  >
+    <button
+      type="button"
+      class="absolute inset-0 w-full h-full bg-transparent border-0 p-0 cursor-pointer disabled:cursor-not-allowed rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+      [disabled]="isDisabled()"
+      [attr.aria-expanded]="isOpen()"
+      [attr.aria-label]="placeholder"
+      (click)="toggleDropdown()"
+    ></button>
+
+    @if (selectedItems().length === 0) {
+      <span class="text-sm text-ink-subtle select-none pointer-events-none px-0.5">{{ placeholder }}</span>
+    } @else {
+      @for (item of selectedItems(); track readProp(item, valueField)) {
+        <span class="relative z-10 inline-flex items-center gap-1 rounded-sm bg-brand-soft text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-700/40 px-2 py-0.5 text-xs font-semibold">
+          <span>{{ readProp(item, displayField) }}</span>
+          <button
+            type="button"
+            class="h-4 w-4 rounded-full inline-flex items-center justify-center bg-transparent border-0 p-0 text-ink-muted hover:text-danger-700 hover:bg-danger-50 dark:hover:text-red-300 cursor-pointer"
+            [disabled]="isDisabled()"
+            [attr.aria-label]="'Retirer ' + readProp(item, displayField)"
+            (click)="removePill(item, $event)"
+          >
+            <svg lucideX [size]="11" />
+          </button>
+        </span>
+      }
     }
 
-    @for (item of selectedItems; track item) {
-      <span class="pill">
-        {{ item[displayField] }}
-        <span (click)="removePill(item, $event)" class="pill-remove">&times;</span>
-      </span>
-    }
-
-    <span class="arrow-down"></span>
+    <svg
+      lucideChevronDown
+      [size]="16"
+      class="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none transition-transform duration-150"
+      [class.rotate-180]="isOpen()"
+    />
   </div>
 
-  @if (isOpen) {
-    <div class="dropdown-panel">
-      <input
-        (click)="$event.stopPropagation()"
-        (ngModelChange)="onSearch()"
-        [(ngModel)]="searchTerm"
-        class="search-input"
-        placeholder="Rechercher..."
-        type="text">
-        <ul class="items-list">
-          @if (filteredItems?.length === 0) {
-            <li class="no-results">Aucun résultat</li>
-          }
-          @for (item of filteredItems; track item) {
+  @if (isOpen()) {
+    <div class="absolute left-0 right-0 top-[calc(100%+6px)] z-40 rounded-lg border border-line bg-elevated shadow-ds-lg overflow-hidden flex flex-col max-h-64">
+      <div class="relative border-b border-line bg-subtle/40">
+        <svg
+          lucideSearch
+          [size]="14"
+          class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
+        />
+        <input
+          type="search"
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event)"
+          (click)="$event.stopPropagation()"
+          placeholder="Rechercher..."
+          aria-label="Filtrer les options"
+          class="w-full h-9 pl-8 pr-3 bg-transparent border-0 text-sm text-ink placeholder:text-ink-subtle focus:outline-none"
+        />
+      </div>
+
+      <ul class="m-0 p-1 list-none overflow-y-auto flex-1">
+        @if (filteredItems().length === 0) {
+          <li class="py-4 px-3 text-center text-xs text-ink-muted">Aucun résultat</li>
+        } @else {
+          @for (item of filteredItems(); track readProp(item, valueField)) {
             <li>
-              <label>
+              <label class="flex items-center gap-2.5 px-2.5 py-2 rounded-md text-sm text-ink hover:bg-subtle cursor-pointer transition-colors m-0">
                 <input
-                  (change)="onItemSelect(item)"
+                  type="checkbox"
+                  class="h-4 w-4 rounded border-line-strong accent-teal-600 cursor-pointer shrink-0"
                   [checked]="isSelected(item)"
-                  type="checkbox">
-                  <span>{{ item[displayField] }}</span>
-                </label>
-              </li>
-            }
-          </ul>
-        </div>
-      }
+                  (change)="onItemToggle(item)"
+                />
+                <span class="truncate">{{ readProp(item, displayField) }}</span>
+              </label>
+            </li>
+          }
+        }
+      </ul>
     </div>
+  }
+</div>

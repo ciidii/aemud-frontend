@@ -289,3 +289,114 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* =========================================================
+   UI FORM CONTROL PRIMITIVE ([appUiControl])
+   ========================================================= */
+.aemud-control {
+  display: block;
+  width: 100%;
+  font-family: var(--aemud-font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--aemud-text-primary);
+  background-color: var(--aemud-bg-surface);
+  border: 1px solid var(--aemud-border-strong);
+  border-radius: var(--aemud-radius-md);
+  transition:
+    border-color 150ms ease-out,
+    box-shadow 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.aemud-control::placeholder {
+  color: var(--aemud-text-muted);
+}
+
+.aemud-control--md {
+  min-height: 44px;
+  padding: 0 12px;
+}
+
+.aemud-control--sm {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+  border-radius: var(--aemud-radius-sm);
+}
+
+textarea.aemud-control {
+  min-height: 88px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+select.aemud-control {
+  padding-right: 32px;
+  cursor: pointer;
+}
+
+.aemud-control:focus {
+  outline: none;
+  border-color: var(--aemud-border-focus);
+  box-shadow: var(--aemud-focus-ring);
+}
+
+.aemud-control:disabled,
+.aemud-control[readonly] {
+  background-color: var(--aemud-bg-subtle);
+  color: var(--aemud-text-secondary);
+  cursor: not-allowed;
+}
+
+.aemud-control[data-state="invalid"] {
+  border-color: var(--aemud-danger-500);
+}
+
+.aemud-control[data-state="invalid"]:focus {
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22);
+}
+
+.aemud-control[data-state="valid"] {
+  border-color: var(--aemud-success-500);
+}
+
+.aemud-control[data-state="valid"]:focus {
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+}
+
+.aemud-control[data-state="pending"] {
+  border-color: var(--aemud-action-primary);
+}
+
+/* =========================================================
+   DRAWER SLIDE-OVER ANIMATION (DESKTOP) / SHEET (MOBILE)
+   ========================================================= */
+.aemud-drawer-panel {
+  width: 100%;
+  max-height: 90dvh;
+  margin-top: auto;
+  animation: aemud-sheet-up 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 768px) {
+  .aemud-drawer-panel {
+    margin-top: 0;
+    height: 100%;
+    max-height: 100dvh;
+    width: min(440px, 100vw);
+    animation: aemud-drawer-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes aemud-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}

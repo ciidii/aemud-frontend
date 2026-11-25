@@ -1,20 +1,34 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { UiBadgeComponent } from '../badge/ui-badge.component';
 
+/**
+ * Form field wrapper providing consistent label, required asterisk,
+ * optional badge tag, validation error message, and helper hint text.
+ */
 @Component({
   selector: 'app-ui-form-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [UiBadgeComponent],
   template: `
     <div class="flex flex-col gap-1.5 w-full">
-      @if (label()) {
-        <label
-          [attr.for]="htmlFor() || null"
-          class="text-[13px] font-semibold text-ink flex items-center gap-1"
-        >
-          <span>{{ label() }}</span>
-          @if (required()) {
-            <span class="text-danger-500" aria-hidden="true">*</span>
+      @if (label() || badge()) {
+        <div class="flex items-center justify-between gap-2">
+          @if (label()) {
+            <label
+              [attr.for]="htmlFor() || null"
+              class="text-[13px] font-semibold text-ink flex items-center gap-1 m-0"
+            >
+              <span>{{ label() }}</span>
+              @if (required()) {
+                <span class="text-danger-500" aria-hidden="true">*</span>
+              }
+            </label>
           }
-        </label>
+
+          @if (badge()) {
+            <app-ui-badge variant="brand" size="sm">{{ badge() }}</app-ui-badge>
+          }
+        </div>
       }
 
       <div class="relative">
@@ -39,4 +53,5 @@ export class UiFormFieldComponent {
   readonly hint = input<string>('');
   readonly error = input<string | null>(null);
   readonly required = input<boolean>(false);
+  readonly badge = input<string>('');
 }

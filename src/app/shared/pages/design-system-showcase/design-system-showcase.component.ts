@@ -33,10 +33,13 @@ import {
   UiButtonDirective,
   UiCalloutComponent,
   UiCardComponent,
+  UiChoiceCardComponent,
+  UiControlDirective,
   UiDataTableComponent,
   UiDescriptionItemComponent,
   UiDescriptionListComponent,
   UiDialogService,
+  UiDrawerComponent,
   UiEmptyStateComponent,
   UiErrorStateComponent,
   UiFormFieldComponent,
@@ -47,6 +50,9 @@ import {
   UiPageShellComponent,
   UiSectionComponent,
   UiSkeletonComponent,
+  UiStepperComponent,
+  UiStepperStep,
+  UiSwitchComponent,
   UiTabComponent,
   UiTabIconDirective,
   UiTableCellDirective,
@@ -106,6 +112,11 @@ type ShowcaseSection = 'all' | 'structure' | 'display' | 'foundations' | 'atoms'
     UiBadgeComponent,
     UiAvatarComponent,
     UiFormFieldComponent,
+    UiControlDirective,
+    UiSwitchComponent,
+    UiChoiceCardComponent,
+    UiStepperComponent,
+    UiDrawerComponent,
     UiSkeletonComponent,
     UiEmptyStateComponent,
     UiErrorStateComponent,
@@ -609,23 +620,64 @@ type ShowcaseSection = 'all' | 'structure' | 'display' | 'foundations' | 'atoms'
                   </button>
                 </div>
 
-                <div class="mt-4 pt-4 border-t border-line grid grid-cols-1 @sm:grid-cols-2 gap-3">
-                  <app-ui-form-field label="Nom complet" htmlFor="lab-name" hint="Label fixe + validation claire" [required]="true">
-                    <input
-                      id="lab-name"
-                      type="text"
-                      placeholder="Ex. Moussa Diop"
-                      class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-ink text-[16px] focus:outline-none focus:border-brand"
-                    />
-                  </app-ui-form-field>
-                  <app-ui-form-field label="Montant" htmlFor="lab-amount" error="Minimum 500 FCFA" [required]="true">
-                    <input
-                      id="lab-amount"
-                      type="number"
-                      value="250"
-                      class="w-full h-11 px-3 rounded-md border border-danger-500 bg-surface text-ink font-mono text-[16px] focus:outline-none"
-                    />
-                  </app-ui-form-field>
+                <div class="mt-4 pt-4 border-t border-line flex flex-col gap-4">
+                  <div class="grid grid-cols-1 @sm:grid-cols-2 gap-3">
+                    <app-ui-form-field
+                      label="Nom complet"
+                      htmlFor="lab-name"
+                      hint="Directive [appUiControl] + label fixe"
+                      badge="Personnalisé"
+                      [required]="true"
+                    >
+                      <input
+                        id="lab-name"
+                        appUiControl
+                        type="text"
+                        placeholder="Ex. Moussa Diop"
+                      />
+                    </app-ui-form-field>
+                    <app-ui-form-field label="Montant" htmlFor="lab-amount" error="Minimum 500 FCFA" [required]="true">
+                      <input
+                        id="lab-amount"
+                        appUiControl
+                        state="invalid"
+                        type="number"
+                        value="250"
+                        class="font-mono"
+                      />
+                    </app-ui-form-field>
+                  </div>
+
+                  <app-ui-switch
+                    [(checked)]="demoSwitch"
+                    surface="bordered"
+                    label="Adhésion étudiant actif"
+                    description="Active les sections académiques et bourses"
+                  />
+
+                  <div class="grid grid-cols-1 @sm:grid-cols-2 gap-2.5">
+                    <app-ui-choice-card
+                      title="Étudiant actif"
+                      description="Parcours académique UCAD"
+                      [selected]="demoProfileChoice() === 'student'"
+                      (selectedChange)="demoProfileChoice.set('student')"
+                    >
+                      <svg choice-icon lucideUsers [size]="16" />
+                    </app-ui-choice-card>
+                    <app-ui-choice-card
+                      title="Alumni / Diplômé"
+                      description="Réseau professionnel"
+                      [selected]="demoProfileChoice() === 'alumni'"
+                      (selectedChange)="demoProfileChoice.set('alumni')"
+                    >
+                      <svg choice-icon lucideUser [size]="16" />
+                    </app-ui-choice-card>
+                  </div>
+
+                  <app-ui-stepper
+                    [steps]="demoStepperSteps"
+                    [(currentIndex)]="demoStepIndex"
+                  />
                 </div>
               </app-ui-card>
 
@@ -676,6 +728,10 @@ type ShowcaseSection = 'all' | 'structure' | 'display' | 'foundations' | 'atoms'
                     <button type="button" appUiButton variant="primary" size="sm" (click)="openDemoDialog()">
                       <svg lucidePlus [size]="14" />
                       <span>Modale / Sheet</span>
+                    </button>
+                    <button type="button" appUiButton variant="secondary" size="sm" (click)="isDemoDrawerOpen.set(true)">
+                      <svg lucideSlidersHorizontal [size]="14" />
+                      <span>Tiroir Drawer</span>
                     </button>
                     <button type="button" appUiButton variant="secondary" size="sm" (click)="toast.success('Membre enregistré avec succès')">
                       Succès
@@ -745,6 +801,28 @@ type ShowcaseSection = 'all' | 'structure' | 'display' | 'foundations' | 'atoms'
           }
         </div>
       </main>
+
+      <app-ui-drawer
+        [open]="isDemoDrawerOpen()"
+        title="Tiroir de Filtres"
+        subtitle="Glisse à droite sur desktop, Bottom Sheet sur mobile."
+        (closed)="isDemoDrawerOpen.set(false)"
+      >
+        <div class="flex flex-col gap-3">
+          <app-ui-form-field label="Recherche" htmlFor="drawer-search">
+            <input id="drawer-search" appUiControl type="search" placeholder="Nom, téléphone..." />
+          </app-ui-form-field>
+          <app-ui-switch [(checked)]="demoSwitch" surface="bordered" label="Membres actifs uniquement" />
+        </div>
+        <ng-container drawer-footer>
+          <button type="button" appUiButton variant="secondary" size="sm" (click)="isDemoDrawerOpen.set(false)">
+            Fermer
+          </button>
+          <button type="button" appUiButton variant="primary" size="sm" (click)="isDemoDrawerOpen.set(false)">
+            Appliquer
+          </button>
+        </ng-container>
+      </app-ui-drawer>
     </div>
   `,
 })
@@ -760,6 +838,17 @@ export class DesignSystemShowcaseComponent {
   readonly demoTabsUnderline = signal<string>('profil');
   readonly demoTabsSegmented = signal<string>('month');
   readonly demoSelectedIds = signal<string[]>([]);
+  readonly demoSwitch = signal<boolean>(true);
+  readonly demoProfileChoice = signal<'student' | 'alumni'>('student');
+  readonly demoStepIndex = signal<number>(1);
+  readonly isDemoDrawerOpen = signal<boolean>(false);
+
+  readonly demoStepperSteps: UiStepperStep[] = [
+    { id: 'identite', label: 'Identité' },
+    { id: 'contact', label: 'Contact' },
+    { id: 'academique', label: 'Parcours' },
+    { id: 'recap', label: 'Validation' },
+  ];
 
   readonly demoColumns: UiTableColumn[] = [
     { key: 'name', label: 'Membre', sortable: true },
