@@ -1,16 +1,17 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { LucideCheck } from '@lucide/angular';
-import { finalize } from 'rxjs';
-import { FormErrorService } from '../../../../core/services/form-error.service';
-import { NotificationService } from '../../../../core/services/notification.service';
+import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
+import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
+import {Router, RouterLink} from '@angular/router';
+import {LucideCheck} from '@lucide/angular';
+import {finalize} from 'rxjs';
+import {FormErrorService} from '../../../../core/services/form-error.service';
+import {ToastService} from '../../../../core/services/toast.service';
+import {focusFirstInvalidControl} from '../../../../core/utils/form-error.utils';
 import {
   ValidationMessageComponent,
 } from '../../../../shared/components/validation-message/validation-message.component';
-import { UiBadgeComponent, UiButtonDirective, UiCardComponent, UiFormFieldComponent } from '../../../../shared/ui';
-import { UserService } from '../../../user/services/user.service';
-import { passwordMatchValidator } from '../first-connection-password/first-connection-password.component';
+import {UiBadgeComponent, UiButtonDirective, UiCardComponent, UiFormFieldComponent} from '../../../../shared/ui';
+import {UserService} from '../../../user/services/user.service';
+import {passwordMatchValidator} from '../first-connection-password/first-connection-password.component';
 
 @Component({
   selector: 'app-password-forgotten',
@@ -35,7 +36,7 @@ export class PasswordForgottenComponent {
   readonly isLoading = signal(false);
 
   private userService = inject(UserService);
-  private notificationService = inject(NotificationService);
+  private toastService = inject(ToastService);
   private formErrorService = inject(FormErrorService);
   private fb = inject(FormBuilder);
   private router = inject(Router);
@@ -66,8 +67,11 @@ export class PasswordForgottenComponent {
   }
 
   onSubmit(): void {
+    this.formErrorService.clearServerErrors(this.formGroup);
     if (this.formGroup.invalid) {
       this.formGroup.markAllAsTouched();
+      this.toastService.validationWarning();
+      queueMicrotask(() => focusFirstInvalidControl());
       return;
     }
 
@@ -83,7 +87,7 @@ export class PasswordForgottenComponent {
             next: () => {
               this.completedSteps.add('email');
               this.currentStep = 'code';
-              this.notificationService.showSuccess('Un code de réinitialisation a été envoyé.');
+              this.toastService.success('Un code de réinitialisation a été envoyé.');
               this.updateValidatorsForCurrentStep();
             },
             error: err => this.formErrorService.handleServerErrors(err, this.formGroup),
@@ -101,7 +105,7 @@ export class PasswordForgottenComponent {
             next: () => {
               this.completedSteps.add('code');
               this.currentStep = 'password';
-              this.notificationService.showSuccess('Code vérifié. Définissez votre nouveau mot de passe.');
+              this.toastService.success('Code vérifié. Définissez votre nouveau mot de passe.');
               this.updateValidatorsForCurrentStep();
             },
             error: err => this.formErrorService.handleServerErrors(err, this.formGroup),
@@ -119,7 +123,7 @@ export class PasswordForgottenComponent {
           .pipe(finalize(finaliseRequest))
           .subscribe({
             next: () => {
-              this.notificationService.showSuccess('Mot de passe réinitialisé avec succès ! Redirection...');
+              this.toastService.success('Mot de passe réinitialisé avec succès ! Redirection...');
               setTimeout(() => this.router.navigate(['/auth', 'login']), 2000);
             },
             error: err => this.formErrorService.handleServerErrors(err, this.formGroup),

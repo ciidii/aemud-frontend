@@ -7,6 +7,10 @@
 >
   @if (isLoading()) {
     <app-ui-skeleton variant="text" [lines]="4" />
+  } @else if (loadError(); as errMsg) {
+    <app-ui-callout tone="danger" title="Erreur de chargement">
+      <span>{{ errMsg }}</span>
+    </app-ui-callout>
   } @else if (engagementsForm) {
     <form [formGroup]="engagementsForm" (ngSubmit)="onSave()" class="flex flex-col gap-4">
       <app-ui-form-field label="Clubs">

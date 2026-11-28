@@ -1,4 +1,4 @@
-import { NgTemplateOutlet } from '@angular/common';
+import {NgTemplateOutlet} from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,7 +11,7 @@ import {
   output,
   viewChildren,
 } from '@angular/core';
-import { UiTabComponent } from './ui-tab.component';
+import {UiTabComponent} from './ui-tab.component';
 
 export type UiTabsVariant = 'underline' | 'pills' | 'segmented';
 export type UiTabsSize = 'sm' | 'md';

@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { UiBadgeComponent } from '../badge/ui-badge.component';
+import {ChangeDetectionStrategy, Component, input} from '@angular/core';
+import {UiBadgeComponent} from '../badge/ui-badge.component';
 
 /**
  * Form field wrapper providing consistent label, required asterisk,

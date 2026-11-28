@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject, OnInit, signal} from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -8,32 +8,45 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { Router } from '@angular/router';
-import { finalize, switchMap } from 'rxjs';
-import { FormErrorService } from '../../../../core/services/form-error.service';
+import {Router} from '@angular/router';
+import {finalize, switchMap} from 'rxjs';
+import {FormErrorService} from '../../../../core/services/form-error.service';
+import {SessionService} from '../../../../core/services/session.service';
+import {ToastService} from '../../../../core/services/toast.service';
+import {focusFirstInvalidControl} from '../../../../core/utils/form-error.utils';
 import {
   ValidationMessageComponent,
 } from '../../../../shared/components/validation-message/validation-message.component';
-import { UiButtonDirective, UiCardComponent, UiFormFieldComponent } from '../../../../shared/ui';
-import { AuthHttpService } from '../../services/auth-http.service';
+import {UiButtonDirective, UiCardComponent, UiFormFieldComponent} from '../../../../shared/ui';
+import {AuthHttpService} from '../../services/auth-http.service';
 
-// Custom Validator
 export function passwordMatchValidator(controlName: string, matchingControlName: string): ValidatorFn {
   return (formGroup: AbstractControl): ValidationErrors | null => {
     const control = formGroup.get(controlName);
     const matchingControl = formGroup.get(matchingControlName);
 
-    if (matchingControl?.errors && !matchingControl.errors['passwordMismatch']) {
+    if (!control || !matchingControl) {
       return null;
     }
 
-    if (control?.value !== matchingControl?.value) {
-      matchingControl?.setErrors({ passwordMismatch: true });
+    const matchingVal = matchingControl.value;
+    const isEmptyMatching = matchingVal === null || matchingVal === undefined || matchingVal === '';
+    const existingErrors = matchingControl.errors ? { ...matchingControl.errors } : {};
+
+    if (!isEmptyMatching && control.value !== matchingVal) {
+      matchingControl.setErrors({ ...existingErrors, passwordMismatch: true }, { emitEvent: false });
       return { passwordMismatch: true };
-    } else {
-      matchingControl?.setErrors(null);
-      return null;
     }
+
+    if (existingErrors['passwordMismatch']) {
+      delete existingErrors['passwordMismatch'];
+      matchingControl.setErrors(
+        Object.keys(existingErrors).length > 0 ? existingErrors : null,
+        { emitEvent: false }
+      );
+    }
+
+    return null;
   };
 }
 
@@ -55,8 +68,10 @@ export class FirstConnectionPasswordComponent implements OnInit {
   readonly isLoading = signal(false);
   private formBuilder = inject(FormBuilder);
   private authService = inject(AuthHttpService);
+  private sessionService = inject(SessionService);
   private router = inject(Router);
   private formErrorService = inject(FormErrorService);
+  private toastService = inject(ToastService);
 
   ngOnInit(): void {
     this.formGroup = this.formBuilder.group(
@@ -69,8 +84,11 @@ export class FirstConnectionPasswordComponent implements OnInit {
   }
 
   handlePasswordChange(): void {
+    this.formErrorService.clearServerErrors(this.formGroup);
     if (this.formGroup.invalid) {
       this.formGroup.markAllAsTouched();
+      this.toastService.validationWarning();
+      queueMicrotask(() => focusFirstInvalidControl());
       return;
     }
 
@@ -87,7 +105,8 @@ export class FirstConnectionPasswordComponent implements OnInit {
       )
       .subscribe({
         next: () => {
-          this.router.navigateByUrl('/members/list-members');
+          this.toastService.success('Mot de passe défini avec succès ! Bienvenue dans votre espace.');
+          this.router.navigateByUrl(this.sessionService.getDefaultLandingRoute());
         },
         error: err => {
           this.formErrorService.handleServerErrors(err, this.formGroup);

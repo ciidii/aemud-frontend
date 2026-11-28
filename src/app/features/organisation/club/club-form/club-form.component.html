@@ -24,7 +24,7 @@
       variant="primary"
       size="sm"
       [loading]="isSaving"
-      [disabled]="clubForm.invalid"
+      [disabled]="isSaving"
     >
       <span>{{ isSaving ? 'Enregistrement...' : 'Enregistrer' }}</span>
     </button>

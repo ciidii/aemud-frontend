@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { LucideGitBranch, LucidePencil, LucidePlus, LucideTrash2 } from '@lucide/angular';
-import { Commission } from '../../../../core/models/member-data.model';
-import { AemudSection } from '../../../../core/models/user.model';
-import { NotificationService } from '../../../../core/services/notification.service';
-import { SessionService } from '../../../../core/services/session.service';
+import {ChangeDetectionStrategy, Component, computed, inject, OnInit, signal} from '@angular/core';
+import {LucideGitBranch, LucidePencil, LucidePlus, LucideTrash2} from '@lucide/angular';
+import {Commission} from '../../../../core/models/member-data.model';
+import {AemudSection} from '../../../../core/models/user.model';
+import {ToastService} from '../../../../core/services/toast.service';
+import {SessionService} from '../../../../core/services/session.service';
 import {
   UiBadgeComponent,
   UiButtonDirective,
@@ -15,8 +15,8 @@ import {
   UiTableColumn,
   UiTableMobileCardDirective,
 } from '../../../../shared/ui';
-import { CommissionService } from '../../services/commission.service';
-import { CommissionFormComponent } from '../commission-form/commission-form.component';
+import {CommissionService} from '../../services/commission.service';
+import {CommissionFormComponent} from '../commission-form/commission-form.component';
 
 @Component({
   selector: 'app-commission-admin',
@@ -40,9 +40,10 @@ import { CommissionFormComponent } from '../commission-form/commission-form.comp
 })
 export class CommissionAdminComponent implements OnInit {
   private readonly commissionService = inject(CommissionService);
-  private readonly notificationService = inject(NotificationService);
+  private readonly toastService = inject(ToastService);
   private readonly sessionService = inject(SessionService);
 
+  readonly canManageCommissions = this.sessionService.canManageCommissions();
   readonly commissions = signal<Commission[]>([]);
   readonly loading = signal<boolean>(true);
   readonly errorMessage = signal<string | null>(null);
@@ -56,13 +57,20 @@ export class CommissionAdminComponent implements OnInit {
   readonly isSaving = signal<boolean>(false);
   readonly isDeleting = signal<boolean>(false);
   readonly selectedCommission = signal<Commission | null>(null);
+  readonly modalServerError = signal<{ field?: string; message: string } | null>(null);
 
-  readonly columns: UiTableColumn[] = [
-    { key: 'name', label: 'Nom de la commission', sortable: true },
-    { key: 'section', label: 'Section' },
-    { key: 'accessMode', label: 'Recrutement' },
-    { key: 'actions', label: 'Actions', align: 'right' },
-  ];
+  readonly columns: UiTableColumn[] = this.canManageCommissions
+    ? [
+        { key: 'name', label: 'Nom de la commission', sortable: true },
+        { key: 'section', label: 'Section' },
+        { key: 'accessMode', label: 'Recrutement' },
+        { key: 'actions', label: 'Actions', align: 'right' },
+      ]
+    : [
+        { key: 'name', label: 'Nom de la commission', sortable: true },
+        { key: 'section', label: 'Section' },
+        { key: 'accessMode', label: 'Recrutement' },
+      ];
 
   readonly filteredCommissions = computed(() => {
     const term = this.searchTerm().trim().toLowerCase();
@@ -107,16 +115,19 @@ export class CommissionAdminComponent implements OnInit {
 
   openCommissionModal(commission: Commission | null = null): void {
     this.selectedCommission.set(commission);
+    this.modalServerError.set(null);
     this.isModalOpen.set(true);
   }
 
   closeCommissionModal(): void {
     this.isModalOpen.set(false);
     this.selectedCommission.set(null);
+    this.modalServerError.set(null);
   }
 
   onSaveCommission(commissionData: Commission): void {
     this.isSaving.set(true);
+    this.modalServerError.set(null);
     const saveOperation = commissionData.id
       ? this.commissionService.updateCommission(commissionData)
       : this.commissionService.createCommission({
@@ -127,16 +138,23 @@ export class CommissionAdminComponent implements OnInit {
 
     saveOperation.subscribe({
       next: () => {
-        this.notificationService.showSuccess(
+        this.toastService.success(
           `Commission ${commissionData.id ? 'modifiée' : 'créée'} avec succès.`
         );
         this.isSaving.set(false);
         this.closeCommissionModal();
         this.loadCommissions();
       },
-      error: () => {
+      error: (err: unknown) => {
         this.isSaving.set(false);
-        this.notificationService.showError('Erreur lors de la sauvegarde de la commission.');
+        const parsed = this.toastService.fromApiError(
+          err,
+          'Erreur lors de la sauvegarde de la commission.'
+        );
+        this.modalServerError.set({
+          field: parsed.fieldErrors[0]?.field || 'name',
+          message: parsed.message,
+        });
       },
     });
   }
@@ -158,14 +176,14 @@ export class CommissionAdminComponent implements OnInit {
     this.isDeleting.set(true);
     this.commissionService.deleteCommission(commission.id).subscribe({
       next: () => {
-        this.notificationService.showSuccess('Commission supprimée avec succès.');
+        this.toastService.success('Commission supprimée avec succès.');
         this.isDeleting.set(false);
         this.closeDeleteConfirm();
         this.loadCommissions();
       },
-      error: () => {
+      error: (err: unknown) => {
         this.isDeleting.set(false);
-        this.notificationService.showError('Erreur lors de la suppression de la commission.');
+        this.toastService.fromApiError(err, 'Erreur lors de la suppression de la commission.');
       },
     });
   }

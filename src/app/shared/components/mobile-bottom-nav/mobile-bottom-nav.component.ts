@@ -1,12 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
-import {
-  LucideAward,
-  LucideMenu,
-  LucideUserPlus,
-  LucideUsers,
-} from '@lucide/angular';
-import { SidebarService } from '../../services/sidebar.service';
+import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
+import {RouterLink, RouterLinkActive} from '@angular/router';
+import {LucideAward, LucideMenu, LucideUserPlus, LucideUsers,} from '@lucide/angular';
+import {SessionService} from '../../../core/services/session.service';
+import {SidebarService} from '../../services/sidebar.service';
 
 @Component({
   selector: 'app-mobile-bottom-nav',
@@ -27,39 +23,48 @@ import { SidebarService } from '../../services/sidebar.service';
       aria-label="Navigation mobile rapide"
       class="fixed bottom-0 inset-x-0 z-40 bg-surface/95 backdrop-blur-md border-t border-line shadow-ds-lg px-2 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom,0px))]"
     >
-      <ul class="grid grid-cols-4 items-center gap-1 list-none m-0 p-0">
-        <li>
-          <a
-            routerLink="/members/list-members"
-            routerLinkActive="text-brand bg-brand-soft"
-            class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-md text-[11px] font-semibold text-ink-muted no-underline transition-colors hover:text-ink"
-          >
-            <svg lucideUsers [size]="20" [strokeWidth]="2" />
-            <span class="truncate max-w-full px-1">Membres</span>
-          </a>
-        </li>
+      <ul
+        class="grid items-center gap-1 list-none m-0 p-0"
+        [style.grid-template-columns]="'repeat(' + navItemCount() + ', minmax(0, 1fr))'"
+      >
+        @if (canAccessMembers()) {
+          <li>
+            <a
+              routerLink="/members/list-members"
+              routerLinkActive="text-brand bg-brand-soft"
+              class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-md text-[11px] font-semibold text-ink-muted no-underline transition-colors hover:text-ink"
+            >
+              <svg lucideUsers [size]="20" [strokeWidth]="2" />
+              <span class="truncate max-w-full px-1">Membres</span>
+            </a>
+          </li>
+        }
 
-        <li>
-          <a
-            routerLink="/members/register-form"
-            routerLinkActive="text-brand bg-brand-soft"
-            class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-md text-[11px] font-semibold text-ink-muted no-underline transition-colors hover:text-ink"
-          >
-            <svg lucideUserPlus [size]="20" [strokeWidth]="2" />
-            <span class="truncate max-w-full px-1">Enrôler</span>
-          </a>
-        </li>
+        @if (canCreateMember()) {
+          <li>
+            <a
+              routerLink="/members/register-form"
+              routerLinkActive="text-brand bg-brand-soft"
+              class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-md text-[11px] font-semibold text-ink-muted no-underline transition-colors hover:text-ink"
+            >
+              <svg lucideUserPlus [size]="20" [strokeWidth]="2" />
+              <span class="truncate max-w-full px-1">Enrôler</span>
+            </a>
+          </li>
+        }
 
-        <li>
-          <a
-            routerLink="/mandats"
-            routerLinkActive="text-brand bg-brand-soft"
-            class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-md text-[11px] font-semibold text-ink-muted no-underline transition-colors hover:text-ink"
-          >
-            <svg lucideAward [size]="20" [strokeWidth]="2" />
-            <span class="truncate max-w-full px-1">Mandats</span>
-          </a>
-        </li>
+        @if (canAccessMandates()) {
+          <li>
+            <a
+              routerLink="/mandats"
+              routerLinkActive="text-brand bg-brand-soft"
+              class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-md text-[11px] font-semibold text-ink-muted no-underline transition-colors hover:text-ink"
+            >
+              <svg lucideAward [size]="20" [strokeWidth]="2" />
+              <span class="truncate max-w-full px-1">Mandats</span>
+            </a>
+          </li>
+        }
 
         <li>
           <button
@@ -78,6 +83,30 @@ import { SidebarService } from '../../services/sidebar.service';
 })
 export class MobileBottomNavComponent {
   private readonly sidebarService = inject(SidebarService);
+  private readonly sessionService = inject(SessionService);
+
+  readonly canAccessMembers = computed(() => {
+    this.sessionService.currentUser();
+    return this.sessionService.canAccessMembers();
+  });
+
+  readonly canCreateMember = computed(() => {
+    this.sessionService.currentUser();
+    return this.sessionService.canCreateMember();
+  });
+
+  readonly canAccessMandates = computed(() => {
+    this.sessionService.currentUser();
+    return this.sessionService.canAccessMandates();
+  });
+
+  readonly navItemCount = computed(() => {
+    let count = 1; // bouton Plus
+    if (this.canAccessMembers()) count++;
+    if (this.canCreateMember()) count++;
+    if (this.canAccessMandates()) count++;
+    return count;
+  });
 
   openDrawer(): void {
     this.sidebarService.openMobile();

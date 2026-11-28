@@ -1,4 +1,4 @@
-import { AsyncPipe, CurrencyPipe, UpperCasePipe } from '@angular/common';
+import {AsyncPipe, CurrencyPipe, UpperCasePipe} from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,7 +9,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import {ActivatedRoute, Router} from '@angular/router';
 import {
   LucideAward,
   LucideBanknote,
@@ -33,14 +33,14 @@ import {
   LucideUserX,
   LucideX,
 } from '@lucide/angular';
-import { combineLatest, firstValueFrom, forkJoin, map, Observable, Subject, take, takeUntil } from 'rxjs';
-import { MemberDataResponse } from '../../../../core/models/member-data.model';
-import { RegistrationModel } from '../../../../core/models/RegistrationModel';
-import { MemberSegment, SearchParams } from '../../../../core/models/SearchParams';
-import { AemudSection } from '../../../../core/models/user.model';
-import { AppStateService } from '../../../../core/services/app-state.service';
-import { SessionService } from '../../../../core/services/session.service';
-import { ToastService } from '../../../../core/services/toast.service';
+import {combineLatest, firstValueFrom, forkJoin, map, Observable, Subject, take, takeUntil} from 'rxjs';
+import {MemberDataResponse} from '../../../../core/models/member-data.model';
+import {RegistrationModel} from '../../../../core/models/RegistrationModel';
+import {MemberSegment, SearchParams} from '../../../../core/models/SearchParams';
+import {AemudSection} from '../../../../core/models/user.model';
+import {AppStateService} from '../../../../core/services/app-state.service';
+import {SessionService} from '../../../../core/services/session.service';
+import {ToastService} from '../../../../core/services/toast.service';
 import {
   UiAvatarComponent,
   UiBadgeComponent,
@@ -58,10 +58,10 @@ import {
   UiTableMobileCardDirective,
   UiTabsComponent,
 } from '../../../../shared/ui';
-import { MemberHttpService, MemberSegmentsSummary } from '../../services/member.http.service';
-import { MemberStateService, PaginationInfo, SortDirection } from '../../services/member.state.service';
-import { ExportModalComponent } from './export-modal/export-modal.component';
-import { FilterPanelComponent } from './filter-panel/filter-panel.component';
+import {MemberHttpService, MemberSegmentsSummary} from '../../services/member.http.service';
+import {MemberStateService, PaginationInfo, SortDirection} from '../../services/member.state.service';
+import {ExportModalComponent} from './export-modal/export-modal.component';
+import {FilterPanelComponent} from './filter-panel/filter-panel.component';
 
 interface MemberFilterChip {
   key: string;
@@ -162,7 +162,6 @@ export class MemberListComponent implements OnInit, OnDestroy {
   readonly activeDropdownMemberId = signal<string | null>(null);
 
   readonly breadcrumbs: UiBreadcrumbItem[] = [
-    { label: 'Tableau de bord', link: '/members/dashboard' },
     { label: 'Gestion' },
     { label: 'Membres' },
   ];
@@ -226,6 +225,8 @@ export class MemberListComponent implements OnInit, OnDestroy {
 
   readonly isGlobalScope = this.sessionService.isGlobalScope();
   readonly sectionScopeLabel = this.sessionService.getSectionLabel();
+  readonly canCreateMember = this.sessionService.canCreateMember();
+  readonly canExportMembers = this.sessionService.canExportMembers();
   readonly activeSection = signal<AemudSection | null>(null);
 
   constructor() {

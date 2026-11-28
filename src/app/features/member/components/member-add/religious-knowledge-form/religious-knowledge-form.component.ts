@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, forwardRef, inject } from '@angular/core';
+import {ChangeDetectionStrategy, Component, forwardRef, inject, OnDestroy, OnInit} from '@angular/core';
 import {
   AbstractControl,
   ControlValueAccessor,
@@ -12,9 +12,9 @@ import {
   Validator,
   Validators,
 } from '@angular/forms';
-import { LucidePlus, LucideTrash2 } from '@lucide/angular';
-import { Subscription } from 'rxjs';
-import { ArabicProficiency, CORAN_LEVEL } from '../../../../../core/models/member-data.model';
+import {LucidePlus, LucideTrash2} from '@lucide/angular';
+import {Subscription} from 'rxjs';
+import {ArabicProficiency, CORAN_LEVEL} from '../../../../../core/models/member-data.model';
 import {
   UiButtonDirective,
   UiChoiceCardComponent,

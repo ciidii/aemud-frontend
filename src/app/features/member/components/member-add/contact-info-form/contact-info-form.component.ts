@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, forwardRef, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  forwardRef,
+  inject,
+  OnDestroy,
+  OnInit,
+} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   ControlValueAccessor,
@@ -12,9 +22,16 @@ import {
   Validator,
   Validators,
 } from '@angular/forms';
-import { LucidePlus, LucideTrash2 } from '@lucide/angular';
-import { Subscription } from 'rxjs';
-import { UiButtonDirective, UiControlDirective, UiFormFieldComponent, UiSectionComponent } from '../../../../../shared/ui';
+import {LucidePlus, LucideTrash2} from '@lucide/angular';
+import {Subscription} from 'rxjs';
+import {getControlError, hasControlError} from '../../../../../core/utils/form-error.utils';
+import {phoneValidator} from '../../../../../core/utils/phone.utils';
+import {
+  UiButtonDirective,
+  UiControlDirective,
+  UiFormFieldComponent,
+  UiSectionComponent
+} from '../../../../../shared/ui';
 
 @Component({
   selector: 'app-contact-info-form',
@@ -45,6 +62,8 @@ import { UiButtonDirective, UiControlDirective, UiFormFieldComponent, UiSectionC
 })
 export class ContactInfoFormComponent implements ControlValueAccessor, OnInit, OnDestroy, Validator {
   private readonly fb = inject(FormBuilder);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
   private sub?: Subscription;
 
   contactInfoForm!: FormGroup;
@@ -56,12 +75,16 @@ export class ContactInfoFormComponent implements ControlValueAccessor, OnInit, O
 
   ngOnInit(): void {
     this.contactInfoForm = this.fb.group({
-      numberPhone: ['', Validators.required],
+      numberPhone: ['', [Validators.required, phoneValidator()]],
       email: ['', [Validators.required, Validators.email]],
       addressInDakar: ['', Validators.required],
       addressOnCampus: [''],
       personToCalls: this.fb.array([]),
     });
+
+    this.contactInfoForm.events
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.cdr.markForCheck());
   }
 
   ngOnDestroy(): void {
@@ -69,13 +92,13 @@ export class ContactInfoFormComponent implements ControlValueAccessor, OnInit, O
   }
 
   getError(ctrl: AbstractControl | null): string | null {
-    if (!ctrl || !ctrl.invalid || (!ctrl.dirty && !ctrl.touched)) return null;
-    if (ctrl.hasError('required')) return 'Ce champ est requis.';
-    if (ctrl.hasError('email')) return 'Adresse e-mail invalide.';
-    if (ctrl.hasError('minlength')) {
-      return `Minimum ${ctrl.getError('minlength')?.requiredLength ?? 3} caractères requis.`;
-    }
-    return 'Valeur invalide.';
+    if (!hasControlError(ctrl)) return null;
+    return getControlError(ctrl);
+  }
+
+  markAllAsTouched(): void {
+    this.contactInfoForm?.markAllAsTouched();
+    this.cdr.markForCheck();
   }
 
   addPersonToCall(): void {
@@ -91,7 +114,7 @@ export class ContactInfoFormComponent implements ControlValueAccessor, OnInit, O
       this.contactInfoForm.patchValue(val, { emitEvent: false });
       this.personToCalls.clear();
       (val.personToCalls ?? []).forEach(person => {
-        this.personToCalls.push(this.fb.group(person));
+        this.personToCalls.push(this.newPersonToCall(person));
       });
     }
   }
@@ -121,13 +144,13 @@ export class ContactInfoFormComponent implements ControlValueAccessor, OnInit, O
     return this.contactInfoForm?.valid ? null : { invalid: true };
   }
 
-  private newPersonToCall(): FormGroup {
+  private newPersonToCall(data?: Record<string, unknown>): FormGroup {
     return this.fb.group({
-      lastname: ['', [Validators.required, Validators.minLength(3)]],
-      firstname: ['', [Validators.required, Validators.minLength(3)]],
-      requiredNumberPhone: ['', [Validators.required, Validators.minLength(3)]],
-      optionalNumberPhone: [''],
-      relationship: ['', [Validators.required, Validators.minLength(3)]],
+      lastname: [String(data?.['lastname'] ?? ''), [Validators.required, Validators.minLength(2)]],
+      firstname: [String(data?.['firstname'] ?? ''), [Validators.required, Validators.minLength(2)]],
+      requiredNumberPhone: [String(data?.['requiredNumberPhone'] ?? ''), [Validators.required, phoneValidator()]],
+      optionalNumberPhone: [String(data?.['optionalNumberPhone'] ?? '')],
+      relationship: [String(data?.['relationship'] ?? ''), [Validators.required, Validators.minLength(2)]],
     });
   }
 }

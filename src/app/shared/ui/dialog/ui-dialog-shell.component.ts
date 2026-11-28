@@ -1,7 +1,7 @@
-import { DialogRef } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
-import { LucideX } from '@lucide/angular';
-import { UiButtonDirective } from '../button/ui-button.directive';
+import {DialogRef} from '@angular/cdk/dialog';
+import {ChangeDetectionStrategy, Component, inject, input, output} from '@angular/core';
+import {LucideX} from '@lucide/angular';
+import {UiButtonDirective} from '../button/ui-button.directive';
 
 /**
  * Responsive dialog surface: renders as a Bottom Sheet on mobile (`< 768px`)

@@ -166,6 +166,78 @@ export function generateMonthTicks(startIso: string, endIso: string): TimelineMo
 }
 
 /**
+ * Generates adaptive axis ticks (multi-year quarters, months, or weeks) for any range length.
+ */
+export function generateAdaptiveTicks(startIso: string, endIso: string): TimelineMonthTick[] {
+  const start = parseIsoDateUtc(startIso);
+  const end = parseIsoDateUtc(endIso);
+  if (!start || !end || start > end) return [];
+
+  const totalDays = diffDaysInclusive(startIso, endIso);
+  if (totalDays <= 0) return [];
+
+  if (totalDays > 540) {
+    const ticks: TimelineMonthTick[] = [];
+    let cursor = new Date(start.getTime());
+
+    while (cursor <= end) {
+      const qMonth = Math.floor(cursor.getUTCMonth() / 3) * 3;
+      const quarterEnd = new Date(Date.UTC(cursor.getUTCFullYear(), qMonth + 3, 0));
+      const sliceEnd = quarterEnd < end ? quarterEnd : end;
+
+      const sliceStartIso = formatIsoDateUtc(cursor);
+      const sliceEndIso = formatIsoDateUtc(sliceEnd);
+      const offsetDays = diffDaysInclusive(startIso, sliceStartIso) - 1;
+      const spanDays = diffDaysInclusive(sliceStartIso, sliceEndIso);
+      const widthPct = (spanDays / totalDays) * 100;
+
+      const shortYear = String(cursor.getUTCFullYear()).slice(-2);
+      const monthLabel = MONTHS_SHORT_FR[cursor.getUTCMonth()];
+      ticks.push({
+        label: cursor.getUTCMonth() === 0 ? `${cursor.getUTCFullYear()}` : `${monthLabel} ${shortYear}`,
+        fullLabel: `${monthLabel} ${cursor.getUTCFullYear()}`,
+        startIso: sliceStartIso,
+        leftPct: (offsetDays / totalDays) * 100,
+        widthPct,
+        showLabel: widthPct >= 5.5,
+      });
+
+      cursor = new Date(Date.UTC(cursor.getUTCFullYear(), qMonth + 3, 1));
+    }
+    return ticks;
+  }
+
+  if (totalDays < 65) {
+    const ticks: TimelineMonthTick[] = [];
+    const stepDays = totalDays <= 16 ? 3 : 7;
+    let cursorIso = startIso;
+
+    while (cursorIso <= endIso) {
+      const candidateEnd = addDaysIso(cursorIso, stepDays - 1);
+      const sliceEndIso = candidateEnd < endIso ? candidateEnd : endIso;
+      const offsetDays = diffDaysInclusive(startIso, cursorIso) - 1;
+      const spanDays = diffDaysInclusive(cursorIso, sliceEndIso);
+      const widthPct = (spanDays / totalDays) * 100;
+      const short = formatShortFr(cursorIso, false);
+
+      ticks.push({
+        label: short,
+        fullLabel: formatShortFr(cursorIso, true),
+        startIso: cursorIso,
+        leftPct: (offsetDays / totalDays) * 100,
+        widthPct,
+        showLabel: widthPct >= 9,
+      });
+
+      cursorIso = addDaysIso(sliceEndIso, 1);
+    }
+    return ticks;
+  }
+
+  return generateMonthTicks(startIso, endIso);
+}
+
+/**
  * Generates N equal contiguous phases across [startIso, endIso] matching backend math.
  */
 export function generateEqualPhasesDraft(

@@ -1,4 +1,4 @@
-import { AsyncPipe } from '@angular/common';
+import {AsyncPipe} from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,7 +9,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import {RouterLink, RouterOutlet} from '@angular/router';
 import {
   LucideCalendar,
   LucideCheck,
@@ -19,18 +19,16 @@ import {
   LucidePauseCircle,
   LucidePlayCircle,
 } from '@lucide/angular';
-import { Observable, switchMap } from 'rxjs';
-import { AppStateService } from '../../../core/services/app-state.service';
-import { SessionService } from '../../../core/services/session.service';
-import {
-  PeriodeMandatDto,
-} from '../../../features/configuration/periode-mandat/models/periode-mandat.model';
+import {Observable, switchMap} from 'rxjs';
+import {AppStateService} from '../../../core/services/app-state.service';
+import {SessionService} from '../../../core/services/session.service';
+import {PeriodeMandatDto,} from '../../../features/configuration/periode-mandat/models/periode-mandat.model';
 import {
   PeriodeMandatHttpService,
 } from '../../../features/configuration/periode-mandat/services/periode-mandat-http.service';
-import { SidebarService } from '../../services/sidebar.service';
-import { AsideBareComponent } from '../aside-bare/aside-bare.component';
-import { MobileBottomNavComponent } from '../mobile-bottom-nav/mobile-bottom-nav.component';
+import {SidebarService} from '../../services/sidebar.service';
+import {AsideBareComponent} from '../aside-bare/aside-bare.component';
+import {MobileBottomNavComponent} from '../mobile-bottom-nav/mobile-bottom-nav.component';
 
 @Component({
   selector: 'app-layout',
@@ -67,6 +65,10 @@ export class LayoutComponent implements OnInit {
   readonly isMandatDropdownOpen = signal(false);
   readonly sectionScope = this.sessionService.sectionScope;
   readonly scopeMeta = computed(() => this.sessionService.scopeMeta());
+  readonly defaultLandingRoute = computed(() => {
+    this.sessionService.currentUser();
+    return this.sessionService.getDefaultLandingRoute();
+  });
 
   openMobileSidebar(): void {
     this.sidebarService.openMobile();

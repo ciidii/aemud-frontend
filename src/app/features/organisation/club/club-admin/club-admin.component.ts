@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { LucidePencil, LucidePlus, LucideTrash2, LucideUsers } from '@lucide/angular';
-import { Club } from '../../../../core/models/member-data.model';
-import { NotificationService } from '../../../../core/services/notification.service';
+import {ChangeDetectionStrategy, Component, computed, inject, OnInit, signal} from '@angular/core';
+import {LucidePencil, LucidePlus, LucideTrash2, LucideUsers} from '@lucide/angular';
+import {Club} from '../../../../core/models/member-data.model';
+import {ToastService} from '../../../../core/services/toast.service';
+import {SessionService} from '../../../../core/services/session.service';
 import {
   UiBadgeComponent,
   UiButtonDirective,
@@ -13,8 +14,8 @@ import {
   UiTableColumn,
   UiTableMobileCardDirective,
 } from '../../../../shared/ui';
-import { ClubService } from '../../services/club.service';
-import { ClubFormComponent } from '../club-form/club-form.component';
+import {ClubService} from '../../services/club.service';
+import {ClubFormComponent} from '../club-form/club-form.component';
 
 @Component({
   selector: 'app-club-admin',
@@ -38,8 +39,10 @@ import { ClubFormComponent } from '../club-form/club-form.component';
 })
 export class ClubAdminComponent implements OnInit {
   private readonly clubService = inject(ClubService);
-  private readonly notificationService = inject(NotificationService);
+  private readonly toastService = inject(ToastService);
+  private readonly sessionService = inject(SessionService);
 
+  readonly canManageClubs = this.sessionService.canManageClubs();
   readonly clubs = signal<Club[]>([]);
   readonly loading = signal<boolean>(true);
   readonly errorMessage = signal<string | null>(null);
@@ -51,11 +54,14 @@ export class ClubAdminComponent implements OnInit {
   readonly isSaving = signal<boolean>(false);
   readonly isDeleting = signal<boolean>(false);
   readonly selectedClub = signal<Club | null>(null);
+  readonly modalServerError = signal<{ field?: string; message: string } | null>(null);
 
-  readonly columns: UiTableColumn[] = [
-    { key: 'name', label: 'Nom du club', sortable: true },
-    { key: 'actions', label: 'Actions', align: 'right' },
-  ];
+  readonly columns: UiTableColumn[] = this.canManageClubs
+    ? [
+        { key: 'name', label: 'Nom du club', sortable: true },
+        { key: 'actions', label: 'Actions', align: 'right' },
+      ]
+    : [{ key: 'name', label: 'Nom du club', sortable: true }];
 
   readonly filteredClubs = computed(() => {
     const term = this.searchTerm().trim().toLowerCase();
@@ -97,30 +103,37 @@ export class ClubAdminComponent implements OnInit {
 
   openClubModal(club: Club | null = null): void {
     this.selectedClub.set(club);
+    this.modalServerError.set(null);
     this.isModalOpen.set(true);
   }
 
   closeClubModal(): void {
     this.isModalOpen.set(false);
     this.selectedClub.set(null);
+    this.modalServerError.set(null);
   }
 
   onSaveClub(clubData: Club): void {
     this.isSaving.set(true);
+    this.modalServerError.set(null);
     const saveOperation = clubData.id
       ? this.clubService.updateClub(clubData)
       : this.clubService.createClub({ name: clubData.name });
 
     saveOperation.subscribe({
       next: () => {
-        this.notificationService.showSuccess(`Club ${clubData.id ? 'modifié' : 'créé'} avec succès.`);
+        this.toastService.success(`Club ${clubData.id ? 'modifié' : 'créé'} avec succès.`);
         this.isSaving.set(false);
         this.closeClubModal();
         this.loadClubs();
       },
-      error: () => {
+      error: (err: unknown) => {
         this.isSaving.set(false);
-        this.notificationService.showError('Erreur lors de la sauvegarde du club.');
+        const parsed = this.toastService.fromApiError(err, 'Erreur lors de la sauvegarde du club.');
+        this.modalServerError.set({
+          field: parsed.fieldErrors[0]?.field || 'name',
+          message: parsed.message,
+        });
       },
     });
   }
@@ -142,14 +155,14 @@ export class ClubAdminComponent implements OnInit {
     this.isDeleting.set(true);
     this.clubService.deleteClub(club.id).subscribe({
       next: () => {
-        this.notificationService.showSuccess('Club supprimé avec succès.');
+        this.toastService.success('Club supprimé avec succès.');
         this.isDeleting.set(false);
         this.closeDeleteConfirm();
         this.loadClubs();
       },
-      error: () => {
+      error: (err: unknown) => {
         this.isDeleting.set(false);
-        this.notificationService.showError('Erreur lors de la suppression du club.');
+        this.toastService.fromApiError(err, 'Erreur lors de la suppression du club.');
       },
     });
   }

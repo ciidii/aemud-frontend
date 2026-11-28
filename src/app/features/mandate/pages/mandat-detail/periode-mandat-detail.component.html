@@ -47,7 +47,7 @@
         </app-ui-badge>
       </ng-container>
 
-      @if (isGlobalScope) {
+      @if (canManageMandates) {
         <div actions class="flex flex-wrap items-center gap-2 w-full @md:w-auto">
           @if (mandat.status !== 'ACTIVE' && !mandat.estActif) {
             <button
@@ -183,7 +183,7 @@
             title="Aucune phase définie"
             description="Ce mandat ne comporte encore aucune phase planifiée sur son axe temporel."
           >
-            @if (isGlobalScope) {
+            @if (canManageMandates) {
               <button actions type="button" appUiButton variant="primary" size="sm" (click)="goToEdit(mandat.id)">
                 <svg lucidePencil [size]="14" />
                 <span>Découper sur la frise</span>
@@ -213,7 +213,7 @@
                     </span>
                   </div>
 
-                  @if (isGlobalScope && mandat.status !== 'CLOSED_ARCHIVED') {
+                  @if (canManageMandates && mandat.status !== 'CLOSED_ARCHIVED') {
                     <button
                       type="button"
                       appUiButton
@@ -346,71 +346,75 @@
                       }
                     </div>
 
-                    <!-- Actions phase (réservées au périmètre GLOBAL car le calendrier est partagé) -->
-                    @if (isGlobalScope) {
+                    <!-- Actions phase (réservées au périmètre GLOBAL et aux rôles habilités) -->
+                    @if (canManageMandateLifecycle || canManageMandates) {
                       <div class="pt-2 border-t border-line flex flex-wrap items-center gap-2">
-                        @if (!item.campaignOpen) {
-                          <button
-                            type="button"
-                            appUiButton
-                            variant="primary"
-                            size="sm"
-                            (click)="openCampaignModal(phase)"
-                            title="Ouvrir la campagne d'inscription"
-                          >
-                            <svg lucideMegaphone [size]="14" />
-                            <span>Lancer Campagne</span>
-                          </button>
-                        } @else {
-                          <button
-                            type="button"
-                            appUiButton
-                            variant="accent"
-                            size="sm"
-                            (click)="openProlongModal(phase)"
-                            title="Prolonger exceptionnellement la campagne avec motif"
-                          >
-                            <svg lucideCalendarPlus [size]="14" />
-                            <span>Prolonger</span>
-                          </button>
-                          <button
-                            type="button"
-                            appUiButton
-                            variant="danger-soft"
-                            size="sm"
-                            (click)="closeCampaign(phase)"
-                            title="Fermer la fenêtre d'inscription"
-                          >
-                            <svg lucideLock [size]="14" />
-                            <span>Fermer inscriptions</span>
-                          </button>
+                        @if (canManageMandateLifecycle) {
+                          @if (!item.campaignOpen) {
+                            <button
+                              type="button"
+                              appUiButton
+                              variant="primary"
+                              size="sm"
+                              (click)="openCampaignModal(phase)"
+                              title="Ouvrir la campagne d'inscription"
+                            >
+                              <svg lucideMegaphone [size]="14" />
+                              <span>Lancer Campagne</span>
+                            </button>
+                          } @else {
+                            <button
+                              type="button"
+                              appUiButton
+                              variant="accent"
+                              size="sm"
+                              (click)="openProlongModal(phase)"
+                              title="Prolonger exceptionnellement la campagne avec motif"
+                            >
+                              <svg lucideCalendarPlus [size]="14" />
+                              <span>Prolonger</span>
+                            </button>
+                            <button
+                              type="button"
+                              appUiButton
+                              variant="danger-soft"
+                              size="sm"
+                              (click)="closeCampaign(phase)"
+                              title="Fermer la fenêtre d'inscription"
+                            >
+                              <svg lucideLock [size]="14" />
+                              <span>Fermer inscriptions</span>
+                            </button>
+                          }
+
+                          @if (phase.status !== 'CLOSED' && phase.status !== 'PASSED') {
+                            <button
+                              type="button"
+                              appUiButton
+                              variant="secondary"
+                              size="sm"
+                              (click)="openClosePhaseModal(phase)"
+                              title="Clôturer cette phase et préparer la suivante"
+                            >
+                              <svg lucideCheckCircle2 [size]="14" />
+                              <span>Clôturer la phase</span>
+                            </button>
+                          }
                         }
 
-                        @if (phase.status !== 'CLOSED' && phase.status !== 'PASSED') {
-                          <button
-                            type="button"
+                        @if (canManageMandates) {
+                          <a
+                            [routerLink]="['/mandats', 'phases', 'edit', phase.id]"
+                            [queryParams]="{ periodeMandatId: mandat.id }"
                             appUiButton
                             variant="secondary"
                             size="sm"
-                            (click)="openClosePhaseModal(phase)"
-                            title="Clôturer cette phase et préparer la suivante"
+                            class="ml-auto"
                           >
-                            <svg lucideCheckCircle2 [size]="14" />
-                            <span>Clôturer la phase</span>
-                          </button>
+                            <svg lucidePencil [size]="14" />
+                            <span>Modifier</span>
+                          </a>
                         }
-
-                        <a
-                          [routerLink]="['/phases', 'edit', phase.id]"
-                          [queryParams]="{ periodeMandatId: mandat.id }"
-                          appUiButton
-                          variant="secondary"
-                          size="sm"
-                          class="ml-auto"
-                        >
-                          <svg lucidePencil [size]="14" />
-                          <span>Modifier</span>
-                        </a>
                       </div>
                     }
                   </div>
@@ -434,7 +438,7 @@
     (click)="$event.target === $event.currentTarget && closeCampaignModal()"
     (keydown.escape)="closeCampaignModal()"
   >
-    <div class="w-full md:max-w-[520px]">
+    <div class="w-full md:max-w-[580px]">
       <app-ui-dialog-shell
         title="Lancer la Campagne d'Adhésion"
         [subtitle]="selectedPhaseForCampaign()?.nom || ''"
@@ -444,30 +448,29 @@
             Définissez la période pendant laquelle les membres et nouveaux adhérents pourront s'inscrire ou se réinscrire pour cette phase.
           </p>
 
-          <app-ui-form-field label="Date de début des inscriptions" htmlFor="campaignStartDate" [required]="true">
-            <input
-              id="campaignStartDate"
-              type="date"
-              [ngModel]="campaignStartDate()"
-              (ngModelChange)="campaignStartDate.set($event)"
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
+          @if (campaignPickerConfig(); as cfg) {
+            <app-timeline-range-picker
+              title="Période des inscriptions"
+              [minDate]="cfg.minDate"
+              [maxDate]="cfg.maxDate"
+              [startDate]="campaignStartDate()"
+              [endDate]="campaignEndDate()"
+              [presets]="cfg.presets"
+              accent="gold"
+              startInputId="campaignStartDate"
+              endInputId="campaignEndDate"
+              (rangeChange)="onCampaignModalRangeChange($event)"
             />
-          </app-ui-form-field>
-
-          <app-ui-form-field label="Date de clôture des inscriptions" htmlFor="campaignEndDate" [required]="true">
-            <input
-              id="campaignEndDate"
-              type="date"
-              [ngModel]="campaignEndDate()"
-              (ngModelChange)="campaignEndDate.set($event)"
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-            />
-          </app-ui-form-field>
+          }
 
           <div class="rounded-md border border-info-500/30 bg-info-50 dark:bg-sky-500/10 p-3 flex items-start gap-2 text-xs text-info-700 dark:text-sky-300">
             <svg lucideInfo [size]="15" class="shrink-0 mt-0.5" />
             <span>L'ouverture de cette campagne active les inscriptions et renouvellements d'adhésion pour cette phase.</span>
           </div>
+
+          @if (campaignError(); as campErr) {
+            <p class="text-xs font-medium text-danger-700 m-0">{{ campErr }}</p>
+          }
         </div>
 
         <ng-container dialog-footer>
@@ -480,7 +483,7 @@
             variant="primary"
             size="sm"
             [loading]="isSubmittingCampaign()"
-            [disabled]="!campaignStartDate() || !campaignEndDate()"
+            [disabled]="isSubmittingCampaign()"
             (click)="submitOpenCampaign()"
           >
             <svg lucideCheck [size]="14" />
@@ -502,7 +505,7 @@
     (click)="$event.target === $event.currentTarget && closeProlongModal()"
     (keydown.escape)="closeProlongModal()"
   >
-    <div class="w-full md:max-w-[520px]">
+    <div class="w-full md:max-w-[580px]">
       <app-ui-dialog-shell
         title="Prolonger la Campagne d'Adhésion"
         [subtitle]="selectedPhaseForProlong()?.nom || ''"
@@ -512,28 +515,38 @@
             La prolongation repousse la date limite d'adhésion. Conformément à la gouvernance de l'AEMUD, un motif officiel est obligatoire.
           </p>
 
-          <app-ui-form-field label="Nouvelle date de fin des inscriptions" htmlFor="prolongEndDate" [required]="true">
-            <input
-              id="prolongEndDate"
-              type="date"
-              [ngModel]="prolongEndDate()"
-              (ngModelChange)="prolongEndDate.set($event)"
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
+          @if (prolongPickerConfig(); as pCfg) {
+            <app-timeline-range-picker
+              title="Extension de la campagne"
+              mode="end-only"
+              accent="gold"
+              [minDate]="pCfg.minDate"
+              [maxDate]="pCfg.maxDate"
+              [startDate]="pCfg.startDate"
+              [endDate]="pCfg.endDate"
+              [presets]="pCfg.presets"
+              endInputId="prolongEndDate"
+              (rangeChange)="onProlongModalRangeChange($event)"
             />
-          </app-ui-form-field>
+          }
+          @if (prolongDateError(); as dateErr) {
+            <p class="text-xs font-medium text-danger-700 m-0">{{ dateErr }}</p>
+          }
 
           <app-ui-form-field
             label="Motif officiel de la prolongation"
             htmlFor="prolongMotif"
             hint="Ce motif sera enregistré dans l'historique de gouvernance."
             [required]="true"
+            [error]="prolongMotifError()"
           >
             <textarea
               id="prolongMotif"
               rows="3"
               [ngModel]="prolongMotif()"
-              (ngModelChange)="prolongMotif.set($event)"
+              (ngModelChange)="onProlongMotifChange($event)"
               placeholder="Ex: Décision du Secrétariat Général suite au décalage de la rentrée universitaire..."
+              [class.border-danger]="!!prolongMotifError()"
               class="w-full p-3 rounded-md border border-line-strong bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-brand"
             ></textarea>
           </app-ui-form-field>
@@ -549,7 +562,7 @@
             variant="primary"
             size="sm"
             [loading]="isSubmittingProlong()"
-            [disabled]="!prolongEndDate() || !prolongMotif().trim()"
+            [disabled]="isSubmittingProlong()"
             (click)="submitProlongCampaign()"
           >
             <svg lucideCheck [size]="14" />
@@ -571,7 +584,7 @@
     (click)="$event.target === $event.currentTarget && closeClosePhaseModal()"
     (keydown.escape)="closeClosePhaseModal()"
   >
-    <div class="w-full md:max-w-[560px]">
+    <div class="w-full md:max-w-[620px]">
       <app-ui-dialog-shell
         title="Clôturer la Phase &amp; Préparer la Suite"
         [subtitle]="selectedPhaseToClose()?.nom || ''"
@@ -622,7 +635,7 @@
                 </button>
               </div>
 
-              <app-ui-form-field label="Nom de la phase suivante" htmlFor="nextPhaseNameInput">
+              <app-ui-form-field label="Nom de la phase suivante" htmlFor="nextPhaseNameInput" [required]="!closePhaseAutoNext()">
                 <input
                   id="nextPhaseNameInput"
                   type="text"
@@ -632,52 +645,36 @@
                 />
               </app-ui-form-field>
 
-              @if (!closePhaseAutoNext()) {
-                <div class="grid grid-cols-1 @sm:grid-cols-2 gap-3">
-                  <app-ui-form-field label="Date de début" htmlFor="nextStartInput" [required]="true">
-                    <input
-                      id="nextStartInput"
-                      type="date"
-                      [min]="suggestedNextStartDate()"
-                      [max]="dateArrayToString(periodeMandat()?.dateFin)"
-                      [ngModel]="nextPhaseStartDate()"
-                      (ngModelChange)="nextPhaseStartDate.set($event)"
-                      class="w-full h-10 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-                    />
-                  </app-ui-form-field>
-                  <app-ui-form-field label="Date de fin" htmlFor="nextEndInput" [required]="true">
-                    <input
-                      id="nextEndInput"
-                      type="date"
-                      [min]="nextPhaseStartDate() || suggestedNextStartDate()"
-                      [max]="dateArrayToString(periodeMandat()?.dateFin)"
-                      [ngModel]="nextPhaseEndDate()"
-                      (ngModelChange)="nextPhaseEndDate.set($event)"
-                      class="w-full h-10 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-                    />
-                  </app-ui-form-field>
-                </div>
+              @if (!closePhaseAutoNext() && closeNextPickerConfig(); as nCfg) {
+                <app-timeline-range-picker
+                  title="Période de la phase suivante"
+                  [minDate]="nCfg.minDate"
+                  [maxDate]="nCfg.maxDate"
+                  [startDate]="nextPhaseStartDate()"
+                  [endDate]="nextPhaseEndDate()"
+                  [presets]="nCfg.phasePresets"
+                  accent="brand"
+                  emptyLabel="Choisissez l'intervalle de la phase suivante dans le mandat."
+                  startInputId="nextStartInput"
+                  endInputId="nextEndInput"
+                  (rangeChange)="onNextPhaseRangeChange($event)"
+                />
 
-                <div class="grid grid-cols-1 @sm:grid-cols-2 gap-3">
-                  <app-ui-form-field label="Début inscriptions (optionnel)" htmlFor="nextRegStartInput">
-                    <input
-                      id="nextRegStartInput"
-                      type="date"
-                      [ngModel]="nextPhaseRegStartDate()"
-                      (ngModelChange)="nextPhaseRegStartDate.set($event)"
-                      class="w-full h-10 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-                    />
-                  </app-ui-form-field>
-                  <app-ui-form-field label="Fin inscriptions (optionnel)" htmlFor="nextRegEndInput">
-                    <input
-                      id="nextRegEndInput"
-                      type="date"
-                      [ngModel]="nextPhaseRegEndDate()"
-                      (ngModelChange)="nextPhaseRegEndDate.set($event)"
-                      class="w-full h-10 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-                    />
-                  </app-ui-form-field>
-                </div>
+                <app-timeline-range-picker
+                  title="Fenêtre d'inscriptions (optionnel)"
+                  [minDate]="nCfg.regMin"
+                  [maxDate]="nCfg.regMax"
+                  [startDate]="nextPhaseRegStartDate()"
+                  [endDate]="nextPhaseRegEndDate()"
+                  [presets]="nCfg.regPresets"
+                  accent="gold"
+                  [allowClear]="true"
+                  emptyLabel="Aucune campagne d'inscription pré-configurée."
+                  startInputId="nextRegStartInput"
+                  endInputId="nextRegEndInput"
+                  (rangeChange)="onNextPhaseRegRangeChange($event)"
+                  (rangeClear)="onNextPhaseRegClear()"
+                />
               }
             </div>
           } @else {
@@ -685,6 +682,12 @@
               <span>
                 Cette phase couvre jusqu'au terme du mandat ({{ dateArrayToString(periodeMandat()?.dateFin) }}). Aucune phase supplémentaire ne sera créée ; vous pourrez ensuite préparer la passation.
               </span>
+            </app-ui-callout>
+          }
+
+          @if (closePhaseError(); as cpErr) {
+            <app-ui-callout tone="danger" title="Erreur">
+              <span>{{ cpErr }}</span>
             </app-ui-callout>
           }
         </div>

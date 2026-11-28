@@ -28,6 +28,7 @@
             htmlFor="initialFeeInput"
             hint="Appliqué automatiquement aux nouveaux étudiants lors de leur première inscription."
             [required]="true"
+            [error]="validationErrors().initialFee || null"
           >
             <div class="flex items-stretch">
               <input
@@ -36,7 +37,8 @@
                 min="0"
                 step="500"
                 [ngModel]="initialRegistrationFee()"
-                (ngModelChange)="initialRegistrationFee.set($event)"
+                (ngModelChange)="onInitialFeeChange($event)"
+                [class.border-danger]="!!validationErrors().initialFee"
                 class="flex-1 h-11 px-3 rounded-l-md border border-r-0 border-line-strong bg-surface text-base font-mono font-bold text-brand focus:outline-none focus:border-brand transition-colors"
               />
               <span class="px-3 inline-flex items-center rounded-r-md border border-line-strong bg-subtle text-xs font-mono font-bold text-ink-muted">
@@ -52,6 +54,7 @@
             htmlFor="reregistrationFeeInput"
             hint="Appliqué aux anciens membres réactivant leur statut pour une nouvelle phase."
             [required]="true"
+            [error]="validationErrors().reregistrationFee || null"
           >
             <div class="flex items-stretch">
               <input
@@ -60,7 +63,8 @@
                 min="0"
                 step="500"
                 [ngModel]="reregistrationFee()"
-                (ngModelChange)="reregistrationFee.set($event)"
+                (ngModelChange)="onReregistrationFeeChange($event)"
+                [class.border-danger]="!!validationErrors().reregistrationFee"
                 class="flex-1 h-11 px-3 rounded-l-md border border-r-0 border-line-strong bg-surface text-base font-mono font-bold text-brand focus:outline-none focus:border-brand transition-colors"
               />
               <span class="px-3 inline-flex items-center rounded-r-md border border-line-strong bg-subtle text-xs font-mono font-bold text-ink-muted">
@@ -91,6 +95,8 @@
             label="Numéro Wave Officiel AEMUD"
             htmlFor="wavePhoneInput"
             hint="Numéro officiel pour la réception des transferts Wave."
+            [required]="true"
+            [error]="validationErrors().wavePhone || null"
           >
             <div class="relative">
               <svg
@@ -102,8 +108,9 @@
                 id="wavePhoneInput"
                 type="text"
                 [ngModel]="wavePaymentPhone()"
-                (ngModelChange)="wavePaymentPhone.set($event)"
+                (ngModelChange)="onWavePhoneChange($event)"
                 placeholder="+221 77 xxx xx xx"
+                [class.border-danger]="!!validationErrors().wavePhone"
                 class="w-full h-11 pl-9 pr-3 rounded-md border border-line-strong bg-surface text-sm font-mono text-ink focus:outline-none focus:border-brand transition-colors"
               />
             </div>
@@ -118,6 +125,8 @@
             label="Numéro Orange Money Officiel AEMUD"
             htmlFor="omPhoneInput"
             hint="Numéro officiel pour les règlements via Orange Money."
+            [required]="true"
+            [error]="validationErrors().orangeMoneyPhone || null"
           >
             <div class="relative">
               <svg
@@ -129,8 +138,9 @@
                 id="omPhoneInput"
                 type="text"
                 [ngModel]="orangeMoneyPhone()"
-                (ngModelChange)="orangeMoneyPhone.set($event)"
+                (ngModelChange)="onOrangeMoneyPhoneChange($event)"
                 placeholder="+221 78 xxx xx xx"
+                [class.border-danger]="!!validationErrors().orangeMoneyPhone"
                 class="w-full h-11 pl-9 pr-3 rounded-md border border-line-strong bg-surface text-sm font-mono text-ink focus:outline-none focus:border-brand transition-colors"
               />
             </div>

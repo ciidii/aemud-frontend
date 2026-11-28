@@ -26,18 +26,20 @@
     </ng-container>
 
     <div section-actions class="flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        appUiButton
-        variant="danger-soft"
-        size="sm"
-        [disabled]="isSaving()"
-        (click)="requestResetToDefault()"
-        title="Restaurer le schéma initial officiel"
-      >
-        <svg lucideRotateCcw [size]="14" />
-        <span>Réinitialiser</span>
-      </button>
+      @if (isSuperAdmin) {
+        <button
+          type="button"
+          appUiButton
+          variant="danger-soft"
+          size="sm"
+          [disabled]="isSaving()"
+          (click)="requestResetToDefault()"
+          title="Restaurer le schéma initial officiel"
+        >
+          <svg lucideRotateCcw [size]="14" />
+          <span>Réinitialiser</span>
+        </button>
+      }
 
       <button type="button" appUiButton variant="secondary" size="sm" (click)="openPreviewModal()">
         <svg lucideEye [size]="14" />
@@ -391,12 +393,19 @@
         subtitle="Paramétrez le titre et la visibilité conditionnelle."
       >
         <div class="flex flex-col gap-4">
-          <app-ui-form-field label="Titre de la section" htmlFor="groupTitleInput" [required]="true">
+          <app-ui-form-field
+            label="Titre de la section"
+            htmlFor="groupTitleInput"
+            [required]="true"
+            [error]="groupModalError()"
+          >
             <input
               id="groupTitleInput"
               type="text"
-              [(ngModel)]="modal.title"
+              [ngModel]="modal.title"
+              (ngModelChange)="onGroupTitleChange($event)"
               placeholder="Ex: Besoins pour le Séminaire..."
+              [class.border-danger]="!!groupModalError()"
               class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
             />
           </app-ui-form-field>
@@ -453,13 +462,19 @@
         [subtitle]="modal.mode === 'edit' ? modal.label : 'Configurez la question et son format de réponse.'"
       >
         <div class="flex flex-col gap-4">
-          <app-ui-form-field label="Intitulé de la question" htmlFor="fieldLabelInput" [required]="true">
+          <app-ui-form-field
+            label="Intitulé de la question"
+            htmlFor="fieldLabelInput"
+            [required]="true"
+            [error]="fieldModalErrors().label || null"
+          >
             <input
               id="fieldLabelInput"
               type="text"
               [ngModel]="modal.label"
               (ngModelChange)="onFieldLabelChange($event)"
               placeholder="Ex: Quelle est votre taille de t-shirt ?"
+              [class.border-danger]="!!fieldModalErrors().label"
               class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
             />
           </app-ui-form-field>
@@ -509,12 +524,16 @@
               label="Choix possibles (un choix par ligne)"
               htmlFor="fieldOptionsTextarea"
               hint="Chaque ligne représentera une option sélectionnable par l'adhérent."
+              [required]="true"
+              [error]="fieldModalErrors().options || null"
             >
               <textarea
                 id="fieldOptionsTextarea"
                 rows="4"
-                [(ngModel)]="modal.optionsInput"
+                [ngModel]="modal.optionsInput"
+                (ngModelChange)="onFieldOptionsChange($event)"
                 placeholder="Choix 1&#10;Choix 2&#10;Choix 3"
+                [class.border-danger]="!!fieldModalErrors().options"
                 class="w-full p-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
               ></textarea>
             </app-ui-form-field>
@@ -568,7 +587,7 @@
           <app-dynamic-form
             [schema]="previewSchema"
             submitButtonText="Tester la validation en direct"
-            (formSubmit)="toastr.success('Formulaire validé avec succès ! Format du payload conforme.', 'Test Réussi')"
+            (formSubmit)="toastService.success('Formulaire validé avec succès !', { description: 'Format du payload conforme.' })"
           />
         }
 

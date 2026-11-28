@@ -47,7 +47,7 @@
       variant="primary"
       size="sm"
       [loading]="isSaving"
-      [disabled]="commissionForm.invalid"
+      [disabled]="isSaving"
     >
       <span>{{ isSaving ? 'Enregistrement...' : 'Enregistrer' }}</span>
     </button>

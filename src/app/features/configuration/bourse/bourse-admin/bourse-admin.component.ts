@@ -1,8 +1,8 @@
-import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { LucideAward, LucidePencil, LucidePlus, LucideTrash2 } from '@lucide/angular';
-import { BourseModel } from '../../../../core/models/bourse.model';
-import { NotificationService } from '../../../../core/services/notification.service';
+import {CurrencyPipe} from '@angular/common';
+import {ChangeDetectionStrategy, Component, computed, inject, OnInit, signal} from '@angular/core';
+import {LucideAward, LucidePencil, LucidePlus, LucideTrash2} from '@lucide/angular';
+import {BourseModel} from '../../../../core/models/bourse.model';
+import {ToastService} from '../../../../core/services/toast.service';
 import {
   UiBadgeComponent,
   UiButtonDirective,
@@ -14,8 +14,8 @@ import {
   UiTableColumn,
   UiTableMobileCardDirective,
 } from '../../../../shared/ui';
-import { BourseService } from '../../services/bourse.service';
-import { BourseFormComponent } from '../bourse-form/bourse-form.component';
+import {BourseService} from '../../services/bourse.service';
+import {BourseFormComponent} from '../bourse-form/bourse-form.component';
 
 @Component({
   selector: 'app-bourse-admin',
@@ -40,7 +40,7 @@ import { BourseFormComponent } from '../bourse-form/bourse-form.component';
 })
 export class BourseAdminComponent implements OnInit {
   private readonly bourseService = inject(BourseService);
-  private readonly notificationService = inject(NotificationService);
+  private readonly toastService = inject(ToastService);
 
   readonly bourses = signal<BourseModel[]>([]);
   readonly loading = signal<boolean>(true);
@@ -54,6 +54,7 @@ export class BourseAdminComponent implements OnInit {
   readonly isSaving = signal<boolean>(false);
   readonly isDeleting = signal<boolean>(false);
   readonly selectedBourse = signal<BourseModel | null>(null);
+  readonly modalServerError = signal<{ field?: string; message: string } | null>(null);
 
   readonly columns: UiTableColumn[] = [
     { key: 'libelle', label: 'Type de bourse', sortable: true },
@@ -111,30 +112,37 @@ export class BourseAdminComponent implements OnInit {
 
   openBourseModal(bourse: BourseModel | null = null): void {
     this.selectedBourse.set(bourse);
+    this.modalServerError.set(null);
     this.isModalOpen.set(true);
   }
 
   closeBourseModal(): void {
     this.isModalOpen.set(false);
     this.selectedBourse.set(null);
+    this.modalServerError.set(null);
   }
 
   onSaveBourse(bourseData: BourseModel): void {
     this.isSaving.set(true);
+    this.modalServerError.set(null);
     const saveOperation = bourseData.id
       ? this.bourseService.updateBourse(bourseData)
       : this.bourseService.createBourse({ libelle: bourseData.libelle, montant: bourseData.montant, id: 0 });
 
     saveOperation.subscribe({
       next: () => {
-        this.notificationService.showSuccess(`Bourse ${bourseData.id ? 'modifiée' : 'créée'} avec succès.`);
+        this.toastService.success(`Bourse ${bourseData.id ? 'modifiée' : 'créée'} avec succès.`);
         this.isSaving.set(false);
         this.closeBourseModal();
         this.loadBourses();
       },
-      error: () => {
+      error: (err: unknown) => {
         this.isSaving.set(false);
-        this.notificationService.showError('Erreur lors de la sauvegarde de la bourse.');
+        const parsed = this.toastService.fromApiError(err, 'Erreur lors de la sauvegarde de la bourse.');
+        this.modalServerError.set({
+          field: parsed.fieldErrors[0]?.field || 'libelle',
+          message: parsed.message,
+        });
       },
     });
   }
@@ -156,14 +164,14 @@ export class BourseAdminComponent implements OnInit {
     this.isDeleting.set(true);
     this.bourseService.deleteBourse(bourse.id.toString()).subscribe({
       next: () => {
-        this.notificationService.showSuccess('Bourse supprimée avec succès.');
+        this.toastService.success('Bourse supprimée avec succès.');
         this.isDeleting.set(false);
         this.closeDeleteConfirm();
         this.loadBourses();
       },
-      error: () => {
+      error: (err: unknown) => {
         this.isDeleting.set(false);
-        this.notificationService.showError('Erreur lors de la suppression de la bourse.');
+        this.toastService.fromApiError(err, 'Erreur lors de la suppression de la bourse.');
       },
     });
   }

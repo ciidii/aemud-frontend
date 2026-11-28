@@ -6,29 +6,33 @@
   (closed)="onClose()"
 >
   <form [formGroup]="addressForm" (ngSubmit)="onSave()" class="flex flex-col gap-4">
+    @let dakarErr = getError('addressInDakar', 'Adresse à Dakar');
     <app-ui-form-field
       label="Adresse à Dakar"
       htmlFor="addressInDakar"
       [required]="true"
-      [error]="addressForm.get('addressInDakar')?.invalid && addressForm.get('addressInDakar')?.touched ? 'L\'adresse à Dakar est requise.' : null"
+      [error]="dakarErr"
     >
       <input
         id="addressInDakar"
         appUiControl
+        [state]="dakarErr ? 'invalid' : 'default'"
         formControlName="addressInDakar"
         placeholder="Ex: Cité Keur Gorgui..."
       />
     </app-ui-form-field>
 
+    @let campusErr = getError('addressToCampus', 'Adresse au Campus');
     <app-ui-form-field
       label="Adresse au Campus"
       htmlFor="addressToCampus"
       [required]="true"
-      [error]="addressForm.get('addressToCampus')?.invalid && addressForm.get('addressToCampus')?.touched ? 'L\'adresse au campus est requise.' : null"
+      [error]="campusErr"
     >
       <input
         id="addressToCampus"
         appUiControl
+        [state]="campusErr ? 'invalid' : 'default'"
         formControlName="addressToCampus"
         placeholder="Ex: Pavillon A, Chambre 123..."
       />
@@ -39,7 +43,7 @@
     <button type="button" appUiButton variant="secondary" size="sm" (click)="onClose()">
       Annuler
     </button>
-    <button type="button" appUiButton variant="primary" size="sm" [disabled]="addressForm.invalid" (click)="onSave()">
+    <button type="button" appUiButton variant="primary" size="sm" (click)="onSave()">
       Enregistrer les modifications
     </button>
   </ng-container>

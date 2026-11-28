@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { LucideCircleAlert, LucideCircleCheck, LucideInfo } from '@lucide/angular';
+import {ChangeDetectionStrategy, Component, computed, input} from '@angular/core';
+import {LucideCircleAlert, LucideCircleCheck, LucideInfo} from '@lucide/angular';
 
 export type UiCalloutTone = 'info' | 'success' | 'warning' | 'danger' | 'brand';
 

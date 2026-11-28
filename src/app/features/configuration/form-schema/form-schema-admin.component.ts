@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import {ChangeDetectionStrategy, Component, inject, OnInit, signal} from '@angular/core';
+import {FormsModule} from '@angular/forms';
 import {
   LucideArrowDown,
   LucideArrowUp,
@@ -12,7 +12,6 @@ import {
   LucideSlidersHorizontal,
   LucideTrash2,
 } from '@lucide/angular';
-import { ToastrService } from 'ngx-toastr';
 import {
   FieldCategory,
   FieldType,
@@ -21,8 +20,10 @@ import {
   FormSchema,
   VisibilityCondition,
 } from '../../../core/models/form-schema.model';
-import { FormSchemaService } from '../../../core/services/form-schema.service';
-import { DynamicFormComponent } from '../../../shared/components/dynamic-form/dynamic-form.component';
+import {FormSchemaService} from '../../../core/services/form-schema.service';
+import {SessionService} from '../../../core/services/session.service';
+import {ToastService} from '../../../core/services/toast.service';
+import {DynamicFormComponent} from '../../../shared/components/dynamic-form/dynamic-form.component';
 import {
   UiAccordionComponent,
   UiAccordionItemComponent,
@@ -57,6 +58,11 @@ interface FieldModalForm {
   isRequired: boolean;
   placeholder: string;
   optionsInput: string;
+}
+
+interface FieldModalErrors {
+  label?: string;
+  options?: string;
 }
 
 interface ConfirmDialogState {
@@ -99,7 +105,9 @@ interface ConfirmDialogState {
 })
 export class FormSchemaAdminComponent implements OnInit {
   private readonly formSchemaService = inject(FormSchemaService);
-  readonly toastr = inject(ToastrService);
+  private readonly sessionService = inject(SessionService);
+  readonly toastService = inject(ToastService);
+  readonly isSuperAdmin = this.sessionService.isSuperAdmin();
 
   readonly schema = signal<FormSchema | null>(null);
   readonly isLoading = signal<boolean>(true);
@@ -108,7 +116,9 @@ export class FormSchemaAdminComponent implements OnInit {
   readonly isPreviewModalOpen = signal<boolean>(false);
 
   readonly groupModal = signal<GroupModalForm | null>(null);
+  readonly groupModalError = signal<string | null>(null);
   readonly fieldModal = signal<FieldModalForm | null>(null);
+  readonly fieldModalErrors = signal<FieldModalErrors>({});
   readonly confirmDialog = signal<ConfirmDialogState | null>(null);
 
   readonly availableFieldTypes: { value: FieldType; label: string }[] = [
@@ -134,9 +144,9 @@ export class FormSchemaAdminComponent implements OnInit {
         this.schema.set(data);
         this.isLoading.set(false);
       },
-      error: () => {
+      error: (err: unknown) => {
         this.loadError.set('Impossible de charger le schéma du formulaire.');
-        this.toastr.error('Impossible de charger le schéma du formulaire.', 'Erreur');
+        this.toastService.fromApiError(err, 'Impossible de charger le schéma du formulaire.');
         this.isLoading.set(false);
       },
     });
@@ -151,12 +161,11 @@ export class FormSchemaAdminComponent implements OnInit {
       next: (updated: FormSchema) => {
         this.schema.set(updated);
         this.isSaving.set(false);
-        this.toastr.success('Schéma de formulaire enregistré avec succès !', 'Succès');
+        this.toastService.success('Schéma de formulaire enregistré avec succès !');
       },
-      error: (err: { error?: { message?: string } }) => {
+      error: (err: unknown) => {
         this.isSaving.set(false);
-        const msg = err.error?.message || 'Erreur lors de la sauvegarde du schéma.';
-        this.toastr.error(msg, 'Erreur');
+        this.toastService.fromApiError(err, 'Erreur lors de la sauvegarde du schéma.');
       },
     });
   }
@@ -179,11 +188,11 @@ export class FormSchemaAdminComponent implements OnInit {
       next: (resetSchema: FormSchema) => {
         this.schema.set(resetSchema);
         this.isSaving.set(false);
-        this.toastr.success("Formulaire réinitialisé aux valeurs d'usine.", 'Réinitialisation');
+        this.toastService.success("Formulaire réinitialisé aux valeurs d'usine.");
       },
-      error: () => {
+      error: (err: unknown) => {
         this.isSaving.set(false);
-        this.toastr.error('Impossible de réinitialiser le schéma.', 'Erreur');
+        this.toastService.fromApiError(err, 'Impossible de réinitialiser le schéma.');
       },
     });
   }
@@ -191,6 +200,7 @@ export class FormSchemaAdminComponent implements OnInit {
   // ================= GESTION DES GROUPES (SECTIONS) =================
 
   openAddGroupModal(): void {
+    this.groupModalError.set(null);
     this.groupModal.set({
       mode: 'create',
       title: '',
@@ -204,6 +214,7 @@ export class FormSchemaAdminComponent implements OnInit {
     if (group.visibilityCondition?.dependsOn === 'isStudent') {
       visibilityTarget = group.visibilityCondition.equals === true ? 'STUDENT' : 'ALUMNI';
     }
+    this.groupModalError.set(null);
     this.groupModal.set({
       mode: 'edit',
       groupCode: group.code,
@@ -215,6 +226,14 @@ export class FormSchemaAdminComponent implements OnInit {
 
   closeGroupModal(): void {
     this.groupModal.set(null);
+    this.groupModalError.set(null);
+  }
+
+  onGroupTitleChange(title: string): void {
+    const modal = this.groupModal();
+    if (!modal) return;
+    this.groupModal.set({ ...modal, title });
+    this.groupModalError.set(null);
   }
 
   submitGroupModal(): void {
@@ -222,15 +241,30 @@ export class FormSchemaAdminComponent implements OnInit {
     const current = this.schema();
     if (!modal || !current) return;
 
-    if (!modal.title.trim()) {
-      this.toastr.warning('Veuillez renseigner le titre de la section.', 'Validation');
+    const trimmedTitle = modal.title.trim();
+    if (!trimmedTitle) {
+      const msg = 'Le titre de la section est obligatoire.';
+      this.groupModalError.set(msg);
+      this.toastService.validationWarning(msg);
       return;
     }
 
+    const normalizedTitle = trimmedTitle.toLowerCase();
+    const duplicateGroup = current.groups.find(
+      g => g.code !== modal.groupCode && g.title.trim().toLowerCase() === normalizedTitle
+    );
+    if (duplicateGroup) {
+      const msg = `Une section intitulée "${trimmedTitle}" existe déjà.`;
+      this.groupModalError.set(msg);
+      this.toastService.warning(msg);
+      return;
+    }
+
+    this.groupModalError.set(null);
     const visibilityCondition = this.buildVisibilityCondition(modal.visibilityTarget);
 
     if (modal.mode === 'create') {
-      const baseCode = this.slugify(modal.title).toUpperCase() || 'CUSTOM_GRP';
+      const baseCode = this.slugify(trimmedTitle).toUpperCase() || 'CUSTOM_GRP';
       let uniqueCode = baseCode;
       let counter = 1;
       while (current.groups.some(g => g.code === uniqueCode)) {
@@ -240,7 +274,7 @@ export class FormSchemaAdminComponent implements OnInit {
       const groupToAdd: FormGroupDefinition = {
         id: 'grp-' + uniqueCode.toLowerCase() + '-' + Date.now(),
         code: uniqueCode,
-        title: modal.title.trim(),
+        title: trimmedTitle,
         description: modal.description.trim() || undefined,
         order: current.groups.length + 1,
         isActive: true,
@@ -253,10 +287,9 @@ export class FormSchemaAdminComponent implements OnInit {
         groups: [...current.groups, groupToAdd],
       });
       this.closeGroupModal();
-      this.toastr.success(
-        `Section "${groupToAdd.title}" créée avec succès. Vous pouvez y ajouter des champs.`,
-        'Section Ajoutée'
-      );
+      this.toastService.success(`Section "${groupToAdd.title}" créée avec succès.`, {
+        description: 'Vous pouvez maintenant y ajouter des champs.',
+      });
       return;
     }
 
@@ -266,7 +299,7 @@ export class FormSchemaAdminComponent implements OnInit {
         g.code === modal.groupCode
           ? {
               ...g,
-              title: modal.title.trim(),
+              title: trimmedTitle,
               description: modal.description.trim() || undefined,
               visibilityCondition,
             }
@@ -274,15 +307,17 @@ export class FormSchemaAdminComponent implements OnInit {
       ),
     });
     this.closeGroupModal();
-    this.toastr.info('Section modifiée. Pensez à enregistrer vos modifications.', 'Modifié');
+    this.toastService.info('Section modifiée.', {
+      description: 'Pensez à enregistrer vos modifications.',
+    });
   }
 
   requestDeleteGroup(group: FormGroupDefinition): void {
     if (this.isCoreGroup(group)) {
-      this.toastr.error(
-        'Cette section contient des informations système indispensables et ne peut pas être supprimée.',
-        'Action Interdite'
-      );
+      this.toastService.error('Action interdite', {
+        description:
+          'Cette section contient des informations système indispensables et ne peut pas être supprimée.',
+      });
       return;
     }
 
@@ -299,7 +334,7 @@ export class FormSchemaAdminComponent implements OnInit {
           .map((g, idx) => ({ ...g, order: idx + 1 }));
         this.schema.set({ ...current, groups: remaining });
         this.confirmDialog.set(null);
-        this.toastr.warning(`Section "${group.title}" supprimée.`, 'Suppression');
+        this.toastService.warning(`Section "${group.title}" supprimée.`);
       },
     });
   }
@@ -340,6 +375,7 @@ export class FormSchemaAdminComponent implements OnInit {
 
   openAddFieldModal(groupCode?: string): void {
     const current = this.schema();
+    this.fieldModalErrors.set({});
     this.fieldModal.set({
       mode: 'create',
       groupCode: groupCode || current?.groups[0]?.code || '',
@@ -354,6 +390,7 @@ export class FormSchemaAdminComponent implements OnInit {
   }
 
   openEditFieldModal(groupCode: string, field: FormFieldDefinition): void {
+    this.fieldModalErrors.set({});
     this.fieldModal.set({
       mode: 'edit',
       groupCode,
@@ -369,16 +406,25 @@ export class FormSchemaAdminComponent implements OnInit {
 
   closeFieldModal(): void {
     this.fieldModal.set(null);
+    this.fieldModalErrors.set({});
   }
 
   onFieldLabelChange(label: string): void {
     const modal = this.fieldModal();
-    if (!modal || modal.mode !== 'create') return;
-    if (!modal.key.trim()) {
+    if (!modal) return;
+    this.fieldModalErrors.update(curr => ({ ...curr, label: undefined }));
+    if (modal.mode === 'create' && !modal.key.trim()) {
       this.fieldModal.set({ ...modal, label, key: this.slugify(label) });
     } else {
       this.fieldModal.set({ ...modal, label });
     }
+  }
+
+  onFieldOptionsChange(optionsInput: string): void {
+    const modal = this.fieldModal();
+    if (!modal) return;
+    this.fieldModalErrors.update(curr => ({ ...curr, options: undefined }));
+    this.fieldModal.set({ ...modal, optionsInput });
   }
 
   submitFieldModal(): void {
@@ -386,9 +432,20 @@ export class FormSchemaAdminComponent implements OnInit {
     const current = this.schema();
     if (!modal || !current) return;
 
-    if (!modal.label.trim() || !modal.groupCode) {
-      this.toastr.warning('Veuillez renseigner le libellé de la question.', 'Validation');
-      return;
+    const errors: FieldModalErrors = {};
+    const trimmedLabel = modal.label.trim();
+    const normalizedLabel = trimmedLabel.toLowerCase();
+
+    if (!trimmedLabel || !modal.groupCode) {
+      errors.label = "L'intitulé de la question est obligatoire.";
+    } else {
+      const targetGroup = current.groups.find(g => g.code === modal.groupCode);
+      const duplicateLabel = targetGroup?.fields.some(
+        f => f.key !== modal.key && f.label.trim().toLowerCase() === normalizedLabel
+      );
+      if (duplicateLabel) {
+        errors.label = `Une question intitulée "${trimmedLabel}" existe déjà dans cette section.`;
+      }
     }
 
     const parsedOptions = this.isChoiceType(modal.type)
@@ -398,15 +455,41 @@ export class FormSchemaAdminComponent implements OnInit {
           .filter(o => o.length > 0)
       : undefined;
 
+    if (this.isChoiceType(modal.type)) {
+      if (!parsedOptions || parsedOptions.length === 0) {
+        errors.options = 'Veuillez saisir au moins un choix (un par ligne).';
+      } else {
+        const lowerOpts = parsedOptions.map(o => o.toLowerCase());
+        if (new Set(lowerOpts).size !== lowerOpts.length) {
+          errors.options = 'Les choix contiennent des doublons. Veuillez n’indiquer chaque option qu’une fois.';
+        }
+      }
+    }
+
+    if (errors.label || errors.options) {
+      this.fieldModalErrors.set(errors);
+      this.toastService.validationWarning(errors.label || errors.options || 'Formulaire invalide.');
+      return;
+    }
+
+    this.fieldModalErrors.set({});
+
     if (modal.mode === 'create') {
-      const autoKey = modal.key.trim() || this.slugify(modal.label) || 'field_' + Date.now();
+      const baseKey = modal.key.trim() || this.slugify(trimmedLabel) || 'field_' + Date.now();
+      const allKeys = new Set(current.groups.flatMap(g => g.fields.map(f => f.key)));
+      let uniqueKey = baseKey;
+      let suffix = 1;
+      while (allKeys.has(uniqueKey)) {
+        uniqueKey = `${baseKey}_${suffix++}`;
+      }
+
       this.schema.set({
         ...current,
         groups: current.groups.map(g => {
           if (g.code !== modal.groupCode) return g;
           const fieldToAdd: FormFieldDefinition = {
-            key: autoKey,
-            label: modal.label.trim(),
+            key: uniqueKey,
+            label: trimmedLabel,
             category: 'CUSTOM',
             type: modal.type,
             isRequired: modal.isRequired,
@@ -418,10 +501,9 @@ export class FormSchemaAdminComponent implements OnInit {
         }),
       });
       this.closeFieldModal();
-      this.toastr.info(
-        `Question "${modal.label.trim()}" ajoutée. N'oubliez pas d'enregistrer les modifications.`,
-        'Ajouté'
-      );
+      this.toastService.info(`Question "${trimmedLabel}" ajoutée.`, {
+        description: "N'oubliez pas d'enregistrer les modifications.",
+      });
       return;
     }
 
@@ -435,7 +517,7 @@ export class FormSchemaAdminComponent implements OnInit {
             f.key === modal.key
               ? {
                   ...f,
-                  label: modal.label.trim(),
+                  label: trimmedLabel,
                   placeholder: modal.placeholder.trim() || undefined,
                   isRequired: modal.category === 'CORE' ? f.isRequired : modal.isRequired,
                   options: parsedOptions,
@@ -446,15 +528,14 @@ export class FormSchemaAdminComponent implements OnInit {
       }),
     });
     this.closeFieldModal();
-    this.toastr.info('Question modifiée.', 'Modifié');
+    this.toastService.info('Question modifiée.');
   }
 
   requestDeleteField(group: FormGroupDefinition, field: FormFieldDefinition): void {
     if (field.category === 'CORE') {
-      this.toastr.error(
-        'Les champs Système indispensables ne peuvent pas être supprimés.',
-        'Action Interdite'
-      );
+      this.toastService.error('Action interdite', {
+        description: 'Les champs Système indispensables ne peuvent pas être supprimés.',
+      });
       return;
     }
 
@@ -480,7 +561,7 @@ export class FormSchemaAdminComponent implements OnInit {
           ),
         });
         this.confirmDialog.set(null);
-        this.toastr.warning(`Question "${field.label}" supprimée de la section.`, 'Suppression');
+        this.toastService.warning(`Question "${field.label}" supprimée de la section.`);
       },
     });
   }
@@ -497,7 +578,10 @@ export class FormSchemaAdminComponent implements OnInit {
         if (target < 0 || target >= g.fields.length) return g;
         const fields = [...g.fields];
         [fields[index], fields[target]] = [fields[target], fields[index]];
-        return { ...g, fields: fields.map((f, idx) => ({ ...f, order: idx + 1 })) };
+        return {
+          ...g,
+          fields: fields.map((f, idx) => ({ ...f, order: idx + 1 })),
+        };
       }),
     });
   }

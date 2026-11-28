@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { LucideGitBranch, LucideUsers } from '@lucide/angular';
+import {ChangeDetectionStrategy, Component, signal} from '@angular/core';
+import {LucideGitBranch, LucideUsers} from '@lucide/angular';
 import {
   UiBreadcrumbItem,
   UiPageHeaderComponent,
@@ -8,8 +8,8 @@ import {
   UiTabIconDirective,
   UiTabsComponent,
 } from '../../../../shared/ui';
-import { ClubAdminComponent } from '../../club/club-admin/club-admin.component';
-import { CommissionAdminComponent } from '../../commission/commission-admin/commission-admin.component';
+import {ClubAdminComponent} from '../../club/club-admin/club-admin.component';
+import {CommissionAdminComponent} from '../../commission/commission-admin/commission-admin.component';
 
 @Component({
   selector: 'app-organisation-page',
@@ -32,7 +32,6 @@ export class OrganisationPageComponent {
   readonly activeTab = signal<string>('clubs');
 
   readonly breadcrumbs: UiBreadcrumbItem[] = [
-    { label: 'Tableau de bord', link: '/members/dashboard' },
     { label: 'Gestion' },
     { label: 'Organisation' },
   ];

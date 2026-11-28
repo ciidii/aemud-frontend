@@ -1,12 +1,11 @@
-import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import {DatePipe} from '@angular/common';
+import {ChangeDetectionStrategy, Component, computed, inject, OnInit, signal} from '@angular/core';
+import {Router} from '@angular/router';
 import {
   LucideArchive,
   LucideCalendar,
   LucideCalendarCheck,
   LucideCalendarRange,
-  LucideCheck,
   LucideEye,
   LucideHourglass,
   LucideLayers,
@@ -17,11 +16,11 @@ import {
   LucideTrash,
   LucideZap,
 } from '@lucide/angular';
-import { of } from 'rxjs';
-import { catchError, finalize, map } from 'rxjs/operators';
-import { AppStateService } from '../../../../core/services/app-state.service';
-import { SessionService } from '../../../../core/services/session.service';
-import { ToastService } from '../../../../core/services/toast.service';
+import {of} from 'rxjs';
+import {catchError, finalize, map} from 'rxjs/operators';
+import {AppStateService} from '../../../../core/services/app-state.service';
+import {SessionService} from '../../../../core/services/session.service';
+import {ToastService} from '../../../../core/services/toast.service';
 import {
   UiBadgeComponent,
   UiBadgeVariant,
@@ -32,16 +31,16 @@ import {
   UiPageHeaderComponent,
   UiPageShellComponent,
   UiSortDirection,
+  UiTabComponent,
+  UiTabIconDirective,
   UiTableCellDirective,
   UiTableColumn,
   UiTableMobileCardDirective,
-  UiTabComponent,
-  UiTabIconDirective,
   UiTabsComponent,
 } from '../../../../shared/ui';
-import { MandateModel, PeriodeMandatDto } from '../../models/mandate.model';
-import { PhaseModel } from '../../models/phase.model';
-import { MandateHttpService } from '../../services/mandate-http.service';
+import {MandateModel, PeriodeMandatDto} from '../../models/mandate.model';
+import {PhaseModel} from '../../models/phase.model';
+import {MandateHttpService} from '../../services/mandate-http.service';
 
 export type MandatFilterTab = 'ALL' | 'ACTIVE' | 'DRAFT_UPCOMING' | 'ARCHIVED';
 
@@ -73,7 +72,7 @@ export type MandatFilterTab = 'ALL' | 'ACTIVE' | 'DRAFT_UPCOMING' | 'ARCHIVED';
     LucidePencil,
     LucideTrash,
     LucideRotateCcw,
-    LucideCheck,
+
   ],
   templateUrl: './periode-mandat-list.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -82,6 +81,7 @@ export type MandatFilterTab = 'ALL' | 'ACTIVE' | 'DRAFT_UPCOMING' | 'ARCHIVED';
 export class PeriodeMandatListComponent implements OnInit {
   private readonly sessionService = inject(SessionService);
   readonly isGlobalScope = this.sessionService.isGlobalScope();
+  readonly canManageMandates = this.sessionService.canManageMandates();
   readonly allMandats = signal<MandateModel[]>([]);
   readonly selectedTab = signal<MandatFilterTab>('ALL');
   readonly searchTerm = signal('');
@@ -96,8 +96,7 @@ export class PeriodeMandatListComponent implements OnInit {
   readonly mandatToDelete = signal<PeriodeMandatDto | null>(null);
 
   readonly breadcrumbs: UiBreadcrumbItem[] = [
-    { label: 'Tableau de bord', link: '/members/dashboard' },
-    { label: 'Gouvernance' },
+    { label: 'Gestion' },
     { label: 'Mandats' },
   ];
 
@@ -180,9 +179,8 @@ export class PeriodeMandatListComponent implements OnInit {
       .pipe(
         map(response => response.data || []),
         finalize(() => this.isLoading.set(false)),
-        catchError(err => {
-          console.error('Error fetching periode mandats:', err);
-          this.toast.error('Erreur lors de la récupération des périodes de mandat.');
+        catchError((err: unknown) => {
+          this.toast.fromApiError(err, 'Erreur lors de la récupération des périodes de mandat.');
           this.hasError.set(true);
           return of([]);
         })
@@ -293,10 +291,9 @@ export class PeriodeMandatListComponent implements OnInit {
         }
         this.loadPeriodeMandats();
       },
-      error: err => {
+      error: (err: unknown) => {
         this.isActivatingId.set(null);
-        this.toast.error("Impossible d'activer ce mandat.");
-        console.error('Failed to activate mandat', err);
+        this.toast.fromApiError(err, "Impossible d'activer ce mandat.");
       },
     });
   }
@@ -324,10 +321,9 @@ export class PeriodeMandatListComponent implements OnInit {
         this.closeDeleteModal();
         this.loadPeriodeMandats();
       },
-      error: err => {
+      error: (err: unknown) => {
         this.isDeleting.set(false);
-        this.toast.error('Erreur lors de la suppression du mandat.');
-        console.error('Failed to delete mandat', err);
+        this.toast.fromApiError(err, 'Erreur lors de la suppression du mandat.');
         this.closeDeleteModal();
       },
     });

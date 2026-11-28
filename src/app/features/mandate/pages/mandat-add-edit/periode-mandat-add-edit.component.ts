@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   computed,
   DestroyRef,
@@ -7,7 +8,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormArray,
@@ -19,9 +20,8 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import {ActivatedRoute, Router} from '@angular/router';
 import {
-  LucideCalendarRange,
   LucideCheck,
   LucideClock,
   LucideInfo,
@@ -30,9 +30,16 @@ import {
   LucideRotateCcw,
   LucideSparkles,
 } from '@lucide/angular';
-import { catchError, finalize, of, startWith } from 'rxjs';
-import { AppStateService } from '../../../../core/services/app-state.service';
-import { ToastService } from '../../../../core/services/toast.service';
+import {catchError, finalize, of, startWith} from 'rxjs';
+import {AppStateService} from '../../../../core/services/app-state.service';
+import {FormErrorService} from '../../../../core/services/form-error.service';
+import {ToastService} from '../../../../core/services/toast.service';
+import {
+  duplicateValueValidator,
+  focusFirstInvalidControl,
+  getControlError,
+  hasControlError,
+} from '../../../../core/utils/form-error.utils';
 import {
   UiBreadcrumbItem,
   UiButtonDirective,
@@ -43,20 +50,26 @@ import {
   UiPageShellComponent,
   UiSectionComponent,
 } from '../../../../shared/ui';
-import { PhaseFormItemComponent } from '../../components/phase-form-item/phase-form-item.component';
+import {PhaseFormItemComponent} from '../../components/phase-form-item/phase-form-item.component';
 import {
   PhaseTimelineComponent,
   TimelineBoundaryUpdate,
   TimelinePhase,
 } from '../../components/phase-timeline/phase-timeline.component';
-import { CreatePeriodeMandatModel, MandatStatus } from '../../models/mandate.model';
-import { CreatePhaseModel, UpdatePhaseModel } from '../../models/phase.model';
-import { PeriodeMandatHttpService } from '../../services/mandate-http.service';
+import {
+  TimelineOccupiedRange,
+  TimelineRangePickerComponent,
+  TimelineRangePreset,
+} from '../../components/timeline-range-picker/timeline-range-picker.component';
+import {CreatePeriodeMandatModel, MandatStatus} from '../../models/mandate.model';
+import {CreatePhaseModel, UpdatePhaseModel} from '../../models/phase.model';
+import {PeriodeMandatHttpService} from '../../services/mandate-http.service';
 import {
   addDaysIso,
   addMonthsEndIso,
   diffDaysInclusive,
   findGapSlots,
+  formatIsoDateUtc,
   generateEqualPhasesDraft,
   parseIsoDateUtc,
 } from '../../utils/mandate-date.utils';
@@ -163,6 +176,7 @@ const phasesValidator: ValidatorFn = (control: AbstractControl): ValidationError
     ReactiveFormsModule,
     PhaseTimelineComponent,
     PhaseFormItemComponent,
+    TimelineRangePickerComponent,
     UiPageShellComponent,
     UiPageHeaderComponent,
     UiSectionComponent,
@@ -173,7 +187,6 @@ const phasesValidator: ValidatorFn = (control: AbstractControl): ValidationError
     LucideInfo,
     LucideLayers,
     LucideSparkles,
-    LucideCalendarRange,
     LucideClock,
     LucideRotateCcw,
     LucidePlus,
@@ -185,20 +198,25 @@ export class PeriodeMandatAddEditComponent implements OnInit {
   readonly periodeMandatId = signal<string | null>(null);
   readonly isLoading = signal(false);
   readonly selectedPhaseIndex = signal<number | null>(null);
+  readonly serverErrorMessage = signal<string | null>(null);
 
   private readonly formTick = signal(0);
   private deletedPhaseIds: string[] = [];
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly periodeMandatHttpService = inject(PeriodeMandatHttpService);
   private readonly appStateService = inject(AppStateService);
   private readonly toast = inject(ToastService);
+  private readonly formErrorService = inject(FormErrorService);
+
+  private readonly allMandates = toSignal(this.appStateService.mandats$, { initialValue: [] });
 
   readonly breadcrumbs = computed<UiBreadcrumbItem[]>(() => [
-    { label: 'Tableau de bord', link: '/members/dashboard' },
+    { label: 'Gouvernance' },
     { label: 'Mandats', link: '/mandats/list' },
     { label: this.periodeMandatId() ? 'Modifier le mandat' : 'Nouveau mandat' },
   ]);
@@ -211,6 +229,92 @@ export class PeriodeMandatAddEditComponent implements OnInit {
     const totalDays = valid ? diffDaysInclusive(start, end) : 0;
     const approxMonths = totalDays > 0 ? Math.max(1, Math.round(totalDays / 30.4)) : 0;
     return { start, end, valid, totalDays, approxMonths };
+  });
+
+  readonly horizonConfig = computed(() => {
+    const currentId = this.periodeMandatId();
+    const bounds = this.mandateBounds();
+    const now = new Date();
+    const todayIso = formatIsoDateUtc(
+      new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
+    );
+
+    const occupiedRanges: TimelineOccupiedRange[] = this.allMandates()
+      .filter(m => m.id !== currentId && m.dateDebut && m.dateFin)
+      .map(m => ({
+        id: m.id,
+        label: m.nom,
+        startDate: this.dateArrayToString(m.dateDebut),
+        endDate: this.dateArrayToString(m.dateFin),
+      }))
+      .filter(r => Boolean(r.startDate && r.endDate))
+      .sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+    let minDate = addDaysIso(todayIso, -180);
+    let maxDate = addDaysIso(todayIso, 550);
+
+    if (occupiedRanges.length > 0) {
+      const earliestOcc = addDaysIso(occupiedRanges[0].startDate, -30);
+      const latestEnd = occupiedRanges[occupiedRanges.length - 1].endDate;
+      const latestMargin = addDaysIso(latestEnd, 420);
+      if (earliestOcc < minDate) minDate = earliestOcc;
+      if (latestMargin > maxDate) maxDate = latestMargin;
+    }
+
+    if (bounds.start && addDaysIso(bounds.start, -30) < minDate) {
+      minDate = addDaysIso(bounds.start, -30);
+    }
+    if (bounds.end && addDaysIso(bounds.end, 60) > maxDate) {
+      maxDate = addDaysIso(bounds.end, 60);
+    }
+
+    const presets: TimelineRangePreset[] = [];
+    if (occupiedRanges.length > 0) {
+      const afterLatest = addDaysIso(occupiedRanges[occupiedRanges.length - 1].endDate, 1);
+      presets.push({
+        id: 'after-latest',
+        label: 'Après dernier mandat (1 an)',
+        startDate: afterLatest,
+        endDate: addMonthsEndIso(afterLatest, 12),
+      });
+    }
+
+    const year = now.getUTCFullYear();
+    const acadStart1 = `${year}-10-01`;
+    const acadStart2 = `${year + 1}-10-01`;
+    presets.push(
+      {
+        id: 'acad-current',
+        label: `Année univ. ${year}-${year + 1}`,
+        startDate: acadStart1,
+        endDate: addMonthsEndIso(acadStart1, 12),
+      },
+      {
+        id: 'acad-next',
+        label: `Année univ. ${year + 1}-${year + 2}`,
+        startDate: acadStart2,
+        endDate: addMonthsEndIso(acadStart2, 12),
+      }
+    );
+
+    if (bounds.start) {
+      presets.push(
+        {
+          id: 'dur-6m',
+          label: '6 mois',
+          startDate: bounds.start,
+          endDate: addMonthsEndIso(bounds.start, 6),
+        },
+        {
+          id: 'dur-12m',
+          label: '1 an',
+          startDate: bounds.start,
+          endDate: addMonthsEndIso(bounds.start, 12),
+        }
+      );
+    }
+
+    return { minDate, maxDate, occupiedRanges, presets };
   });
 
   readonly timelinePhases = computed<TimelinePhase[]>(() => {
@@ -278,7 +382,13 @@ export class PeriodeMandatAddEditComponent implements OnInit {
   ngOnInit(): void {
     this.periodeMandatForm = this.fb.group<PeriodeMandatForm>(
       {
-        nom: this.fb.control<string | null>(null, Validators.required),
+        nom: this.fb.control<string | null>(null, [
+          Validators.required,
+          duplicateValueValidator(
+            () => this.allMandates().filter(m => m.id !== this.periodeMandatId()).map(m => m.nom),
+            'Une période de mandat avec ce nom existe déjà.'
+          ),
+        ]),
         dateDebut: this.fb.control<string | null>(null, Validators.required),
         dateFin: this.fb.control<string | null>(null, Validators.required),
         estActif: this.fb.control<boolean | null>(false),
@@ -293,8 +403,13 @@ export class PeriodeMandatAddEditComponent implements OnInit {
     this.periodeMandatForm.valueChanges
       .pipe(startWith(this.periodeMandatForm.getRawValue()), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
+        this.serverErrorMessage.set(null);
         this.formTick.update(v => v + 1);
       });
+
+    this.periodeMandatForm.events
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.cdr.markForCheck());
 
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const id = params.get('id');
@@ -303,13 +418,19 @@ export class PeriodeMandatAddEditComponent implements OnInit {
         this.loadPeriodeMandatForEdit(id);
       }
     });
+
+    this.appStateService.loadInitialMandat().subscribe();
   }
 
-  applyMandateDurationMonths(months: number): void {
-    const start = this.periodeMandatForm.controls.dateDebut.value;
-    if (!start) return;
-    const end = addMonthsEndIso(start, months);
-    this.periodeMandatForm.patchValue({ dateFin: end });
+  onMandateHorizonChange(range: { startDate: string; endDate: string }): void {
+    this.periodeMandatForm.patchValue({
+      dateDebut: range.startDate,
+      dateFin: range.endDate,
+    });
+    this.periodeMandatForm.controls.dateDebut.markAsDirty();
+    this.periodeMandatForm.controls.dateDebut.markAsTouched();
+    this.periodeMandatForm.controls.dateFin.markAsDirty();
+    this.periodeMandatForm.controls.dateFin.markAsTouched();
   }
 
   applyPreset(count: number): void {
@@ -484,6 +605,23 @@ export class PeriodeMandatAddEditComponent implements OnInit {
     return beforeNext < bounds.end ? beforeNext : bounds.end;
   }
 
+  getSiblingOccupiedRanges(index: number): TimelineOccupiedRange[] {
+    return this.phasesFormArray.controls
+      .map((ctrl, idx) => ({
+        idx,
+        nom: ctrl.controls.nom.value?.trim() || `Phase ${idx + 1}`,
+        start: ctrl.controls.dateDebut.value ?? '',
+        end: ctrl.controls.dateFin.value ?? '',
+      }))
+      .filter(item => item.idx !== index && item.start && item.end && item.start <= item.end)
+      .map(item => ({
+        id: `phase-${item.idx}`,
+        label: item.nom,
+        startDate: item.start,
+        endDate: item.end,
+      }));
+  }
+
   removePhase(index: number): void {
     const phaseControl = this.phasesFormArray.at(index);
     const phaseId = phaseControl?.get('id')?.value;
@@ -502,10 +640,37 @@ export class PeriodeMandatAddEditComponent implements OnInit {
     }
   }
 
+  getNomError(): string | null {
+    const ctrl = this.periodeMandatForm?.get('nom');
+    if (!hasControlError(ctrl)) return null;
+    return getControlError(ctrl, { label: 'Nom du mandat' });
+  }
+
+  getMandateDatesError(): string | null {
+    const startCtrl = this.periodeMandatForm?.get('dateDebut');
+    const endCtrl = this.periodeMandatForm?.get('dateFin');
+    if (hasControlError(startCtrl)) {
+      return getControlError(startCtrl, { label: 'Date de début du mandat' });
+    }
+    if (hasControlError(endCtrl)) {
+      return getControlError(endCtrl, { label: 'Date de fin du mandat' });
+    }
+    return null;
+  }
+
   onSubmit(): void {
+    this.formErrorService.clearServerErrors(this.periodeMandatForm);
+    this.serverErrorMessage.set(null);
+
     if (this.periodeMandatForm.invalid) {
       this.periodeMandatForm.markAllAsTouched();
-      this.toast.error('Veuillez corriger les erreurs dans le formulaire.');
+      const firstInvalidPhaseIdx = this.phasesFormArray.controls.findIndex(c => c.invalid);
+      if (firstInvalidPhaseIdx !== -1) {
+        this.selectedPhaseIndex.set(firstInvalidPhaseIdx);
+      }
+      this.cdr.markForCheck();
+      this.toast.validationWarning();
+      queueMicrotask(() => focusFirstInvalidControl());
       return;
     }
 
@@ -540,7 +705,7 @@ export class PeriodeMandatAddEditComponent implements OnInit {
     const statusValue = formValue.status || (formValue.estActif ? 'ACTIVE' : 'DRAFT');
 
     const payload: CreatePeriodeMandatModel = {
-      nom: formValue.nom!,
+      nom: formValue.nom!.trim(),
       dateDebut: formValue.dateDebut!,
       dateFin: formValue.dateFin!,
       estActif: formValue.estActif || statusValue === 'ACTIVE',
@@ -564,8 +729,11 @@ export class PeriodeMandatAddEditComponent implements OnInit {
         this.router.navigate(['/mandats', 'list']);
       },
       error: (err: unknown) => {
-        console.error(err);
-        this.toast.error('Une erreur est survenue lors de la sauvegarde de la période de mandat.');
+        const parsed = this.formErrorService.handleServerErrors(err, this.periodeMandatForm, {
+          fallbackMessage: 'Une erreur est survenue lors de la sauvegarde de la période de mandat.',
+        });
+        this.serverErrorMessage.set(parsed.message);
+        this.cdr.markForCheck();
       },
     });
   }

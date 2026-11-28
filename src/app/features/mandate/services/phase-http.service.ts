@@ -1,9 +1,9 @@
-import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { map, Observable } from 'rxjs';
-import { PhaseModel, UpdatePhaseModel } from '../models/phase.model';
-import { environment } from '../../../../environments/environment';
-import { ResponseEntityApi } from '../../../core/models/response-entity-api';
+import {inject, Injectable} from '@angular/core';
+import {HttpClient} from '@angular/common/http';
+import {map, Observable} from 'rxjs';
+import {PhaseModel, UpdatePhaseModel} from '../models/phase.model';
+import {environment} from '../../../../environments/environment';
+import {ResponseEntityApi} from '../../../core/models/response-entity-api';
 
 export interface ClosePhaseRequest {
   autoCreateNextPhase: boolean;

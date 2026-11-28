@@ -1,7 +1,20 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { LucidePlus, LucideTrash2 } from '@lucide/angular';
-import { ReligiousKnowledge } from '../../../../../core/models/member-data.model';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  EventEmitter,
+  inject,
+  Input,
+  OnInit,
+  Output,
+} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
+import {LucidePlus, LucideTrash2} from '@lucide/angular';
+import {ReligiousKnowledge} from '../../../../../core/models/member-data.model';
+import {ToastService} from '../../../../../core/services/toast.service';
+import {getControlError, hasControlError} from '../../../../../core/utils/form-error.utils';
 import {
   UiButtonDirective,
   UiControlDirective,
@@ -30,10 +43,12 @@ interface KnowledgeBookInput {
   ],
   templateUrl: './edit-religious-knowledge-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./edit-religious-knowledge-modal.component.scss'],
 })
 export class EditReligiousKnowledgeModalComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly toastService = inject(ToastService);
 
   @Input() initialData!: ReligiousKnowledge;
   @Output() closed = new EventEmitter<void>();
@@ -59,6 +74,10 @@ export class EditReligiousKnowledgeModalComponent implements OnInit {
 
     this.initialData?.fiqh?.forEach(item => this.fiqh.push(this.createKnowledgeItem(item)));
     this.initialData?.aqida?.forEach(item => this.aqida.push(this.createKnowledgeItem(item)));
+
+    this.knowledgeForm.events
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.cdr.markForCheck());
   }
 
   createKnowledgeItem(data?: KnowledgeBookInput): FormGroup {
@@ -67,6 +86,12 @@ export class EditReligiousKnowledgeModalComponent implements OnInit {
       teacherName: [data?.teacherName || ''],
       learningPlace: [data?.learningPlace || ''],
     });
+  }
+
+  getBookError(group: FormGroup): string | null {
+    const ctrl = group.get('bookName');
+    if (!hasControlError(ctrl)) return null;
+    return getControlError(ctrl, { label: 'Nom du livre' });
   }
 
   addItem(type: 'fiqh' | 'aqida'): void {
@@ -80,10 +105,14 @@ export class EditReligiousKnowledgeModalComponent implements OnInit {
   }
 
   onSave(): void {
-    if (this.knowledgeForm.valid) {
-      this.save.emit(this.knowledgeForm.value);
-      this.onClose();
+    if (this.knowledgeForm.invalid) {
+      this.knowledgeForm.markAllAsTouched();
+      this.cdr.markForCheck();
+      this.toastService.validationWarning('Veuillez renseigner le titre de chaque ouvrage ajouté.');
+      return;
     }
+    this.save.emit(this.knowledgeForm.value as ReligiousKnowledge);
+    this.onClose();
   }
 
   onClose(): void {

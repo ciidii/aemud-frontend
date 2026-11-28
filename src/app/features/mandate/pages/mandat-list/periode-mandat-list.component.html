@@ -19,7 +19,7 @@
       }
     </ng-container>
 
-    @if (isGlobalScope) {
+    @if (canManageMandates) {
       <div actions class="flex items-center gap-2 w-full @md:w-auto">
         <button
           type="button"
@@ -163,7 +163,7 @@
     <!-- Colonne Actions -->
     <ng-template appTableCell="actions" let-mandat>
       <div class="inline-flex items-center justify-end gap-1">
-        @if (mandat.status !== 'ACTIVE' && !mandat.estActif) {
+        @if (canManageMandates && mandat.status !== 'ACTIVE' && !mandat.estActif) {
           <button
             type="button"
             appUiButton
@@ -188,28 +188,30 @@
         >
           <svg lucideEye [size]="15" />
         </button>
-        <button
-          type="button"
-          appUiButton
-          variant="ghost"
-          size="icon"
-          (click)="goToEdit(mandat.id, $event)"
-          title="Modifier le mandat"
-          aria-label="Modifier"
-        >
-          <svg lucidePencil [size]="15" />
-        </button>
-        <button
-          type="button"
-          appUiButton
-          variant="danger-soft"
-          size="icon"
-          (click)="openDeleteModal(mandat, $event)"
-          title="Supprimer le mandat"
-          aria-label="Supprimer"
-        >
-          <svg lucideTrash [size]="15" />
-        </button>
+        @if (canManageMandates) {
+          <button
+            type="button"
+            appUiButton
+            variant="ghost"
+            size="icon"
+            (click)="goToEdit(mandat.id, $event)"
+            title="Modifier le mandat"
+            aria-label="Modifier"
+          >
+            <svg lucidePencil [size]="15" />
+          </button>
+          <button
+            type="button"
+            appUiButton
+            variant="danger-soft"
+            size="icon"
+            (click)="openDeleteModal(mandat, $event)"
+            title="Supprimer le mandat"
+            aria-label="Supprimer"
+          >
+            <svg lucideTrash [size]="15" />
+          </button>
+        }
       </div>
     </ng-template>
 
@@ -271,7 +273,7 @@
         <div
           class="pt-2 border-t border-line flex flex-wrap items-center justify-end gap-2"
         >
-          @if (mandat.status !== 'ACTIVE' && !mandat.estActif) {
+          @if (canManageMandates && mandat.status !== 'ACTIVE' && !mandat.estActif) {
             <button
               type="button"
               appUiButton
@@ -294,26 +296,28 @@
             <svg lucideEye [size]="14" />
             <span>Détails</span>
           </button>
-          <button
-            type="button"
-            appUiButton
-            variant="ghost"
-            size="icon"
-            (click)="goToEdit(mandat.id, $event)"
-            aria-label="Modifier"
-          >
-            <svg lucidePencil [size]="15" />
-          </button>
-          <button
-            type="button"
-            appUiButton
-            variant="danger-soft"
-            size="icon"
-            (click)="openDeleteModal(mandat, $event)"
-            aria-label="Supprimer"
-          >
-            <svg lucideTrash [size]="15" />
-          </button>
+          @if (canManageMandates) {
+            <button
+              type="button"
+              appUiButton
+              variant="ghost"
+              size="icon"
+              (click)="goToEdit(mandat.id, $event)"
+              aria-label="Modifier"
+            >
+              <svg lucidePencil [size]="15" />
+            </button>
+            <button
+              type="button"
+              appUiButton
+              variant="danger-soft"
+              size="icon"
+              (click)="openDeleteModal(mandat, $event)"
+              aria-label="Supprimer"
+            >
+              <svg lucideTrash [size]="15" />
+            </button>
+          }
         </div>
       </div>
     </ng-template>
@@ -325,7 +329,7 @@
           <svg lucideRotateCcw [size]="14" />
           <span>Réinitialiser la recherche</span>
         </button>
-      } @else if (selectedTab() === 'ALL') {
+      } @else if (selectedTab() === 'ALL' && canManageMandates) {
         <button type="button" appUiButton variant="primary" size="sm" (click)="goToAdd()">
           <svg lucidePlus [size]="14" />
           <span>Créer une période de mandat</span>

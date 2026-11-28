@@ -1,4 +1,4 @@
-import { computed, Directive, ElementRef, inject, input } from '@angular/core';
+import {computed, Directive, ElementRef, inject, input} from '@angular/core';
 
 export type UiControlSize = 'sm' | 'md';
 export type UiControlState = 'default' | 'invalid' | 'valid' | 'pending';

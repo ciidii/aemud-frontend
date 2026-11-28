@@ -84,60 +84,72 @@
           </a>
         }
 
-        <button
-          type="button"
-          appUiButton
-          variant="primary"
-          size="sm"
-          (click)="openEditFullMemberModal()"
-        >
-          <svg lucidePencil [size]="15" />
-          <span>Modifier fiche</span>
-        </button>
-
-        <div class="relative">
+        @if (canUpdateMember()) {
           <button
             type="button"
             appUiButton
-            variant="secondary"
-            size="icon"
-            (click)="toggleActionsDropdown($event)"
-            aria-label="Plus d'actions"
-            title="Plus d'actions"
+            variant="primary"
+            size="sm"
+            (click)="openEditFullMemberModal()"
           >
-            <svg lucideEllipsisVertical [size]="16" />
+            <svg lucidePencil [size]="15" />
+            <span>Modifier fiche</span>
           </button>
+        }
 
-          @if (isActionsDropdownOpen()) {
-            <div class="absolute right-0 mt-1.5 w-56 rounded-lg border border-line bg-elevated shadow-ds-lg py-1.5 z-30 flex flex-col">
-              <button
-                type="button"
-                (click)="openChangeStatusModal()"
-                class="w-full px-3.5 py-2.5 text-left text-xs font-medium text-ink bg-transparent border-0 hover:bg-subtle flex items-center gap-2.5 cursor-pointer"
-              >
-                <svg lucideRefreshCw [size]="14" class="text-warning-500 shrink-0" />
-                <span>Changer le statut...</span>
-              </button>
-              <button
-                type="button"
-                (click)="openExportModal()"
-                class="w-full px-3.5 py-2.5 text-left text-xs font-medium text-ink bg-transparent border-0 hover:bg-subtle flex items-center gap-2.5 cursor-pointer"
-              >
-                <svg lucideDownload [size]="14" class="text-info-500 shrink-0" />
-                <span>Exporter la fiche</span>
-              </button>
-              <div class="my-1 border-t border-line"></div>
-              <button
-                type="button"
-                (click)="toggleDeleteModal()"
-                class="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-danger-700 dark:text-red-300 bg-transparent border-0 hover:bg-danger-50 dark:hover:bg-danger-500/15 flex items-center gap-2.5 cursor-pointer"
-              >
-                <svg lucideTrash [size]="14" class="shrink-0" />
-                <span>Supprimer ce membre</span>
-              </button>
-            </div>
-          }
-        </div>
+        @if (hasMoreActions()) {
+          <div class="relative">
+            <button
+              type="button"
+              appUiButton
+              variant="secondary"
+              size="icon"
+              (click)="toggleActionsDropdown($event)"
+              aria-label="Plus d'actions"
+              title="Plus d'actions"
+            >
+              <svg lucideEllipsisVertical [size]="16" />
+            </button>
+
+            @if (isActionsDropdownOpen()) {
+              <div class="absolute right-0 mt-1.5 w-56 rounded-lg border border-line bg-elevated shadow-ds-lg py-1.5 z-30 flex flex-col">
+                @if (canUpdateMember()) {
+                  <button
+                    type="button"
+                    (click)="openChangeStatusModal()"
+                    class="w-full px-3.5 py-2.5 text-left text-xs font-medium text-ink bg-transparent border-0 hover:bg-subtle flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <svg lucideRefreshCw [size]="14" class="text-warning-500 shrink-0" />
+                    <span>Changer le statut...</span>
+                  </button>
+                }
+                @if (canExportMembers()) {
+                  <button
+                    type="button"
+                    (click)="openExportModal()"
+                    class="w-full px-3.5 py-2.5 text-left text-xs font-medium text-ink bg-transparent border-0 hover:bg-subtle flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <svg lucideDownload [size]="14" class="text-info-500 shrink-0" />
+                    <span>Exporter la fiche</span>
+                  </button>
+                }
+                @if (canDeleteMember()) {
+                  @if (canUpdateMember() || canExportMembers()) {
+                    <div class="my-1 border-t border-line"></div>
+                  }
+                  <button
+                    type="button"
+                    (click)="toggleDeleteModal()"
+                    class="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-danger-700 dark:text-red-300 bg-transparent border-0 hover:bg-danger-50 dark:hover:bg-danger-500/15 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <svg lucideTrash [size]="14" class="shrink-0" />
+                    <span>Supprimer ce membre</span>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
       </div>
     </app-ui-page-header>
 
@@ -159,10 +171,12 @@
               <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
                 <svg lucideUser [size]="16" />
               </span>
-              <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditPersonalInfoModal()">
-                <svg lucidePencil [size]="14" />
-                <span>Modifier</span>
-              </button>
+              @if (canUpdateMember()) {
+                <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditPersonalInfoModal()">
+                  <svg lucidePencil [size]="14" />
+                  <span>Modifier</span>
+                </button>
+              }
 
               <app-ui-description-list layout="grid" [columns]="3">
                 <app-ui-description-item label="Nom complet" [value]="getFullName(m)" />
@@ -179,10 +193,12 @@
               <span section-icon class="h-8 w-8 rounded-md bg-info-50 dark:bg-sky-500/15 text-info-700 dark:text-sky-300 inline-flex items-center justify-center">
                 <svg lucidePhone [size]="16" />
               </span>
-              <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditContactInfoModal()">
-                <svg lucidePencil [size]="14" />
-                <span>Modifier</span>
-              </button>
+              @if (canUpdateMember()) {
+                <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditContactInfoModal()">
+                  <svg lucidePencil [size]="14" />
+                  <span>Modifier</span>
+                </button>
+              }
 
               <div class="flex flex-col gap-4">
                 <app-ui-description-list layout="grid" [columns]="2">
@@ -234,10 +250,12 @@
               <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
                 <svg lucideMapPin [size]="16" />
               </span>
-              <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditAddressInfoModal()">
-                <svg lucidePencil [size]="14" />
-                <span>Modifier</span>
-              </button>
+              @if (canUpdateMember()) {
+                <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditAddressInfoModal()">
+                  <svg lucidePencil [size]="14" />
+                  <span>Modifier</span>
+                </button>
+              }
 
               <app-ui-description-list layout="grid" [columns]="2">
                 <app-ui-description-item label="Adresse à Dakar" [value]="addr.addressInDakar" emptyText="Non renseignée" />
@@ -251,10 +269,12 @@
               <span section-icon class="h-8 w-8 rounded-md bg-info-50 dark:bg-sky-500/15 text-info-700 dark:text-sky-300 inline-flex items-center justify-center">
                 <svg lucideSlidersHorizontal [size]="16" />
               </span>
-              <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditFullMemberModal()">
-                <svg lucidePencil [size]="14" />
-                <span>Modifier</span>
-              </button>
+              @if (canUpdateMember()) {
+                <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditFullMemberModal()">
+                  <svg lucidePencil [size]="14" />
+                  <span>Modifier</span>
+                </button>
+              }
 
               <app-ui-description-list layout="grid" [columns]="2">
                 @for (item of getDynamicAttributeEntries(m); track item.key) {
@@ -303,10 +323,12 @@
               <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
                 <svg lucideGraduationCap [size]="16" />
               </span>
-              <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditAcademicInfoModal()">
-                <svg lucidePencil [size]="14" />
-                <span>Modifier</span>
-              </button>
+              @if (canUpdateMember()) {
+                <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditAcademicInfoModal()">
+                  <svg lucidePencil [size]="14" />
+                  <span>Modifier</span>
+                </button>
+              }
 
               <app-ui-description-list layout="grid" [columns]="3">
                 @if (m.academicInfo; as ac) {
@@ -337,10 +359,12 @@
             <span section-icon class="h-8 w-8 rounded-md bg-gold-50 text-gold-700 inline-flex items-center justify-center">
               <svg lucideShieldCheck [size]="16" />
             </span>
-            <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditEngagementsModal()">
-              <svg lucidePencil [size]="14" />
-              <span>Modifier</span>
-            </button>
+            @if (canUpdateMember()) {
+              <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditEngagementsModal()">
+                <svg lucidePencil [size]="14" />
+                <span>Modifier</span>
+              </button>
+            }
 
             <app-ui-description-list layout="rows">
               <app-ui-description-item label="Clubs AEMUD">
@@ -374,10 +398,12 @@
               <span section-icon class="h-8 w-8 rounded-md bg-gold-50 text-gold-700 inline-flex items-center justify-center">
                 <svg lucideAward [size]="16" />
               </span>
-              <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditBourseInfoModal()">
-                <svg lucidePencil [size]="14" />
-                <span>Modifier</span>
-              </button>
+              @if (canUpdateMember()) {
+                <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditBourseInfoModal()">
+                  <svg lucidePencil [size]="14" />
+                  <span>Modifier</span>
+                </button>
+              }
 
               @if (bourse.id) {
                 <app-ui-description-list layout="rows">
@@ -399,10 +425,12 @@
               <span section-icon class="h-8 w-8 rounded-md bg-success-50 text-success-700 inline-flex items-center justify-center">
                 <svg lucideBookOpen [size]="16" />
               </span>
-              <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditReligiousKnowledgeModal()">
-                <svg lucidePencil [size]="14" />
-                <span>Modifier</span>
-              </button>
+              @if (canUpdateMember()) {
+                <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditReligiousKnowledgeModal()">
+                  <svg lucidePencil [size]="14" />
+                  <span>Modifier</span>
+                </button>
+              }
 
               <div class="flex flex-col gap-4">
                 <app-ui-description-list layout="rows">
@@ -458,17 +486,19 @@
                     <span>
                       Dernière inscription : <strong>{{ overview.latestRegistration?.mandatName || 'Aucune' }}</strong>
                     </span>
-                    <button
-                      callout-actions
-                      type="button"
-                      appUiButton
-                      variant="primary"
-                      size="sm"
-                      (click)="toggleReregisterModal(nextPhase)"
-                    >
-                      <svg lucideUserPlus [size]="14" />
-                      <span>Inscrire à {{ nextPhase.nom }}</span>
-                    </button>
+                    @if (canCreateRegistration()) {
+                      <button
+                        callout-actions
+                        type="button"
+                        appUiButton
+                        variant="primary"
+                        size="sm"
+                        (click)="toggleReregisterModal(nextPhase)"
+                      >
+                        <svg lucideUserPlus [size]="14" />
+                        <span>Inscrire à {{ nextPhase.nom }}</span>
+                      </button>
+                    }
                   </app-ui-callout>
                 } @else {
                   <div class="flex flex-col gap-4">
@@ -496,10 +526,12 @@
                                 {{ reg.statusPayment ? 'Réglés' : 'En attente' }}
                               </app-ui-badge>
                               @if (!reg.statusPayment) {
-                                <button type="button" appUiButton variant="primary" size="sm" (click)="openPayFeeModal(reg)">
-                                  <svg lucideBanknote [size]="14" />
-                                  <span>Encaisser</span>
-                                </button>
+                                @if (canPayRegistrationFee()) {
+                                  <button type="button" appUiButton variant="primary" size="sm" (click)="openPayFeeModal(reg)">
+                                    <svg lucideBanknote [size]="14" />
+                                    <span>Encaisser</span>
+                                  </button>
+                                }
                               } @else {
                                 <button type="button" appUiButton variant="secondary" size="sm" (click)="openReceiptModal(reg)">
                                   <svg lucideReceipt [size]="14" />
@@ -553,12 +585,12 @@
                             </div>
 
                             <div row-actions class="flex items-center gap-1">
-                              @if (phaseItem.isRegistrable) {
+                              @if (phaseItem.isRegistrable && canCreateRegistration()) {
                                 <button type="button" appUiButton variant="primary" size="sm" (click)="toggleReregisterModal(phaseItem.phase)">
                                   S'inscrire
                                 </button>
                               }
-                              @if (phaseItem.registration && !phaseItem.registration.statusPayment) {
+                              @if (phaseItem.registration && !phaseItem.registration.statusPayment && canPayRegistrationFee()) {
                                 <button type="button" appUiButton variant="accent" size="icon" (click)="openPayFeeModal(phaseItem.registration)" title="Encaisser">
                                   <svg lucideBanknote [size]="14" />
                                 </button>
@@ -622,6 +654,8 @@
     (closed)="toggleReregisterModal()"
     (save)="handleSaveRegistration($event)"
     [availableMandats]="availableMandats()"
+    [isSubmitting]="isSavingReregister()"
+    [serverError]="reregisterError()"
   />
 }
 
@@ -706,7 +740,7 @@
 
 @if (isEditBourseInfoModalOpen() && member()?.bourse) {
   <app-edit-bourse-info-modal
-    (close)="closeEditBourseInfoModal()"
+    (closed)="closeEditBourseInfoModal()"
     (save)="handleSaveBourseInfo($event)"
     [initialData]="member()!.bourse!"
   />
@@ -771,14 +805,20 @@
             <app-ui-badge variant="brand" size="sm">{{ selectedRegistrationForFee()?.registrationType }}</app-ui-badge>
           </div>
 
-          <app-ui-form-field label="Montant des Frais (FCFA)" htmlFor="feeAmountInput" [required]="true">
+          <app-ui-form-field
+            label="Montant des Frais (FCFA)"
+            htmlFor="feeAmountInput"
+            [required]="true"
+            [error]="feeAmountError()"
+          >
             <input
               id="feeAmountInput"
               type="number"
-              min="0"
+              min="1"
               step="500"
               [ngModel]="feeAmount()"
-              (ngModelChange)="feeAmount.set($event)"
+              (ngModelChange)="onFeeAmountChange($event)"
+              [class.border-danger]="!!feeAmountError()"
               class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm font-mono font-bold text-ink focus:outline-none focus:border-brand"
             />
           </app-ui-form-field>
@@ -819,7 +859,7 @@
             variant="primary"
             size="sm"
             [loading]="isSubmittingFee()"
-            [disabled]="!feeAmount() || feeAmount() <= 0"
+            [disabled]="isSubmittingFee()"
             (click)="submitPayFee()"
           >
             <svg lucideCheck [size]="14" />

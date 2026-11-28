@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
+import {RouterLink} from '@angular/router';
 import {
   LucideArrowLeft,
   LucideCalendarRange,
@@ -22,8 +22,8 @@ import {
   LucideUser,
   LucideUsers,
 } from '@lucide/angular';
-import { ThemeService } from '../../../core/services/theme.service';
-import { ToastService } from '../../../core/services/toast.service';
+import {ThemeService} from '../../../core/services/theme.service';
+import {ToastService} from '../../../core/services/toast.service';
 import {
   UiAccordionComponent,
   UiAccordionItemComponent,
@@ -60,7 +60,7 @@ import {
   UiTabsComponent,
   UiToolbarComponent,
 } from '../../ui';
-import { DesignSystemDemoDialogComponent } from './design-system-demo-dialog.component';
+import {DesignSystemDemoDialogComponent} from './design-system-demo-dialog.component';
 
 type PreviewViewport = 'desktop' | 'tablet' | 'mobile';
 type ShowcaseSection = 'all' | 'structure' | 'display' | 'foundations' | 'atoms' | 'feedback' | 'patterns';

@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import {ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {Router, RouterLink} from '@angular/router';
 import {
   LucideArrowRight,
   LucideAward,
@@ -12,12 +12,12 @@ import {
   LucideUserPlus,
   LucideUsers,
 } from '@lucide/angular';
-import { catchError, forkJoin, of } from 'rxjs';
-import { MemberDataResponse } from '../../../../core/models/member-data.model';
-import { SearchParams } from '../../../../core/models/SearchParams';
-import { AppStateService } from '../../../../core/services/app-state.service';
-import { FormReferentialsService } from '../../../../core/services/form-referentials.service';
-import { ToastService } from '../../../../core/services/toast.service';
+import {catchError, forkJoin, of} from 'rxjs';
+import {MemberDataResponse} from '../../../../core/models/member-data.model';
+import {SearchParams} from '../../../../core/models/SearchParams';
+import {AppStateService} from '../../../../core/services/app-state.service';
+import {FormReferentialsService} from '../../../../core/services/form-referentials.service';
+import {ToastService} from '../../../../core/services/toast.service';
 import {
   UiAvatarComponent,
   UiBadgeComponent,
@@ -33,8 +33,8 @@ import {
   UiTableColumn,
   UiTableMobileCardDirective,
 } from '../../../../shared/ui';
-import { PeriodeMandatDto } from '../../../configuration/periode-mandat/models/periode-mandat.model';
-import { MemberHttpService } from '../../services/member.http.service';
+import {PeriodeMandatDto} from '../../../configuration/periode-mandat/models/periode-mandat.model';
+import {MemberHttpService} from '../../services/member.http.service';
 
 @Component({
   selector: 'app-member-dashboard',

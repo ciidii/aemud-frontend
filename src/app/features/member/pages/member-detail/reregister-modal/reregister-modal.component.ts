@@ -1,14 +1,28 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { TypeInscription } from '../../../../../core/models/member-data.model';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  EventEmitter,
+  inject,
+  Input,
+  OnInit,
+  Output,
+} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
+import {TypeInscription} from '../../../../../core/models/member-data.model';
+import {ToastService} from '../../../../../core/services/toast.service';
+import {getControlError, hasControlError} from '../../../../../core/utils/form-error.utils';
 import {
   UiButtonDirective,
+  UiCalloutComponent,
   UiControlDirective,
   UiFormFieldComponent,
   UiModalComponent,
   UiSwitchComponent,
 } from '../../../../../shared/ui';
-import { PeriodeMandatDto } from '../../../../configuration/periode-mandat/models/periode-mandat.model';
+import {PeriodeMandatDto} from '../../../../configuration/periode-mandat/models/periode-mandat.model';
 
 @Component({
   selector: 'app-reregister-modal',
@@ -16,18 +30,23 @@ import { PeriodeMandatDto } from '../../../../configuration/periode-mandat/model
     ReactiveFormsModule,
     UiModalComponent,
     UiFormFieldComponent,
+    UiCalloutComponent,
     UiControlDirective,
     UiSwitchComponent,
     UiButtonDirective,
   ],
   templateUrl: './reregister-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './reregister-modal.component.scss',
 })
 export class ReregisterModalComponent implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly toastService = inject(ToastService);
 
   @Input() availableMandats: PeriodeMandatDto[] = [];
+  @Input() isSubmitting = false;
+  @Input() serverError: string | null = null;
   @Output() closed = new EventEmitter<void>();
   @Output() save = new EventEmitter<Record<string, unknown>>();
 
@@ -40,13 +59,26 @@ export class ReregisterModalComponent implements OnInit {
       statusPayment: [false, Validators.required],
       registrationType: [TypeInscription.INITIAL, Validators.required],
     });
+
+    this.reregisterForm.events
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.cdr.markForCheck());
+  }
+
+  getError(field: 'phaseId' | 'registrationType', label: string): string | null {
+    const ctrl = this.reregisterForm?.get(field);
+    if (!hasControlError(ctrl)) return null;
+    return getControlError(ctrl, { label });
   }
 
   onSave(): void {
-    if (this.reregisterForm.valid) {
-      this.save.emit(this.reregisterForm.value);
-      this.closed.emit();
+    if (this.reregisterForm.invalid) {
+      this.reregisterForm.markAllAsTouched();
+      this.cdr.markForCheck();
+      this.toastService.validationWarning('Veuillez sélectionner la phase et le type d\'inscription.');
+      return;
     }
+    this.save.emit(this.reregisterForm.value as Record<string, unknown>);
   }
 
   onClose(): void {

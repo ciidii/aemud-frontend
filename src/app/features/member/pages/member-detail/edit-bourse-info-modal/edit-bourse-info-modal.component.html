@@ -6,30 +6,35 @@
   (closed)="onClose()"
 >
   <form [formGroup]="bourseForm" (ngSubmit)="onSave()" class="flex flex-col gap-4">
+    @let libelleErr = getError('libelle', 'Libellé de la bourse');
     <app-ui-form-field
       label="Libellé de la bourse"
-      htmlFor="lebelle"
+      htmlFor="libelle"
       [required]="true"
-      [error]="bourseForm.get('lebelle')?.invalid && bourseForm.get('lebelle')?.touched ? 'Le libellé est requis.' : null"
+      [error]="libelleErr"
     >
       <input
-        id="lebelle"
+        id="libelle"
         appUiControl
-        formControlName="lebelle"
+        [state]="libelleErr ? 'invalid' : 'default'"
+        formControlName="libelle"
         placeholder="Ex: Bourse d'excellence..."
       />
     </app-ui-form-field>
 
+    @let montantErr = getError('montant', 'Montant (XOF)');
     <app-ui-form-field
       label="Montant (XOF)"
       htmlFor="montant"
       [required]="true"
-      [error]="bourseForm.get('montant')?.invalid && bourseForm.get('montant')?.touched ? 'Montant invalide.' : null"
+      [error]="montantErr"
     >
       <input
         id="montant"
         type="number"
+        min="0"
         appUiControl
+        [state]="montantErr ? 'invalid' : 'default'"
         formControlName="montant"
         placeholder="Ex: 50000"
         class="font-mono"
@@ -41,7 +46,7 @@
     <button type="button" appUiButton variant="secondary" size="sm" (click)="onClose()">
       Annuler
     </button>
-    <button type="button" appUiButton variant="primary" size="sm" [disabled]="bourseForm.invalid" (click)="onSave()">
+    <button type="button" appUiButton variant="primary" size="sm" (click)="onSave()">
       Enregistrer les modifications
     </button>
   </ng-container>

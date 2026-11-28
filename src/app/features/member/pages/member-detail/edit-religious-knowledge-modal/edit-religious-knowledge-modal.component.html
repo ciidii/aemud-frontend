@@ -38,9 +38,23 @@
 
       <div formArrayName="fiqh" class="flex flex-col gap-3">
         @for (item of fiqh.controls; track item; let i = $index) {
-          <div [formGroupName]="i" class="rounded-lg border border-line bg-subtle/40 p-3 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-            <app-ui-form-field label="Livre" [htmlFor]="'fiqh-book-' + i" [required]="true" class="sm:col-span-4">
-              <input [id]="'fiqh-book-' + i" appUiControl size="sm" formControlName="bookName" placeholder="Ex: Al-Akhdari" />
+          @let fiqhBookErr = getBookError(item);
+          <div [formGroupName]="i" class="rounded-lg border border-line bg-subtle/40 p-3 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
+            <app-ui-form-field
+              label="Livre"
+              [htmlFor]="'fiqh-book-' + i"
+              [required]="true"
+              [error]="fiqhBookErr"
+              class="sm:col-span-4"
+            >
+              <input
+                [id]="'fiqh-book-' + i"
+                appUiControl
+                size="sm"
+                [state]="fiqhBookErr ? 'invalid' : 'default'"
+                formControlName="bookName"
+                placeholder="Ex: Al-Akhdari"
+              />
             </app-ui-form-field>
             <app-ui-form-field label="Enseignant" [htmlFor]="'fiqh-teacher-' + i" class="sm:col-span-4">
               <input [id]="'fiqh-teacher-' + i" appUiControl size="sm" formControlName="teacherName" placeholder="Ex: Imam Konaté" />
@@ -48,7 +62,7 @@
             <app-ui-form-field label="Lieu" [htmlFor]="'fiqh-place-' + i" class="sm:col-span-3">
               <input [id]="'fiqh-place-' + i" appUiControl size="sm" formControlName="learningPlace" placeholder="Ex: Mosquée UCAD" />
             </app-ui-form-field>
-            <div class="sm:col-span-1 flex justify-end">
+            <div class="sm:col-span-1 flex justify-end pt-6">
               <button type="button" appUiButton variant="danger-soft" size="icon" aria-label="Supprimer" (click)="removeItem('fiqh', i)">
                 <svg lucideTrash2 [size]="14" />
               </button>
@@ -67,9 +81,23 @@
 
       <div formArrayName="aqida" class="flex flex-col gap-3">
         @for (item of aqida.controls; track item; let i = $index) {
-          <div [formGroupName]="i" class="rounded-lg border border-line bg-subtle/40 p-3 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-            <app-ui-form-field label="Livre" [htmlFor]="'aqida-book-' + i" [required]="true" class="sm:col-span-4">
-              <input [id]="'aqida-book-' + i" appUiControl size="sm" formControlName="bookName" placeholder="Ex: Oumoul Barahim" />
+          @let aqidaBookErr = getBookError(item);
+          <div [formGroupName]="i" class="rounded-lg border border-line bg-subtle/40 p-3 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
+            <app-ui-form-field
+              label="Livre"
+              [htmlFor]="'aqida-book-' + i"
+              [required]="true"
+              [error]="aqidaBookErr"
+              class="sm:col-span-4"
+            >
+              <input
+                [id]="'aqida-book-' + i"
+                appUiControl
+                size="sm"
+                [state]="aqidaBookErr ? 'invalid' : 'default'"
+                formControlName="bookName"
+                placeholder="Ex: Oumoul Barahim"
+              />
             </app-ui-form-field>
             <app-ui-form-field label="Enseignant" [htmlFor]="'aqida-teacher-' + i" class="sm:col-span-4">
               <input [id]="'aqida-teacher-' + i" appUiControl size="sm" formControlName="teacherName" placeholder="Ex: Imam Konaté" />
@@ -77,7 +105,7 @@
             <app-ui-form-field label="Lieu" [htmlFor]="'aqida-place-' + i" class="sm:col-span-3">
               <input [id]="'aqida-place-' + i" appUiControl size="sm" formControlName="learningPlace" placeholder="Ex: Mosquée UCAD" />
             </app-ui-form-field>
-            <div class="sm:col-span-1 flex justify-end">
+            <div class="sm:col-span-1 flex justify-end pt-6">
               <button type="button" appUiButton variant="danger-soft" size="icon" aria-label="Supprimer" (click)="removeItem('aqida', i)">
                 <svg lucideTrash2 [size]="14" />
               </button>
@@ -92,7 +120,7 @@
     <button type="button" appUiButton variant="secondary" size="sm" (click)="onClose()">
       Annuler
     </button>
-    <button type="button" appUiButton variant="primary" size="sm" [disabled]="knowledgeForm.invalid" (click)="onSave()">
+    <button type="button" appUiButton variant="primary" size="sm" (click)="onSave()">
       Enregistrer les modifications
     </button>
   </ng-container>

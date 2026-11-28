@@ -1,6 +1,3 @@
-@import 'src/assets/scss/variables';
-@import 'src/assets/scss/typography';
-
 .app-root-container {
   --scope-accent: var(--aemud-teal-500);
 
@@ -37,12 +34,12 @@
 
   @media (min-width: 992px) {
     display: grid;
-    grid-template-columns: $sidebar-expanded-width 1fr;
+    grid-template-columns: 240px 1fr;
     transition: grid-template-columns 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     height: 100%;
 
     &.sidebar--collapsed {
-      grid-template-columns: 6.4rem 1fr;
+      grid-template-columns: 64px 1fr;
     }
   }
 }

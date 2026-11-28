@@ -1,0 +1,289 @@
+@let s = viewState();
+
+<div class="rounded-lg border border-line bg-subtle/35 p-3 flex flex-col gap-2.5 select-none">
+  <!-- En-tête lisible : plage sélectionnée + actions -->
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center gap-2 min-w-0">
+      @if (title()) {
+        <span class="text-xs font-semibold text-ink">{{ title() }}</span>
+      }
+
+      @if (s.selection.hasSelection) {
+        <span
+          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold border"
+          [class.bg-brand-soft]="accent() === 'brand'"
+          [class.text-brand]="accent() === 'brand'"
+          [class.border-teal-200]="accent() === 'brand'"
+          [class.bg-warning-50]="accent() === 'gold'"
+          [class.text-warning-700]="accent() === 'gold'"
+          [class.border-gold-300]="accent() === 'gold'"
+        >
+          <span>{{ s.selection.rangeLabel }}</span>
+          <span class="opacity-75">· {{ s.selection.durationDays }} j</span>
+        </span>
+      } @else {
+        <span class="text-xs text-ink-subtle italic">
+          {{ emptyLabel() }}
+          @if (s.validContext) {
+            — cliquez sur l'axe pour poser une plage
+          }
+        </span>
+      }
+
+      @if (s.overlapLabel) {
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-danger-50 text-danger-700 text-[11px] font-semibold">
+          <svg lucideCircleAlert [size]="12" />
+          <span>Chevauche {{ s.overlapLabel }}</span>
+        </span>
+      }
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      @if (allowClear() && s.selection.hasSelection) {
+        <button
+          type="button"
+          (click)="clearSelection()"
+          class="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border border-line bg-surface hover:text-danger-700 text-ink-muted cursor-pointer transition-colors"
+          title="Effacer cette plage"
+        >
+          <svg lucideX [size]="11" />
+          <span>Effacer</span>
+        </button>
+      }
+
+      <button
+        type="button"
+        (click)="toggleExactInputs()"
+        class="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border border-line bg-surface hover:border-brand hover:text-brand text-ink-muted cursor-pointer transition-colors"
+        [attr.aria-expanded]="showExactInputs()"
+      >
+        <svg lucideCalendar [size]="12" />
+        <span>Dates exactes</span>
+        @if (showExactInputs()) {
+          <svg lucideChevronUp [size]="12" />
+        } @else {
+          <svg lucideChevronDown [size]="12" />
+        }
+      </button>
+    </div>
+  </div>
+
+  <!-- Axe temporel gradué + curseurs glissables -->
+  @if (s.validContext) {
+    <div class="flex flex-col gap-1">
+      <!-- Règle graduée -->
+      <div class="relative h-4 w-full">
+        @for (tick of s.ticks; track tick.startIso) {
+          <div
+            class="absolute top-0 bottom-0 border-l border-line/80 px-1 flex items-center overflow-hidden"
+            [style.left.%]="tick.leftPct"
+            [style.width.%]="tick.widthPct"
+            [title]="tick.fullLabel"
+          >
+            @if (tick.showLabel) {
+              <span class="text-[10px] font-mono font-semibold text-ink-subtle truncate">
+                {{ tick.label }}
+              </span>
+            }
+          </div>
+        }
+
+        @if (s.todayPct !== null) {
+          <div
+            class="absolute -top-0.5 -translate-x-1/2 z-20 pointer-events-none"
+            [style.left.%]="s.todayPct"
+            [title]="s.todayLabel"
+          >
+            <span class="inline-block px-1 py-0 rounded bg-gold text-[9px] font-bold uppercase text-white whitespace-nowrap">
+              Auj.
+            </span>
+          </div>
+        }
+      </div>
+
+      <!-- Piste principale -->
+      <div
+        #trackRef
+        class="relative w-full h-11 rounded-md bg-surface border border-line"
+      >
+        <div class="relative w-full h-full rounded-md overflow-hidden">
+          @if (!s.selection.hasSelection) {
+            <button
+              type="button"
+              (click)="onTrackEmptyClick($event)"
+              class="absolute inset-0 w-full h-full border-0 bg-transparent cursor-pointer z-0"
+              aria-label="Définir une plage sur la frise temporelle"
+            ></button>
+          }
+          <!-- Repères verticaux -->
+          @for (tick of s.ticks; track tick.startIso) {
+            <div
+              class="absolute top-0 bottom-0 border-l border-line/40 pointer-events-none"
+              [style.left.%]="tick.leftPct"
+            ></div>
+          }
+
+          <!-- Plages occupées (contexte non modifiable) -->
+          @for (occ of s.occupied; track occ.label + occ.leftPct) {
+            <div
+              class="absolute top-1.5 bottom-1.5 rounded-sm bg-subtle border border-line-strong/60 px-1.5 flex items-center overflow-hidden pointer-events-none opacity-85"
+              [style.left.%]="occ.leftPct"
+              [style.width.%]="occ.widthPct"
+              [title]="occ.tooltip"
+            >
+              @if (occ.widthPct >= 10) {
+                <span class="text-[10px] font-medium text-ink-muted truncate">{{ occ.label }}</span>
+              }
+            </div>
+          }
+
+          <!-- Ligne Aujourd'hui -->
+          @if (s.todayPct !== null) {
+            <div
+              class="absolute top-0 bottom-0 w-0.5 bg-gold/80 pointer-events-none z-10"
+              [style.left.%]="s.todayPct"
+              [title]="s.todayLabel"
+            ></div>
+          }
+
+          <!-- Plage active sélectionnée -->
+          @if (s.selection.hasSelection) {
+            <div
+              (pointerdown)="startDrag('move', $event)"
+              class="absolute top-1 bottom-1 rounded-md flex items-center justify-center px-3 transition-colors z-10 overflow-hidden"
+              [class.bg-brand]="accent() === 'brand' && !s.overlapLabel"
+              [class.bg-gold]="accent() === 'gold' && !s.overlapLabel"
+              [class.bg-danger-500]="!!s.overlapLabel"
+              [class.cursor-grab]="mode() === 'range'"
+              [class.cursor-default]="mode() === 'end-only'"
+              [style.left.%]="s.selection.leftPct"
+              [style.width.%]="s.selection.widthPct"
+              [title]="s.selection.rangeLabel + ' (' + s.selection.durationDays + ' j)'"
+            >
+              @if (s.selection.widthPct >= 16) {
+                <span class="text-[11px] font-mono font-semibold text-white truncate">
+                  {{ s.selection.durationDays }} j
+                </span>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Poignées gauche / droite superposées -->
+        @if (s.selection.hasSelection) {
+          @if (mode() === 'range') {
+            <div
+              role="slider"
+              tabindex="0"
+              aria-label="Date de début"
+              [attr.aria-valuemin]="0"
+              [attr.aria-valuemax]="s.selection.endOffset"
+              [attr.aria-valuenow]="s.selection.startOffset"
+              (pointerdown)="startDrag('start', $event)"
+              (keydown)="onHandleKeydown('start', $event)"
+              [style.left.%]="s.selection.leftPct"
+              [title]="'Début : ' + s.selection.startShort + ' (glisser ou flèches)'"
+              class="group absolute top-0 bottom-0 -translate-x-1/2 w-4 z-20 flex items-center justify-center cursor-ew-resize touch-none focus:outline-none"
+            >
+              <span
+                class="h-7 w-2 rounded-full border-2 bg-surface shadow-sm transition-transform group-hover:scale-110 group-focus:ring-2 group-focus:ring-brand"
+                [class.border-brand]="accent() === 'brand'"
+                [class.border-gold]="accent() === 'gold'"
+                [class.scale-110]="activeDragKind() === 'start'"
+              ></span>
+            </div>
+          }
+
+          <div
+            role="slider"
+            tabindex="0"
+            aria-label="Date de fin"
+            [attr.aria-valuemin]="s.selection.startOffset"
+            [attr.aria-valuemax]="s.totalDays - 1"
+            [attr.aria-valuenow]="s.selection.endOffset"
+            (pointerdown)="startDrag('end', $event)"
+            (keydown)="onHandleKeydown('end', $event)"
+            [style.left.%]="s.selection.rightPct"
+            [title]="'Fin : ' + s.selection.endShort + ' (glisser ou flèches)'"
+            class="group absolute top-0 bottom-0 -translate-x-1/2 w-4 z-20 flex items-center justify-center cursor-ew-resize touch-none focus:outline-none"
+          >
+            <span
+              class="h-7 w-2 rounded-full border-2 bg-surface shadow-sm transition-transform group-hover:scale-110 group-focus:ring-2 group-focus:ring-brand"
+              [class.border-brand]="accent() === 'brand'"
+              [class.border-gold]="accent() === 'gold'"
+              [class.scale-110]="activeDragKind() === 'end'"
+            ></span>
+          </div>
+        }
+      </div>
+
+      <!-- Bornes du contexte -->
+      <div class="flex items-center justify-between text-[10px] font-mono text-ink-subtle">
+        <span>{{ s.minShort }}</span>
+        @if (s.occupied.length > 0) {
+          <span>Zones grisées : déjà occupées</span>
+        }
+        <span>{{ s.maxShort }}</span>
+      </div>
+    </div>
+  }
+
+  <!-- Raccourcis temporels -->
+  @if (presets().length > 0) {
+    <div class="flex flex-wrap items-center gap-1.5">
+      @for (preset of presets(); track preset.id) {
+        <button
+          type="button"
+          (click)="applyPreset(preset)"
+          class="px-2 py-0.5 rounded-full border border-line bg-surface hover:border-brand hover:text-brand text-[11px] font-medium text-ink-muted cursor-pointer transition-colors"
+        >
+          {{ preset.label }}
+        </button>
+      }
+    </div>
+  }
+
+  <!-- Saisie exacte repliable (toujours synchronisée) -->
+  @if (showExactInputs() || !s.validContext) {
+    <div class="pt-2 border-t border-line grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="flex flex-col gap-1">
+        <label
+          [for]="startInputId() || null"
+          class="text-[11px] font-semibold text-ink-muted"
+        >
+          Date de début
+        </label>
+        <input
+          [id]="startInputId() || null"
+          type="date"
+          appUiControl
+          size="sm"
+          [value]="startDate() || ''"
+          [min]="s.validContext ? minDate() : null"
+          [max]="endDate() || (s.validContext ? maxDate() : null)"
+          [disabled]="mode() === 'end-only'"
+          (change)="onExactStartInput($event)"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label
+          [for]="endInputId() || null"
+          class="text-[11px] font-semibold text-ink-muted"
+        >
+          Date de fin
+        </label>
+        <input
+          [id]="endInputId() || null"
+          type="date"
+          appUiControl
+          size="sm"
+          [value]="endDate() || ''"
+          [min]="startDate() || (s.validContext ? minDate() : null)"
+          [max]="s.validContext ? maxDate() : null"
+          (change)="onExactEndInput($event)"
+        />
+      </div>
+    </div>
+  }
+</div>

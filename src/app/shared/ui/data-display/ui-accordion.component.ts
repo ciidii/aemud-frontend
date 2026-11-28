@@ -8,7 +8,7 @@ import {
   input,
   model,
 } from '@angular/core';
-import { LucideChevronDown } from '@lucide/angular';
+import {LucideChevronDown} from '@lucide/angular';
 
 export type UiAccordionVariant = 'separated' | 'grouped';
 

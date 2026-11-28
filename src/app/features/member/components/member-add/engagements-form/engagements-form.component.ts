@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input, OnDestroy, OnInit, forwardRef, inject } from '@angular/core';
+import {ChangeDetectionStrategy, Component, forwardRef, inject, Input, OnDestroy, OnInit} from '@angular/core';
 import {
   AbstractControl,
   ControlValueAccessor,
@@ -12,11 +12,13 @@ import {
   Validator,
   Validators,
 } from '@angular/forms';
-import { Subscription } from 'rxjs';
-import { BourseModel } from '../../../../../core/models/bourse.model';
-import { Club, Commission } from '../../../../../core/models/member-data.model';
-import { CustomMultiselectComponent } from '../../../../../shared/components/custom-multiselect/custom-multiselect.component';
-import { UiControlDirective, UiFormFieldComponent } from '../../../../../shared/ui';
+import {Subscription} from 'rxjs';
+import {BourseModel} from '../../../../../core/models/bourse.model';
+import {Club, Commission} from '../../../../../core/models/member-data.model';
+import {
+  CustomMultiselectComponent
+} from '../../../../../shared/components/custom-multiselect/custom-multiselect.component';
+import {UiControlDirective, UiFormFieldComponent} from '../../../../../shared/ui';
 
 @Component({
   selector: 'app-engagements-form',

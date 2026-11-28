@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { LucideCalendarRange, LucideShieldCheck, LucideUsers } from '@lucide/angular';
+import {ChangeDetectionStrategy, Component} from '@angular/core';
+import {LucideCalendarRange, LucideShieldCheck, LucideUsers} from '@lucide/angular';
 
 @Component({
   selector: 'app-image-panel',

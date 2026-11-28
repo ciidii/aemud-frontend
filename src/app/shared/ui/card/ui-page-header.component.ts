@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { LucideArrowLeft, LucideChevronRight } from '@lucide/angular';
+import {ChangeDetectionStrategy, Component, input} from '@angular/core';
+import {RouterLink} from '@angular/router';
+import {LucideArrowLeft, LucideChevronRight} from '@lucide/angular';
 
 export interface UiBreadcrumbItem {
   label: string;

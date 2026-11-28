@@ -1,14 +1,14 @@
-import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
-import { ToastrService } from 'ngx-toastr';
-import { forkJoin } from 'rxjs';
-import { environment } from '../../../../../environments/environment';
-import { FormSchema } from '../../../../core/models/form-schema.model';
-import { ResponseEntityApi } from '../../../../core/models/response-entity-api';
-import { FormReferentialsService } from '../../../../core/services/form-referentials.service';
-import { FormSchemaService } from '../../../../core/services/form-schema.service';
-import { DynamicFormComponent } from '../../../../shared/components/dynamic-form/dynamic-form.component';
+import {HttpClient} from '@angular/common/http';
+import {ChangeDetectionStrategy, Component, inject, OnInit, signal, ViewChild} from '@angular/core';
+import {Router} from '@angular/router';
+import {forkJoin} from 'rxjs';
+import {environment} from '../../../../../environments/environment';
+import {FormSchema} from '../../../../core/models/form-schema.model';
+import {ResponseEntityApi} from '../../../../core/models/response-entity-api';
+import {FormReferentialsService} from '../../../../core/services/form-referentials.service';
+import {FormSchemaService} from '../../../../core/services/form-schema.service';
+import {ToastService} from '../../../../core/services/toast.service';
+import {DynamicFormComponent} from '../../../../shared/components/dynamic-form/dynamic-form.component';
 import {
   UiBreadcrumbItem,
   UiErrorStateComponent,
@@ -34,8 +34,10 @@ export class MemberAddComponent implements OnInit {
   private readonly formSchemaService = inject(FormSchemaService);
   private readonly formReferentialsService = inject(FormReferentialsService);
   private readonly http = inject(HttpClient);
-  private readonly toastr = inject(ToastrService);
+  private readonly toastService = inject(ToastService);
   private readonly router = inject(Router);
+
+  @ViewChild(DynamicFormComponent) dynamicForm?: DynamicFormComponent;
 
   readonly schema = signal<FormSchema | null>(null);
   readonly isLoading = signal<boolean>(true);
@@ -43,7 +45,7 @@ export class MemberAddComponent implements OnInit {
   readonly isSubmitting = signal<boolean>(false);
 
   readonly breadcrumbs: UiBreadcrumbItem[] = [
-    { label: 'Tableau de bord', link: '/members/dashboard' },
+    { label: 'Gestion' },
     { label: 'Membres', link: '/members/list-members' },
     { label: 'Nouveau membre' },
   ];
@@ -63,9 +65,10 @@ export class MemberAddComponent implements OnInit {
         this.schema.set(this.formReferentialsService.applyReferentialsToSchema(schema, referentials));
         this.isLoading.set(false);
       },
-      error: () => {
-        this.loadError.set("Impossible de charger le formulaire d'inscription et ses référentiels.");
-        this.toastr.error("Impossible de charger le formulaire d'inscription et ses référentiels.", 'Erreur');
+      error: (err: unknown) => {
+        const msg = "Impossible de charger le formulaire d'inscription et ses référentiels.";
+        this.loadError.set(msg);
+        this.toastService.fromApiError(err, msg);
         this.isLoading.set(false);
       },
     });
@@ -87,7 +90,7 @@ export class MemberAddComponent implements OnInit {
     this.http.post<ResponseEntityApi<{ id?: string }>>(apiUrl, formattedPayload).subscribe({
       next: response => {
         this.isSubmitting.set(false);
-        this.toastr.success('Membre inscrit avec succès !', 'Inscription Réussie');
+        this.toastService.success('Membre inscrit avec succès !');
         const createdMember = response.data;
         if (createdMember?.id) {
           this.router.navigate(['/members/details', createdMember.id]);
@@ -95,10 +98,13 @@ export class MemberAddComponent implements OnInit {
           this.router.navigate(['/members/list-members']);
         }
       },
-      error: (err: { error?: { message?: string } }) => {
+      error: (err: unknown) => {
         this.isSubmitting.set(false);
-        const msg = err.error?.message || "Une erreur est survenue lors de l'enregistrement du membre.";
-        this.toastr.error(msg, 'Erreur');
+        if (this.dynamicForm) {
+          this.dynamicForm.applyServerErrors(err);
+        } else {
+          this.toastService.fromApiError(err, "Une erreur est survenue lors de l'enregistrement du membre.");
+        }
       },
     });
   }

@@ -129,6 +129,8 @@
       >
         <app-bourse-form
           [bourse]="selectedBourse()"
+          [existingBourses]="bourses()"
+          [serverError]="modalServerError()"
           [isSaving]="isSaving()"
           (save)="onSaveBourse($event)"
           (closeModal)="closeBourseModal()"

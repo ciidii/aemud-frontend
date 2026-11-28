@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, input} from '@angular/core';
 
 export type UiAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 export type UiAvatarStatus = 'online' | 'offline' | 'busy' | null;

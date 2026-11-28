@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { LucideCheck } from '@lucide/angular';
+import {ChangeDetectionStrategy, Component, computed, input, output} from '@angular/core';
+import {LucideCheck} from '@lucide/angular';
 
 /**
  * Interactive selectable card tile for radio choices, wizard profile selection,

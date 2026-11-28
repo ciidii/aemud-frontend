@@ -1,9 +1,9 @@
-import { inject, Injectable } from '@angular/core';
-import { BehaviorSubject, map, tap } from 'rxjs';
-import { MemberHttpService, MemberSegmentsSummary } from './member.http.service';
-import { MemberDataResponse } from '../../../core/models/member-data.model';
-import { MemberSegment, SearchParams } from '../../../core/models/SearchParams';
-import { AemudSection } from '../../../core/models/user.model';
+import {inject, Injectable} from '@angular/core';
+import {BehaviorSubject, map, tap} from 'rxjs';
+import {MemberHttpService, MemberSegmentsSummary} from './member.http.service';
+import {MemberDataResponse} from '../../../core/models/member-data.model';
+import {MemberSegment, SearchParams} from '../../../core/models/SearchParams';
+import {AemudSection} from '../../../core/models/user.model';
 
 export type SortDirection = 'asc' | 'desc' | '';
 

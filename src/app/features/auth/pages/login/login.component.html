@@ -25,9 +25,11 @@
           formControlName="username"
           autocomplete="username"
           placeholder="Entrez votre identifiant"
+          [class.border-danger]="formGroup.get('username')?.invalid && (formGroup.get('username')?.dirty || formGroup.get('username')?.touched)"
+          [attr.aria-invalid]="formGroup.get('username')?.invalid && (formGroup.get('username')?.dirty || formGroup.get('username')?.touched)"
           class="w-full h-11 px-3.5 rounded-md border border-line-strong bg-surface text-ink text-[16px] placeholder:text-ink-subtle focus:outline-none focus:border-brand transition-colors"
         />
-        <app-validation-message [control]="formGroup.get('username')"></app-validation-message>
+        <app-validation-message [control]="formGroup.get('username')" label="Nom d'utilisateur"></app-validation-message>
       </app-ui-form-field>
 
       <app-ui-form-field label="Mot de passe" htmlFor="login-password" [required]="true">
@@ -38,6 +40,8 @@
             formControlName="password"
             autocomplete="current-password"
             placeholder="••••••••"
+            [class.border-danger]="formGroup.get('password')?.invalid && (formGroup.get('password')?.dirty || formGroup.get('password')?.touched)"
+            [attr.aria-invalid]="formGroup.get('password')?.invalid && (formGroup.get('password')?.dirty || formGroup.get('password')?.touched)"
             class="w-full h-11 pl-3.5 pr-11 rounded-md border border-line-strong bg-surface text-ink text-[16px] placeholder:text-ink-subtle focus:outline-none focus:border-brand transition-colors"
           />
           <button
@@ -53,7 +57,7 @@
             }
           </button>
         </div>
-        <app-validation-message [control]="formGroup.get('password')"></app-validation-message>
+        <app-validation-message [control]="formGroup.get('password')" label="Mot de passe"></app-validation-message>
       </app-ui-form-field>
 
       <div class="flex justify-end">
@@ -72,7 +76,7 @@
         size="lg"
         [fullWidth]="true"
         [loading]="(loading$ | async) === true"
-        [disabled]="formGroup.invalid || (loading$ | async)"
+        [disabled]="(loading$ | async) === true"
       >
         Connexion
       </button>

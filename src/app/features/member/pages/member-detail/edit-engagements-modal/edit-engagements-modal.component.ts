@@ -1,17 +1,21 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { forkJoin } from 'rxjs';
-import { Club, Commission } from '../../../../../core/models/member-data.model';
-import { AemudSection } from '../../../../../core/models/user.model';
-import { CustomMultiselectComponent } from '../../../../../shared/components/custom-multiselect/custom-multiselect.component';
+import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnInit, Output, signal,} from '@angular/core';
+import {FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
+import {forkJoin} from 'rxjs';
+import {Club, Commission} from '../../../../../core/models/member-data.model';
+import {AemudSection} from '../../../../../core/models/user.model';
+import {ToastService} from '../../../../../core/services/toast.service';
+import {
+  CustomMultiselectComponent
+} from '../../../../../shared/components/custom-multiselect/custom-multiselect.component';
 import {
   UiButtonDirective,
+  UiCalloutComponent,
   UiFormFieldComponent,
   UiModalComponent,
   UiSkeletonComponent,
 } from '../../../../../shared/ui';
-import { ClubService } from '../../../../organisation/services/club.service';
-import { CommissionService } from '../../../../organisation/services/commission.service';
+import {ClubService} from '../../../../organisation/services/club.service';
+import {CommissionService} from '../../../../organisation/services/commission.service';
 
 export interface EngagementsData {
   clubIds: string[];
@@ -25,17 +29,18 @@ export interface EngagementsData {
     CustomMultiselectComponent,
     UiModalComponent,
     UiFormFieldComponent,
+    UiCalloutComponent,
     UiSkeletonComponent,
     UiButtonDirective,
   ],
   templateUrl: './edit-engagements-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./edit-engagements-modal.component.scss'],
 })
 export class EditEngagementsModalComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly clubService = inject(ClubService);
   private readonly commissionService = inject(CommissionService);
+  private readonly toastService = inject(ToastService);
 
   @Input() memberClubs: Club[] = [];
   @Input() memberCommissions: Commission[] = [];
@@ -49,6 +54,7 @@ export class EditEngagementsModalComponent implements OnInit {
   readonly allClubs = signal<Club[]>([]);
   readonly allCommissions = signal<Commission[]>([]);
   readonly isLoading = signal<boolean>(true);
+  readonly loadError = signal<string | null>(null);
 
   ngOnInit(): void {
     const resolvedSection = this.resolveTargetSection();
@@ -57,7 +63,12 @@ export class EditEngagementsModalComponent implements OnInit {
       commissionIds: [this.memberCommissions.map(c => c.id)],
     });
 
+    this.loadData(resolvedSection);
+  }
+
+  private loadData(resolvedSection: AemudSection | null): void {
     this.isLoading.set(true);
+    this.loadError.set(null);
     forkJoin({
       clubs: this.clubService.getAllClubs(),
       commissions: this.commissionService.getAllCommissions(resolvedSection),
@@ -73,8 +84,13 @@ export class EditEngagementsModalComponent implements OnInit {
         this.allCommissions.set(filteredCommissions);
         this.isLoading.set(false);
       },
-      error: () => {
+      error: (err: unknown) => {
         this.isLoading.set(false);
+        const parsed = this.toastService.fromApiError(
+          err,
+          'Impossible de charger la liste des clubs et commissions.'
+        );
+        this.loadError.set(parsed.message);
       },
     });
   }
@@ -89,10 +105,13 @@ export class EditEngagementsModalComponent implements OnInit {
   }
 
   onSave(): void {
-    if (this.engagementsForm.valid) {
-      this.save.emit(this.engagementsForm.value);
-      this.onClose();
+    if (this.engagementsForm.invalid) {
+      this.engagementsForm.markAllAsTouched();
+      this.toastService.validationWarning();
+      return;
     }
+    this.save.emit(this.engagementsForm.value as EngagementsData);
+    this.onClose();
   }
 
   onClose(): void {

@@ -1,6 +1,19 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { UiButtonDirective, UiControlDirective, UiFormFieldComponent, UiModalComponent } from '../../../../../shared/ui';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  EventEmitter,
+  inject,
+  Input,
+  OnInit,
+  Output,
+} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
+import {ToastService} from '../../../../../core/services/toast.service';
+import {getControlError, hasControlError} from '../../../../../core/utils/form-error.utils';
+import {UiButtonDirective, UiControlDirective, UiFormFieldComponent, UiModalComponent} from '../../../../../shared/ui';
 
 export interface AddressInfo {
   addressInDakar: string;
@@ -12,10 +25,12 @@ export interface AddressInfo {
   imports: [ReactiveFormsModule, UiModalComponent, UiFormFieldComponent, UiControlDirective, UiButtonDirective],
   templateUrl: './edit-address-info-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./edit-address-info-modal.component.scss'],
 })
 export class EditAddressInfoModalComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly toastService = inject(ToastService);
 
   @Input() initialData!: AddressInfo;
   @Output() closed = new EventEmitter<void>();
@@ -28,13 +43,27 @@ export class EditAddressInfoModalComponent implements OnInit {
       addressInDakar: [this.initialData?.addressInDakar || '', Validators.required],
       addressToCampus: [this.initialData?.addressToCampus || '', Validators.required],
     });
+
+    this.addressForm.events
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.cdr.markForCheck());
+  }
+
+  getError(field: 'addressInDakar' | 'addressToCampus', label: string): string | null {
+    const ctrl = this.addressForm?.get(field);
+    if (!hasControlError(ctrl)) return null;
+    return getControlError(ctrl, { label });
   }
 
   onSave(): void {
-    if (this.addressForm.valid) {
-      this.save.emit(this.addressForm.value);
-      this.onClose();
+    if (this.addressForm.invalid) {
+      this.addressForm.markAllAsTouched();
+      this.cdr.markForCheck();
+      this.toastService.validationWarning();
+      return;
     }
+    this.save.emit(this.addressForm.value as AddressInfo);
+    this.onClose();
   }
 
   onClose(): void {

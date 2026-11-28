@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
-import { LucideCheck } from '@lucide/angular';
+import {ChangeDetectionStrategy, Component, computed, input, model, output} from '@angular/core';
+import {LucideCheck} from '@lucide/angular';
 
 export interface UiStepperStep {
   id: string;

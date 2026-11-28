@@ -14,10 +14,12 @@
     </app-ui-badge>
   </ng-container>
 
-  <button section-actions type="button" appUiButton variant="primary" size="sm" (click)="openCommissionModal()">
-    <svg lucidePlus [size]="15" />
-    <span>Ajouter une commission</span>
-  </button>
+  @if (canManageCommissions) {
+    <button section-actions type="button" appUiButton variant="primary" size="sm" (click)="openCommissionModal()">
+      <svg lucidePlus [size]="15" />
+      <span>Ajouter une commission</span>
+    </button>
+  }
 
   <div class="flex flex-col gap-3">
     <app-ui-data-table
@@ -139,28 +141,30 @@
               </app-ui-badge>
             </div>
           </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              appUiButton
-              variant="ghost"
-              size="icon"
-              aria-label="Modifier la commission"
-              (click)="openCommissionModal(commission)"
-            >
-              <svg lucidePencil [size]="15" />
-            </button>
-            <button
-              type="button"
-              appUiButton
-              variant="danger-soft"
-              size="icon"
-              aria-label="Supprimer la commission"
-              (click)="openDeleteConfirm(commission)"
-            >
-              <svg lucideTrash2 [size]="15" />
-            </button>
-          </div>
+          @if (canManageCommissions) {
+            <div class="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                appUiButton
+                variant="ghost"
+                size="icon"
+                aria-label="Modifier la commission"
+                (click)="openCommissionModal(commission)"
+              >
+                <svg lucidePencil [size]="15" />
+              </button>
+              <button
+                type="button"
+                appUiButton
+                variant="danger-soft"
+                size="icon"
+                aria-label="Supprimer la commission"
+                (click)="openDeleteConfirm(commission)"
+              >
+                <svg lucideTrash2 [size]="15" />
+              </button>
+            </div>
+          }
         </div>
       </ng-template>
     </app-ui-data-table>
@@ -184,6 +188,8 @@
       >
         <app-commission-form
           [commission]="selectedCommission()"
+          [existingCommissions]="commissions()"
+          [serverError]="modalServerError()"
           [isSaving]="isSaving()"
           (save)="onSaveCommission($event)"
           (closeModal)="closeCommissionModal()"

@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { LucideInbox } from '@lucide/angular';
+import {ChangeDetectionStrategy, Component, input} from '@angular/core';
+import {LucideInbox} from '@lucide/angular';
 
 @Component({
   selector: 'app-ui-empty-state',

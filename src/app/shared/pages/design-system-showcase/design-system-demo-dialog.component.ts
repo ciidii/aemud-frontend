@@ -1,10 +1,6 @@
-import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import {
-  UiBadgeComponent,
-  UiButtonDirective,
-  UiDialogShellComponent,
-} from '../../ui';
+import {DIALOG_DATA, DialogRef} from '@angular/cdk/dialog';
+import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
+import {UiBadgeComponent, UiButtonDirective, UiDialogShellComponent,} from '../../ui';
 
 @Component({
   selector: 'app-design-system-demo-dialog',

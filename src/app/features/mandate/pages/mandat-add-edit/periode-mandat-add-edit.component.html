@@ -18,7 +18,7 @@
         variant="primary"
         size="sm"
         [loading]="isLoading()"
-        [disabled]="periodeMandatForm.invalid"
+        [disabled]="isLoading()"
         (click)="onSubmit()"
       >
         <svg lucideCheck [size]="15" />
@@ -28,6 +28,11 @@
   </app-ui-page-header>
 
   <form (ngSubmit)="onSubmit()" [formGroup]="periodeMandatForm" class="flex flex-col gap-5">
+    @if (serverErrorMessage(); as apiErr) {
+      <app-ui-callout tone="danger" title="Impossible d'enregistrer le mandat">
+        <span>{{ apiErr }}</span>
+      </app-ui-callout>
+    }
     <div class="rounded-lg border border-line bg-surface p-4 @md:p-6 flex flex-col gap-6 shadow-ds-sm">
       <!-- Section 1 : Enveloppe temporelle & identité -->
       <app-ui-section
@@ -50,16 +55,17 @@
 
         <div class="flex flex-col gap-4">
           <div class="grid grid-cols-1 @md:grid-cols-2 gap-4">
+            @let nomErr = getNomError();
             <app-ui-form-field
               label="Nom du mandat"
               htmlFor="nom"
               [required]="true"
-              [error]="periodeMandatForm.get('nom')?.invalid && periodeMandatForm.get('nom')?.touched ? 'Le nom du mandat est requis.' : null"
+              [error]="nomErr"
             >
               <input
                 id="nom"
                 appUiControl
-                [state]="periodeMandatForm.get('nom')?.invalid && periodeMandatForm.get('nom')?.touched ? 'invalid' : 'default'"
+                [state]="nomErr ? 'invalid' : 'default'"
                 formControlName="nom"
                 type="text"
                 placeholder="Ex: Mandat 2025-2026"
@@ -80,73 +86,21 @@
             </app-ui-form-field>
           </div>
 
-          <div class="grid grid-cols-1 @sm:grid-cols-2 gap-4">
-            <app-ui-form-field
-              label="Date de début"
-              htmlFor="dateDebut"
-              [required]="true"
-              [error]="periodeMandatForm.get('dateDebut')?.invalid && periodeMandatForm.get('dateDebut')?.touched ? 'La date de début est requise.' : null"
-            >
-              <input
-                id="dateDebut"
-                appUiControl
-                [state]="periodeMandatForm.get('dateDebut')?.invalid && periodeMandatForm.get('dateDebut')?.touched ? 'invalid' : 'default'"
-                formControlName="dateDebut"
-                type="date"
-              />
-            </app-ui-form-field>
-
-            <app-ui-form-field
-              label="Date de fin"
-              htmlFor="dateFin"
-              [required]="true"
-              [error]="periodeMandatForm.get('dateFin')?.invalid && periodeMandatForm.get('dateFin')?.touched ? 'La date de fin est requise.' : null"
-            >
-              <input
-                id="dateFin"
-                appUiControl
-                [state]="periodeMandatForm.get('dateFin')?.invalid && periodeMandatForm.get('dateFin')?.touched ? 'invalid' : 'default'"
-                formControlName="dateFin"
-                type="date"
-              />
-            </app-ui-form-field>
-          </div>
-
-          @if (periodeMandatForm.get('dateDebut')?.value) {
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-              <span class="inline-flex items-center gap-1 font-medium text-ink-muted">
-                <svg lucideCalendarRange [size]="13" />
-                <span>Durée rapide depuis le début :</span>
-              </span>
-              <button
-                type="button"
-                (click)="applyMandateDurationMonths(6)"
-                class="px-2.5 py-1 rounded-full border border-line bg-subtle hover:border-brand hover:text-brand text-ink-muted font-medium cursor-pointer transition-colors"
-              >
-                6 mois
-              </button>
-              <button
-                type="button"
-                (click)="applyMandateDurationMonths(9)"
-                class="px-2.5 py-1 rounded-full border border-line bg-subtle hover:border-brand hover:text-brand text-ink-muted font-medium cursor-pointer transition-colors"
-              >
-                9 mois (année univ.)
-              </button>
-              <button
-                type="button"
-                (click)="applyMandateDurationMonths(12)"
-                class="px-2.5 py-1 rounded-full border border-line bg-subtle hover:border-brand hover:text-brand text-ink-muted font-medium cursor-pointer transition-colors"
-              >
-                1 an (12 mois)
-              </button>
-              <button
-                type="button"
-                (click)="applyMandateDurationMonths(24)"
-                class="px-2.5 py-1 rounded-full border border-line bg-subtle hover:border-brand hover:text-brand text-ink-muted font-medium cursor-pointer transition-colors"
-              >
-                2 ans
-              </button>
-            </div>
+          <app-timeline-range-picker
+            title="Enveloppe temporelle du mandat"
+            emptyLabel="Aucune période définie"
+            startInputId="dateDebut"
+            endInputId="dateFin"
+            [minDate]="horizonConfig().minDate"
+            [maxDate]="horizonConfig().maxDate"
+            [startDate]="mandateBounds().start"
+            [endDate]="mandateBounds().end"
+            [occupiedRanges]="horizonConfig().occupiedRanges"
+            [presets]="horizonConfig().presets"
+            (rangeChange)="onMandateHorizonChange($event)"
+          />
+          @if (getMandateDatesError(); as mDateErr) {
+            <p class="text-xs font-medium text-danger-700 m-0">{{ mDateErr }}</p>
           }
         </div>
       </app-ui-section>
@@ -234,6 +188,7 @@
                   [mandateStartDate]="bounds.start"
                   [mandateEndDate]="bounds.end"
                   [maxSlotEndDate]="getMaxSlotEndDate(i)"
+                  [siblingOccupiedRanges]="getSiblingOccupiedRanges(i)"
                   (selectPhase)="selectedPhaseIndex.set($event)"
                   (split)="splitPhase($event)"
                   (delete)="removePhase(i)"
@@ -276,7 +231,7 @@
         size="md"
         class="flex-1 @sm:flex-initial"
         [loading]="isLoading()"
-        [disabled]="periodeMandatForm.invalid"
+        [disabled]="isLoading()"
       >
         <svg lucideCheck [size]="16" />
         <span>{{ periodeMandatId() ? 'Mettre à jour le Mandat' : 'Enregistrer le Mandat' }}</span>

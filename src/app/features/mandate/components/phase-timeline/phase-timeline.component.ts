@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import {DecimalPipe} from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,7 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { LucideCircleAlert, LucideCircleCheck, LucidePlus, LucideScissors } from '@lucide/angular';
+import {LucideCircleAlert, LucideCircleCheck, LucidePlus, LucideScissors} from '@lucide/angular';
 import {
   addDaysIso,
   diffDaysInclusive,
