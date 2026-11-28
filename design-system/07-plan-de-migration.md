@@ -48,27 +48,30 @@ Phase 0 (Assainissement) ──> Phase 1 (Socle Tokens & Outils) ──> Phase 2
 - [x] Refondre l'**App Shell** (`layout.component`, `aside-bare.component`, nouvelle **Bottom Navigation Bar mobile** `MobileBottomNavComponent` + **Top Bar contextuelle** avec pilule mandat).
 - [x] Intégrer le basculeur **Light / Dark Mode** persisté (`ThemeService`) dans **Paramétrage → Apparence** (`configuration-page`).
 - [x] Créer le **Component Lab** isolé sur **`/design-system`** (`DesignSystemShowcaseComponent` avec sélecteur de viewport 375px / 768px / Desktop et bascule Light/Dark) pour prévisualiser les nouveaux composants avant leur intégration métier.
-- [ ] Migrer les 20 appels `ToastrService` (`ngx-toastr`) vers `ToastService` (`ngx-sonner`) au fil de la Phase 3.
+- [x] Migrer les appels `ToastrService` (`ngx-toastr`) vers `ToastService` (`ngx-sonner`).
 
 ---
 
-## Phase 3 — Migration des Écrans Prioritaires (Mobile-First)
-*Appliquer le Design System sur les parcours essentiels autour des membres.*
+## Phase 3 — Migration des Écrans Prioritaires (Terminée)
+*Appliquer le Design System sur l'ensemble des parcours applicatifs.*
 
-1. [x] **Auth** (`auth-layout`, `image-panel`, `login`, `password-forgotten`, `first-connection-password`, `change-password`, `signup`, `unauthorized`) : split screen desktop + hero mobile natif, thème Light/Dark, `appUiButton` + `app-ui-card` + `app-ui-form-field`.
-2. [~] **Membres** (`member-list`, `member-detail` avec `<app-ui-tabs>` + modales `<app-ui-dialog-shell>`, `member-dashboard` sur App Shell + KPIs + `<app-ui-data-table>`, restant : `member-add`).
-3. [x] **Gouvernance & Mandats** (`mandate/*` : `periode-mandat-list` sur `<app-ui-data-table>`, `periode-mandat-detail`, `periode-mandat-add-edit`, `phase-edit` et timeline responsive).
-4. [x] **Utilisateurs** (`user/*` : `user-list` KPIs + `<app-ui-data-table>`, `user-details`, `user-add`).
+1. [x] **Auth** (`auth-layout`, `image-panel`, `login`, `password-forgotten`, `first-connection-password`, `change-password`, `unauthorized`) : split screen desktop + hero mobile natif, thème Light/Dark, `appUiButton` + `app-ui-card` + `app-ui-form-field`.
+2. [x] **Membres** (`member-list`, `member-detail` avec `<app-ui-tabs>` + modales `<app-ui-modal>`, `member-add` via `dynamic-form` + `<app-ui-stepper>`, `member-dashboard`).
+3. [x] **Gouvernance & Mandats** (`mandate/*` : `periode-mandat-list` sur `<app-ui-data-table>`, `periode-mandat-detail`, `periode-mandat-add-edit`, `phase-edit`, `phase-timeline` et `timeline-range-picker`).
+4. [x] **Organisation** (`organisation-page`, `club/*`, `commission/*`).
+5. [x] **Paramétrage** (`configuration-page`, `bourse/*`, `form-schema-admin`, `system-settings-admin`).
+6. [x] **Utilisateurs** (`user/*` : `user-list` KPIs + `<app-ui-data-table>`, `user-details` + `/profile`, `user-add`).
 
 ---
 
-## Phase 4 — Paramétrage & Finalisation
+## Phase 4 — Finalisation & Retrait Bootstrap (Terminée hors Storybook optionnel)
 *Terminer la bascule et supprimer définitivement l'ancienne stack.*
 
-- [ ] Migrer **Paramétrage** (`configuration/*`) et **Tableau de bord / Fiche Membre** vers les atomes `shared/ui/` (dont `<app-ui-tabs>`).
-- [ ] Migrer les dernières icônes `bi-*` vers `lucide-angular` et les appels `ToastrService` vers `ToastService`.
-- [ ] **Retirer définitivement** `bootstrap`, `bootstrap-icons`, `@popperjs/core`, `ngx-toastr` et réactiver `preflight: true` dans Tailwind + normaliser `html { font-size: 100%; }` (`1rem = 16px`).
-- [ ] Mettre en place **Storybook** pour documenter les composants `shared/ui/` de façon vivante.
+- [x] Migrer **Paramétrage** (`configuration/*`) et **Organisation** (`organisation/*`) vers les atomes `shared/ui/` (`<app-ui-tabs>`, `<app-ui-data-table>`, `<app-ui-section>`, `appUiControl`).
+- [x] Migrer les dernières icônes `bi-*` (sidebar) vers `@lucide/angular` et finaliser la bascule `ToastrService` → `ToastService` (`ngx-sonner`).
+- [x] Supprimer les anciens composants & SCSS morts (`header`, `confirm-delete-modal`, `info-section`, `modal`, `skeleton-loader`, `assets/scss/*`, `member-detail/*.scss`).
+- [x] **Retirer définitivement** `bootstrap`, `bootstrap-icons`, `@popperjs/core`, `ngx-toastr`, réactiver `tailwindcss/preflight.css` et normaliser `html { font-size: 100%; }`.
+- [ ] Mettre en place **Storybook** pour documenter les composants `shared/ui/` de façon vivante (optionnel).
 
 ---
 

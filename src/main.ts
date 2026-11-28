@@ -2,7 +2,6 @@ import * as Sentry from "@sentry/angular";
 import {environment} from "./environments/environment.development";
 import {AppComponent} from './app/app.component';
 import {provideAnimations} from '@angular/platform-browser/animations';
-import {ToastrModule} from 'ngx-toastr';
 import {ReactiveFormsModule} from '@angular/forms';
 import {bootstrapApplication, BrowserModule, Title} from '@angular/platform-browser';
 import {provideRouter, Router, withViewTransitions} from '@angular/router';
@@ -31,7 +30,8 @@ Sentry.init({
 
 bootstrapApplication(AppComponent, {
   providers: [
-    provideZoneChangeDetection(),importProvidersFrom(BrowserModule, ReactiveFormsModule, ToastrModule.forRoot()),
+    provideZoneChangeDetection(),
+    importProvidersFrom(BrowserModule, ReactiveFormsModule),
     {
       provide: ErrorHandler,
       useValue: Sentry.createErrorHandler({
@@ -43,8 +43,7 @@ bootstrapApplication(AppComponent, {
     },
     {
       provide: APP_INITIALIZER,
-      useFactory: () => () => {
-      },
+      useFactory: () => () => undefined,
       deps: [Sentry.TraceService],
       multi: true,
     },
