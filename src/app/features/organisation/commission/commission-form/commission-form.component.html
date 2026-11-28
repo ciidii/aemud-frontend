@@ -14,6 +14,29 @@
     />
   </app-ui-form-field>
 
+  <app-ui-form-field label="Section de rattachement" htmlFor="commissionSectionSelect" [required]="true">
+    @if (isGlobalScope) {
+      <select id="commissionSectionSelect" appUiControl formControlName="section">
+        <option value="MASCULINE">Section Masculine</option>
+        <option value="FEMININE">Section Féminine</option>
+      </select>
+    } @else {
+      <div class="flex items-center gap-2 pt-1">
+        <app-ui-badge [variant]="restrictedSection === 'FEMININE' ? 'info' : 'brand'" size="sm">
+          {{ restrictedSection === 'FEMININE' ? 'Section Féminine' : 'Section Masculine' }}
+        </app-ui-badge>
+        <span class="text-xs text-ink-muted">Rattachement automatique à votre périmètre.</span>
+      </div>
+    }
+  </app-ui-form-field>
+
+  <app-ui-form-field label="Mode d'accès (Inscription)" htmlFor="commissionAccessModeSelect" [required]="true">
+    <select id="commissionAccessModeSelect" appUiControl formControlName="accessMode">
+      <option value="OPEN">Ouverte (visible et choisie lors de l'inscription)</option>
+      <option value="COOPTATION">Sur cooptation / nomination (masquée à l'inscription)</option>
+    </select>
+  </app-ui-form-field>
+
   <div class="pt-3 border-t border-line flex flex-wrap items-center justify-end gap-2">
     <button type="button" appUiButton variant="secondary" size="sm" (click)="closeModal.emit()">
       Annuler

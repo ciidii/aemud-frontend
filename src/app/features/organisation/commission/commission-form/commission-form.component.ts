@@ -1,17 +1,20 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Commission } from '../../../../core/models/member-data.model';
-import { UiButtonDirective, UiControlDirective, UiFormFieldComponent } from '../../../../shared/ui';
+import { Commission, CommissionAccessMode } from '../../../../core/models/member-data.model';
+import { AemudSection } from '../../../../core/models/user.model';
+import { SessionService } from '../../../../core/services/session.service';
+import { UiBadgeComponent, UiButtonDirective, UiControlDirective, UiFormFieldComponent } from '../../../../shared/ui';
 
 @Component({
   selector: 'app-commission-form',
-  imports: [ReactiveFormsModule, UiFormFieldComponent, UiControlDirective, UiButtonDirective],
+  imports: [ReactiveFormsModule, UiFormFieldComponent, UiControlDirective, UiButtonDirective, UiBadgeComponent],
   templateUrl: './commission-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./commission-form.component.scss'],
 })
 export class CommissionFormComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly sessionService = inject(SessionService);
 
   @Input() commission: Commission | null = null;
   @Input() isSaving = false;
@@ -19,11 +22,22 @@ export class CommissionFormComponent implements OnInit {
   @Output() closeModal = new EventEmitter<void>();
 
   commissionForm!: FormGroup;
+  isGlobalScope = true;
+  restrictedSection: AemudSection | null = null;
 
   ngOnInit(): void {
+    this.isGlobalScope = this.sessionService.isGlobalScope();
+    this.restrictedSection = this.sessionService.getRestrictedSection();
+    const initialSection: AemudSection =
+      this.commission?.section || this.restrictedSection || 'MASCULINE';
+    const initialAccessMode: CommissionAccessMode =
+      this.commission?.accessMode || 'OPEN';
+
     this.commissionForm = this.fb.group({
       id: [this.commission?.id],
       name: [this.commission?.name || '', [Validators.required, Validators.minLength(3)]],
+      section: [{ value: initialSection, disabled: !this.isGlobalScope }, Validators.required],
+      accessMode: [initialAccessMode, Validators.required],
     });
   }
 
@@ -40,6 +54,6 @@ export class CommissionFormComponent implements OnInit {
       this.commissionForm.markAllAsTouched();
       return;
     }
-    this.save.emit(this.commissionForm.value);
+    this.save.emit(this.commissionForm.getRawValue());
   }
 }

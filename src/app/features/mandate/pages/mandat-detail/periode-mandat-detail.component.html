@@ -47,56 +47,58 @@
         </app-ui-badge>
       </ng-container>
 
-      <div actions class="flex flex-wrap items-center gap-2 w-full @md:w-auto">
-        @if (mandat.status !== 'ACTIVE' && !mandat.estActif) {
+      @if (isGlobalScope) {
+        <div actions class="flex flex-wrap items-center gap-2 w-full @md:w-auto">
+          @if (mandat.status !== 'ACTIVE' && !mandat.estActif) {
+            <button
+              type="button"
+              appUiButton
+              variant="accent"
+              size="sm"
+              [loading]="isActivating()"
+              (click)="activateMandat(mandat)"
+            >
+              <svg lucideZap [size]="15" />
+              <span>Définir Actif</span>
+            </button>
+          }
+          @if (mandat.status === 'ACTIVE' || mandat.estActif) {
+            <button
+              type="button"
+              appUiButton
+              variant="secondary"
+              size="sm"
+              [loading]="isUpdatingStatus()"
+              (click)="updateMandatStatus('CLOSED_ARCHIVED')"
+              title="Clôturer et archiver ce mandat"
+            >
+              <svg lucideArchive [size]="15" />
+              <span>Clôturer / Archiver</span>
+            </button>
+          }
           <button
             type="button"
             appUiButton
-            variant="accent"
+            variant="primary"
             size="sm"
-            [loading]="isActivating()"
-            (click)="activateMandat(mandat)"
+            (click)="goToEdit(mandat.id)"
           >
-            <svg lucideZap [size]="15" />
-            <span>Définir Actif</span>
+            <svg lucidePencil [size]="15" />
+            <span>Modifier</span>
           </button>
-        }
-        @if (mandat.status === 'ACTIVE' || mandat.estActif) {
           <button
             type="button"
             appUiButton
-            variant="secondary"
-            size="sm"
-            [loading]="isUpdatingStatus()"
-            (click)="updateMandatStatus('CLOSED_ARCHIVED')"
-            title="Clôturer et archiver ce mandat"
+            variant="danger-soft"
+            size="icon"
+            (click)="openDeleteModal()"
+            title="Supprimer ce mandat"
+            aria-label="Supprimer ce mandat"
           >
-            <svg lucideArchive [size]="15" />
-            <span>Clôturer / Archiver</span>
+            <svg lucideTrash [size]="15" />
           </button>
-        }
-        <button
-          type="button"
-          appUiButton
-          variant="primary"
-          size="sm"
-          (click)="goToEdit(mandat.id)"
-        >
-          <svg lucidePencil [size]="15" />
-          <span>Modifier</span>
-        </button>
-        <button
-          type="button"
-          appUiButton
-          variant="danger-soft"
-          size="icon"
-          (click)="openDeleteModal()"
-          title="Supprimer ce mandat"
-          aria-label="Supprimer ce mandat"
-        >
-          <svg lucideTrash [size]="15" />
-        </button>
-      </div>
+        </div>
+      }
     </app-ui-page-header>
 
     <div class="flex flex-col gap-6">
@@ -181,10 +183,12 @@
             title="Aucune phase définie"
             description="Ce mandat ne comporte encore aucune phase planifiée sur son axe temporel."
           >
-            <button actions type="button" appUiButton variant="primary" size="sm" (click)="goToEdit(mandat.id)">
-              <svg lucidePencil [size]="14" />
-              <span>Découper sur la frise</span>
-            </button>
+            @if (isGlobalScope) {
+              <button actions type="button" appUiButton variant="primary" size="sm" (click)="goToEdit(mandat.id)">
+                <svg lucidePencil [size]="14" />
+                <span>Découper sur la frise</span>
+              </button>
+            }
           </app-ui-empty-state>
         } @else {
           <div class="relative pl-6 sm:pl-8 flex flex-col gap-4">
@@ -209,7 +213,7 @@
                     </span>
                   </div>
 
-                  @if (mandat.status !== 'CLOSED_ARCHIVED') {
+                  @if (isGlobalScope && mandat.status !== 'CLOSED_ARCHIVED') {
                     <button
                       type="button"
                       appUiButton
@@ -342,71 +346,73 @@
                       }
                     </div>
 
-                    <!-- Actions phase -->
-                    <div class="pt-2 border-t border-line flex flex-wrap items-center gap-2">
-                      @if (!item.campaignOpen) {
-                        <button
-                          type="button"
-                          appUiButton
-                          variant="primary"
-                          size="sm"
-                          (click)="openCampaignModal(phase)"
-                          title="Ouvrir la campagne d'inscription"
-                        >
-                          <svg lucideMegaphone [size]="14" />
-                          <span>Lancer Campagne</span>
-                        </button>
-                      } @else {
-                        <button
-                          type="button"
-                          appUiButton
-                          variant="accent"
-                          size="sm"
-                          (click)="openProlongModal(phase)"
-                          title="Prolonger exceptionnellement la campagne avec motif"
-                        >
-                          <svg lucideCalendarPlus [size]="14" />
-                          <span>Prolonger</span>
-                        </button>
-                        <button
-                          type="button"
-                          appUiButton
-                          variant="danger-soft"
-                          size="sm"
-                          (click)="closeCampaign(phase)"
-                          title="Fermer la fenêtre d'inscription"
-                        >
-                          <svg lucideLock [size]="14" />
-                          <span>Fermer inscriptions</span>
-                        </button>
-                      }
+                    <!-- Actions phase (réservées au périmètre GLOBAL car le calendrier est partagé) -->
+                    @if (isGlobalScope) {
+                      <div class="pt-2 border-t border-line flex flex-wrap items-center gap-2">
+                        @if (!item.campaignOpen) {
+                          <button
+                            type="button"
+                            appUiButton
+                            variant="primary"
+                            size="sm"
+                            (click)="openCampaignModal(phase)"
+                            title="Ouvrir la campagne d'inscription"
+                          >
+                            <svg lucideMegaphone [size]="14" />
+                            <span>Lancer Campagne</span>
+                          </button>
+                        } @else {
+                          <button
+                            type="button"
+                            appUiButton
+                            variant="accent"
+                            size="sm"
+                            (click)="openProlongModal(phase)"
+                            title="Prolonger exceptionnellement la campagne avec motif"
+                          >
+                            <svg lucideCalendarPlus [size]="14" />
+                            <span>Prolonger</span>
+                          </button>
+                          <button
+                            type="button"
+                            appUiButton
+                            variant="danger-soft"
+                            size="sm"
+                            (click)="closeCampaign(phase)"
+                            title="Fermer la fenêtre d'inscription"
+                          >
+                            <svg lucideLock [size]="14" />
+                            <span>Fermer inscriptions</span>
+                          </button>
+                        }
 
-                      @if (phase.status !== 'CLOSED' && phase.status !== 'PASSED') {
-                        <button
-                          type="button"
+                        @if (phase.status !== 'CLOSED' && phase.status !== 'PASSED') {
+                          <button
+                            type="button"
+                            appUiButton
+                            variant="secondary"
+                            size="sm"
+                            (click)="openClosePhaseModal(phase)"
+                            title="Clôturer cette phase et préparer la suivante"
+                          >
+                            <svg lucideCheckCircle2 [size]="14" />
+                            <span>Clôturer la phase</span>
+                          </button>
+                        }
+
+                        <a
+                          [routerLink]="['/phases', 'edit', phase.id]"
+                          [queryParams]="{ periodeMandatId: mandat.id }"
                           appUiButton
                           variant="secondary"
                           size="sm"
-                          (click)="openClosePhaseModal(phase)"
-                          title="Clôturer cette phase et préparer la suivante"
+                          class="ml-auto"
                         >
-                          <svg lucideCheckCircle2 [size]="14" />
-                          <span>Clôturer la phase</span>
-                        </button>
-                      }
-
-                      <a
-                        [routerLink]="['/phases', 'edit', phase.id]"
-                        [queryParams]="{ periodeMandatId: mandat.id }"
-                        appUiButton
-                        variant="secondary"
-                        size="sm"
-                        class="ml-auto"
-                      >
-                        <svg lucidePencil [size]="14" />
-                        <span>Modifier</span>
-                      </a>
-                    </div>
+                          <svg lucidePencil [size]="14" />
+                          <span>Modifier</span>
+                        </a>
+                      </div>
+                    }
                   </div>
                 </div>
               }

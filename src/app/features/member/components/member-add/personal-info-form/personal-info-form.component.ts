@@ -12,6 +12,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { Subscription } from 'rxjs';
+import { SessionService } from '../../../../../core/services/session.service';
 import { UiControlDirective, UiFormFieldComponent } from '../../../../../shared/ui';
 
 @Component({
@@ -35,17 +36,19 @@ import { UiControlDirective, UiFormFieldComponent } from '../../../../../shared/
 })
 export class PersonalInfoFormComponent implements ControlValueAccessor, OnInit, OnDestroy, Validator {
   private readonly fb = inject(FormBuilder);
+  private readonly sessionService = inject(SessionService);
   private sub?: Subscription;
 
   personalInfoForm!: FormGroup;
   private onTouched?: () => void;
 
   ngOnInit(): void {
+    const restricted = this.sessionService.getRestrictedSection();
     this.personalInfoForm = this.fb.group({
       name: ['', [Validators.required, Validators.minLength(3)]],
       firstname: ['', [Validators.required, Validators.minLength(3)]],
       nationality: ['', [Validators.required, Validators.minLength(3)]],
-      gender: ['', Validators.required],
+      gender: [{ value: restricted === 'FEMININE' ? 'FEMME' : restricted === 'MASCULINE' ? 'HOMME' : '', disabled: !!restricted }, Validators.required],
       birthday: ['', Validators.required],
       maritalStatus: ['', Validators.required],
     });
@@ -73,7 +76,7 @@ export class PersonalInfoFormComponent implements ControlValueAccessor, OnInit, 
 
   registerOnChange(fn: (val: Record<string, unknown>) => void): void {
     this.sub?.unsubscribe();
-    this.sub = this.personalInfoForm.valueChanges.subscribe(fn);
+    this.sub = this.personalInfoForm.valueChanges.subscribe(() => fn(this.personalInfoForm.getRawValue()));
   }
 
   registerOnTouched(fn: () => void): void {

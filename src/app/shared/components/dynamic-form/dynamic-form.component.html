@@ -14,22 +14,9 @@
       <div class="rounded-lg border border-line bg-surface overflow-hidden shadow-ds-sm">
         <!-- En-tête de l'étape active -->
         <header class="px-4 py-3.5 @md:px-6 @md:py-4 border-b border-line bg-subtle/30 flex items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2 min-w-0">
-            @if (isStepper && wizardSteps.length > 1) {
-              <app-ui-badge variant="brand" size="sm">
-                Étape {{ currentStepIndex + 1 }}/{{ wizardSteps.length }}
-              </app-ui-badge>
-            }
-            <h3 class="font-display text-base @md:text-lg font-bold text-ink m-0 truncate">
-              {{ currentStep.title }}
-            </h3>
-          </div>
-
-          @if (!currentStep.isReview && totalFieldsInCurrentStep > 0) {
-            <app-ui-badge variant="neutral" size="sm" class="hidden @sm:inline-flex shrink-0">
-              {{ totalFieldsInCurrentStep }} champ{{ totalFieldsInCurrentStep > 1 ? 's' : '' }}
-            </app-ui-badge>
-          }
+          <h3 class="font-display text-base @md:text-lg font-bold text-ink m-0 truncate">
+            {{ currentStep.title }}
+          </h3>
         </header>
 
         <div class="p-4 @md:p-6">
@@ -38,7 +25,7 @@
               @for (group of currentStep.groups; track group.id; let gIdx = $index) {
                 <div [class.pt-6]="gIdx > 0" [class.border-t]="gIdx > 0" [class.border-line]="gIdx > 0">
                   @if (isPivotGroup(group)) {
-                    <app-ui-section title="Statut du membre" subtitle="Le formulaire s'adapte automatiquement selon le profil sélectionné." surface="plain">
+                    <app-ui-section title="Statut du membre" surface="plain">
                       <div class="grid grid-cols-1 @sm:grid-cols-2 gap-3">
                         <app-ui-choice-card
                           title="Étudiant actif"
@@ -68,7 +55,7 @@
                       <div class="grid grid-cols-1 @md:grid-cols-2 gap-4">
                         @for (field of group.fields; track field.key) {
                           <div [class]="field.type === 'TEXTAREA' || field.type === 'MULTI_SELECT' ? '@md:col-span-2' : ''">
-                            <app-dynamic-field [field]="field" [formGroup]="form" />
+                            <app-dynamic-field [field]="getFieldForRender(field)" [formGroup]="form" />
                           </div>
                         }
                       </div>
@@ -160,71 +147,55 @@
       </div>
 
       <!-- Pied de navigation du stepper -->
-      <div class="rounded-lg border border-line bg-surface overflow-hidden shadow-ds-sm">
-        <div class="h-1 w-full bg-subtle" aria-hidden="true">
-          <div class="h-full bg-brand transition-all duration-200" [style.width.%]="progressPercentage"></div>
-        </div>
+      <div class="rounded-lg border border-line bg-surface px-4 py-3.5 @md:px-6 shadow-ds-sm flex items-center justify-between gap-3">
+        <button
+          type="button"
+          appUiButton
+          variant="secondary"
+          size="md"
+          [disabled]="currentStepIndex === 0"
+          (click)="previousStep()"
+        >
+          <svg lucideArrowLeft [size]="15" />
+          <span>Précédent</span>
+        </button>
 
-        <div class="px-4 py-3.5 @md:px-6 flex flex-col @sm:flex-row items-center justify-between gap-3">
+        @if (!isLastStep) {
           <button
             type="button"
             appUiButton
-            variant="secondary"
+            variant="primary"
             size="md"
-            class="w-full @sm:w-auto order-2 @sm:order-1"
-            [disabled]="currentStepIndex === 0"
-            (click)="previousStep()"
+            [loading]="isCurrentStepPending"
+            (click)="nextStep()"
           >
-            <svg lucideArrowLeft [size]="15" />
-            <span>Précédent</span>
-          </button>
-
-          <span class="text-xs font-medium text-ink-muted order-3 @sm:order-2 whitespace-nowrap">
-            Étape <strong class="text-ink">{{ currentStepIndex + 1 }}</strong> / <strong class="text-ink">{{ wizardSteps.length }}</strong>
-            <span class="ml-1.5 font-mono text-brand font-semibold">{{ progressPercentage }}%</span>
-          </span>
-
-          <div class="w-full @sm:w-auto order-1 @sm:order-3">
-            @if (!isLastStep) {
-              <button
-                type="button"
-                appUiButton
-                variant="primary"
-                size="md"
-                class="w-full @sm:w-auto"
-                [loading]="isCurrentStepPending"
-                (click)="nextStep()"
-              >
-                <span>
-                  {{
-                    isCurrentStepPending
-                      ? 'Vérification...'
-                      : currentStepIndex === wizardSteps.length - 2 && showReviewStep
-                        ? 'Vérifier le dossier'
-                        : 'Continuer'
-                  }}
-                </span>
-                @if (!isCurrentStepPending) {
-                  <svg lucideArrowRight [size]="15" />
-                }
-              </button>
-            } @else {
-              <button
-                type="submit"
-                appUiButton
-                variant="primary"
-                size="md"
-                class="w-full @sm:w-auto"
-                [loading]="isSubmitting || form.pending"
-              >
-                @if (!isSubmitting && !form.pending) {
-                  <svg lucideCheckCircle2 [size]="16" />
-                }
-                <span>{{ submitButtonText }}</span>
-              </button>
+            <span>
+              {{
+                isCurrentStepPending
+                  ? 'Vérification...'
+                  : currentStepIndex === wizardSteps.length - 2 && showReviewStep
+                    ? 'Vérifier le dossier'
+                    : 'Suivant'
+              }}
+            </span>
+            @if (!isCurrentStepPending) {
+              <svg lucideArrowRight [size]="15" />
             }
-          </div>
-        </div>
+          </button>
+        } @else {
+          <button
+            type="submit"
+            appUiButton
+            variant="primary"
+            size="md"
+            [loading]="isSubmitting || form.pending"
+          >
+            @if (!isSubmitting && !form.pending) {
+              <svg lucideCheckCircle2 [size]="16" />
+            }
+            <span>{{ submitButtonText }}</span>
+          </button>
+        }
       </div>
     </form>
   }

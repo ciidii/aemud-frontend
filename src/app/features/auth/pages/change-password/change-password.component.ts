@@ -4,10 +4,12 @@ import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { FormErrorService } from '../../../../core/services/form-error.service';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { SessionService } from '../../../../core/services/session.service';
 import {
   ValidationMessageComponent,
 } from '../../../../shared/components/validation-message/validation-message.component';
 import { UiButtonDirective, UiCardComponent, UiFormFieldComponent } from '../../../../shared/ui';
+import { UserService } from '../../../user/services/user.service';
 import { AuthHttpService } from '../../services/auth-http.service';
 import { passwordMatchValidator } from '../first-connection-password/first-connection-password.component';
 
@@ -31,6 +33,8 @@ export class ChangePasswordComponent implements OnInit {
   private formBuilder = inject(FormBuilder);
   private router = inject(Router);
   private authService = inject(AuthHttpService);
+  private userService = inject(UserService);
+  private sessionService = inject(SessionService);
   private formErrorService = inject(FormErrorService);
   private notificationService = inject(NotificationService);
 
@@ -50,15 +54,27 @@ export class ChangePasswordComponent implements OnInit {
       this.formGroup.markAllAsTouched();
       return;
     }
-    this.isLoading.set(true);
+    const currentUser = this.sessionService.getCurrentUser();
+    if (!currentUser?.id) {
+      this.notificationService.showWarning('Veuillez vous reconnecter pour modifier votre mot de passe.');
+      this.router.navigateByUrl('/auth/login');
+      return;
+    }
 
-    this.authService
-      .firstConnectionPasswordChange(this.formGroup.value)
+    this.isLoading.set(true);
+    const { oldPassword, newPassword, confirmPassword } = this.formGroup.value;
+
+    this.userService
+      .changePassword(currentUser.id, {
+        oldPassword,
+        password: newPassword,
+        confirmPassword,
+      })
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
         next: () => {
-          this.notificationService.showSuccess('Mot de passe changé avec succès !');
-          this.router.navigateByUrl('/auth/login');
+          this.notificationService.showSuccess('Mot de passe changé avec succès ! Veuillez vous reconnecter.');
+          this.authService.logout().subscribe();
         },
         error: err => {
           this.formErrorService.handleServerErrors(err, this.formGroup);

@@ -3,6 +3,7 @@ import { BehaviorSubject, map, tap } from 'rxjs';
 import { MemberHttpService, MemberSegmentsSummary } from './member.http.service';
 import { MemberDataResponse } from '../../../core/models/member-data.model';
 import { MemberSegment, SearchParams } from '../../../core/models/SearchParams';
+import { AemudSection } from '../../../core/models/user.model';
 
 export type SortDirection = 'asc' | 'desc' | '';
 
@@ -22,6 +23,7 @@ export class MemberStateService {
     rpp: 10,
     keyword: null,
     segment: 'ALL',
+    section: null,
     status: null,
     club: [],
     commission: [],
@@ -84,9 +86,17 @@ export class MemberStateService {
   }
 
   fetchSegmentsSummary() {
-    return this.memberHttpService.getSegmentsSummary().pipe(
+    const currentSection = this._searchMemberParamsObject$.getValue().section ?? null;
+    return this.memberHttpService.getSegmentsSummary(currentSection).pipe(
       tap(summary => this._segmentsSummarySubject.next(summary))
     );
+  }
+
+  setSectionFilter(section: AemudSection | null): void {
+    this.clearSelection();
+    this.updateSearchParams({ section, page: 1 });
+    this.fetchSegmentsSummary().subscribe();
+    this.fetchMembers().subscribe();
   }
 
   setSegment(segment: MemberSegment): void {

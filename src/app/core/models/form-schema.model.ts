@@ -1,3 +1,6 @@
+import {CommissionAccessMode} from './member-data.model';
+import {AemudSection} from './user.model';
+
 export type FieldCategory = 'CORE' | 'PRESET' | 'CUSTOM';
 
 export type FieldType =
@@ -27,6 +30,8 @@ export interface VisibilityCondition {
 export interface FieldOption {
   value: string;
   label: string;
+  section?: AemudSection;
+  accessMode?: CommissionAccessMode;
 }
 
 export interface PureReferentials {

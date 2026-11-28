@@ -1,5 +1,5 @@
 import {inject, Injectable} from '@angular/core';
-import {HttpClient, HttpHeaders, HttpResponse} from "@angular/common/http";
+import {HttpClient, HttpHeaders, HttpParams, HttpResponse} from "@angular/common/http";
 import {environment} from "../../../../environments/environment";
 import {MemberDataResponse, RegistrationResponse} from "../../../core/models/member-data.model";
 import {map, Observable} from "rxjs";
@@ -8,6 +8,7 @@ import {ResponseEntityApi} from "../../../core/models/response-entity-api";
 import {RegistrationModel} from "../../../core/models/RegistrationModel";
 import {MandateTimelineItem} from "../../../core/models/timeline.model";
 import {SearchParams} from "../../../core/models/SearchParams";
+import {AemudSection} from "../../../core/models/user.model";
 import {ResponsePageableApi} from "../../../core/models/response-pageable-api";
 import {MemberExportRequestDto} from "../../../core/models/member-export-request.model";
 
@@ -31,9 +32,13 @@ export class MemberHttpService {
     return this.httpClient.post<ResponsePageableApi<MemberDataResponse[]>>(`${environment.API_URL}/members/search`, searchParams);
   }
 
-  getSegmentsSummary(): Observable<MemberSegmentsSummary> {
+  getSegmentsSummary(section?: AemudSection | null): Observable<MemberSegmentsSummary> {
+    let params = new HttpParams();
+    if (section) {
+      params = params.set('section', section);
+    }
     return this._http
-      .get<ResponseEntityApi<MemberSegmentsSummary>>(`${this._url}/segments-summary`)
+      .get<ResponseEntityApi<MemberSegmentsSummary>>(`${this._url}/segments-summary`, { params })
       .pipe(map(res => res.data));
   }
 

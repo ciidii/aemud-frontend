@@ -39,8 +39,64 @@
       (sortChange)="toggleSort($event)"
       (retry)="loadCommissions()"
     >
+      @if (isGlobalScope) {
+        <div table-filters class="flex items-center gap-1.5">
+          <button
+            type="button"
+            (click)="sectionFilter.set('ALL')"
+            class="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer"
+            [class.bg-brand]="sectionFilter() === 'ALL'"
+            [class.text-white]="sectionFilter() === 'ALL'"
+            [class.border-brand]="sectionFilter() === 'ALL'"
+            [class.bg-subtle]="sectionFilter() !== 'ALL'"
+            [class.text-ink-muted]="sectionFilter() !== 'ALL'"
+            [class.border-line]="sectionFilter() !== 'ALL'"
+          >
+            Toutes
+          </button>
+          <button
+            type="button"
+            (click)="sectionFilter.set('MASCULINE')"
+            class="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer"
+            [class.bg-brand]="sectionFilter() === 'MASCULINE'"
+            [class.text-white]="sectionFilter() === 'MASCULINE'"
+            [class.border-brand]="sectionFilter() === 'MASCULINE'"
+            [class.bg-subtle]="sectionFilter() !== 'MASCULINE'"
+            [class.text-ink-muted]="sectionFilter() !== 'MASCULINE'"
+            [class.border-line]="sectionFilter() !== 'MASCULINE'"
+          >
+            Masculine
+          </button>
+          <button
+            type="button"
+            (click)="sectionFilter.set('FEMININE')"
+            class="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer"
+            [class.bg-brand]="sectionFilter() === 'FEMININE'"
+            [class.text-white]="sectionFilter() === 'FEMININE'"
+            [class.border-brand]="sectionFilter() === 'FEMININE'"
+            [class.bg-subtle]="sectionFilter() !== 'FEMININE'"
+            [class.text-ink-muted]="sectionFilter() !== 'FEMININE'"
+            [class.border-line]="sectionFilter() !== 'FEMININE'"
+          >
+            Féminine
+          </button>
+        </div>
+      }
+
       <ng-template appTableCell="name" let-commission>
         <span class="font-display font-semibold text-sm text-ink">{{ commission.name }}</span>
+      </ng-template>
+
+      <ng-template appTableCell="section" let-commission>
+        <app-ui-badge [variant]="commission.section === 'FEMININE' ? 'info' : 'brand'" size="sm">
+          {{ commission.section === 'FEMININE' ? 'Section Féminine' : 'Section Masculine' }}
+        </app-ui-badge>
+      </ng-template>
+
+      <ng-template appTableCell="accessMode" let-commission>
+        <app-ui-badge [variant]="commission.accessMode === 'COOPTATION' ? 'warning' : 'success'" size="sm">
+          {{ commission.accessMode === 'COOPTATION' ? 'Sur cooptation' : 'Ouverte' }}
+        </app-ui-badge>
       </ng-template>
 
       <ng-template appTableCell="actions" let-commission>
@@ -72,7 +128,17 @@
 
       <ng-template appTableMobileCard let-commission>
         <div class="flex items-center justify-between gap-3">
-          <span class="font-display font-bold text-sm text-ink truncate">{{ commission.name }}</span>
+          <div class="min-w-0 flex flex-col gap-1">
+            <span class="font-display font-bold text-sm text-ink truncate">{{ commission.name }}</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <app-ui-badge [variant]="commission.section === 'FEMININE' ? 'info' : 'brand'" size="sm">
+                {{ commission.section === 'FEMININE' ? 'Section Féminine' : 'Section Masculine' }}
+              </app-ui-badge>
+              <app-ui-badge [variant]="commission.accessMode === 'COOPTATION' ? 'warning' : 'success'" size="sm">
+                {{ commission.accessMode === 'COOPTATION' ? 'Sur cooptation' : 'Ouverte' }}
+              </app-ui-badge>
+            </div>
+          </div>
           <div class="flex items-center gap-1 shrink-0">
             <button
               type="button"

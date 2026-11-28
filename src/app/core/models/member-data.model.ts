@@ -1,11 +1,13 @@
 import {BourseModel} from "./bourse.model";
 import {RegistrationModel} from "./RegistrationModel";
 import {RegistrationOverview} from "./timeline.model";
+import {AemudSection} from "./user.model";
 
 export type MemberStatusType = 'ACTIVE' | 'INACTIVE' | 'ALUMNI' | 'SUSPENDED' | 'HONORARY' | 'ARCHIVED';
 
 export interface MemberDataResponse {
   id: string;
+  section?: AemudSection;
   memberNumber?: string;
   status?: MemberStatusType | string;
   isStudent?: boolean;
@@ -93,10 +95,14 @@ export interface Club {
   members: string[];
 }
 
+export type CommissionAccessMode = 'OPEN' | 'COOPTATION';
+
 export interface Commission {
   members: string[];
   id: string;
   name: string;
+  section?: AemudSection;
+  accessMode?: CommissionAccessMode;
 }
 
 export interface RegistrationResponse {

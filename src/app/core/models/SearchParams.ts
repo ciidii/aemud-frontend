@@ -1,3 +1,5 @@
+import {AemudSection} from './user.model';
+
 export type MemberSegment =
   | 'ALL'
   | 'STUDENTS'
@@ -10,6 +12,7 @@ export interface SearchParams {
   rpp: number;
   keyword: string | null;
   segment?: MemberSegment | null;
+  section?: AemudSection | null;
   status?: string | null;
   club: string[];
   commission: string[];

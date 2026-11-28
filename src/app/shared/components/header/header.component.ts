@@ -51,6 +51,18 @@ export class HeaderComponent implements OnInit {
     return user?.username || 'Utilisateur';
   }
 
+  get userRoleLabel(): string {
+    return this.sessionService.getRoleLabel();
+  }
+
+  get sectionScopeLabel(): string {
+    return this.sessionService.getSectionLabel();
+  }
+
+  get isGlobalScope(): boolean {
+    return this.sessionService.isGlobalScope();
+  }
+
   onMandatChange(mandat: PeriodeMandatDto | null): void {
     if (!mandat) {
       this.appStateService.setSelectedMandat(null);

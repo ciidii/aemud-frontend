@@ -37,7 +37,9 @@ import { combineLatest, firstValueFrom, forkJoin, map, Observable, Subject, take
 import { MemberDataResponse } from '../../../../core/models/member-data.model';
 import { RegistrationModel } from '../../../../core/models/RegistrationModel';
 import { MemberSegment, SearchParams } from '../../../../core/models/SearchParams';
+import { AemudSection } from '../../../../core/models/user.model';
 import { AppStateService } from '../../../../core/services/app-state.service';
+import { SessionService } from '../../../../core/services/session.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import {
   UiAvatarComponent,
@@ -216,10 +218,15 @@ export class MemberListComponent implements OnInit, OnDestroy {
   private memberStateService = inject(MemberStateService);
   private memberHttpService = inject(MemberHttpService);
   private appStateService = inject(AppStateService);
+  private sessionService = inject(SessionService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private toast = inject(ToastService);
   private destroy$ = new Subject<void>();
+
+  readonly isGlobalScope = this.sessionService.isGlobalScope();
+  readonly sectionScopeLabel = this.sessionService.getSectionLabel();
+  readonly activeSection = signal<AemudSection | null>(null);
 
   constructor() {
     this.members$ = this.memberStateService.paginatedMembers$;
@@ -276,6 +283,7 @@ export class MemberListComponent implements OnInit, OnDestroy {
       .subscribe(params => {
         const segment = params.segment ?? 'ALL';
         this.activeSegment.set(segment);
+        this.activeSection.set(params.section ?? null);
         this.searchKeyword.set(params.keyword ?? '');
         this.activeChips.set(this.buildActiveFilterChips(params));
 
@@ -329,6 +337,14 @@ export class MemberListComponent implements OnInit, OnDestroy {
     }
     this.activeSegment.set(nextSegment);
     this.memberStateService.setSegment(nextSegment);
+  }
+
+  onSectionFilterChange(section: AemudSection | null): void {
+    if (!this.isGlobalScope || section === this.activeSection()) {
+      return;
+    }
+    this.activeSection.set(section);
+    this.memberStateService.setSectionFilter(section);
   }
 
   @HostListener('document:click')
@@ -460,6 +476,10 @@ export class MemberListComponent implements OnInit, OnDestroy {
   }
 
   removeChip(chip: MemberFilterChip): void {
+    if (chip.key === 'section') {
+      this.onSectionFilterChange(null);
+      return;
+    }
     const resetPatches: Record<string, Partial<SearchParams>> = {
       keyword: { keyword: null },
       status: { status: null },
@@ -480,9 +500,11 @@ export class MemberListComponent implements OnInit, OnDestroy {
   }
 
   resetFilters(): void {
+    this.activeSection.set(null);
     this.memberStateService.updateSearchParams({
       page: 1,
       keyword: null,
+      section: null,
       status: null,
       paymentStatus: '',
       registrationStatus: null,
@@ -492,11 +514,19 @@ export class MemberListComponent implements OnInit, OnDestroy {
       mandatIds: [],
       phaseIds: [],
     });
+    this.memberStateService.fetchSegmentsSummary().subscribe();
     this.memberStateService.fetchMembers().subscribe();
   }
 
   private buildActiveFilterChips(params: Partial<SearchParams>): MemberFilterChip[] {
     const chips: MemberFilterChip[] = [];
+
+    if (params.section) {
+      chips.push({
+        key: 'section',
+        label: params.section === 'FEMININE' ? 'Section : Féminine' : 'Section : Masculine',
+      });
+    }
 
     if (params.keyword?.trim()) {
       chips.push({ key: 'keyword', label: `Recherche : "${params.keyword}"` });

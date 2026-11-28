@@ -683,6 +683,8 @@
     (save)="handleSaveEngagements($event)"
     [memberClubs]="member()!.clubs || []"
     [memberCommissions]="member()!.commissions || []"
+    [memberSection]="member()!.section"
+    [memberGender]="member()!.personalInfo?.gender"
   />
 }
 

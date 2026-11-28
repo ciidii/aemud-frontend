@@ -14,6 +14,7 @@ import {
 import { forkJoin } from 'rxjs';
 import { MemberDataResponse } from '../../../../core/models/member-data.model';
 import { ResponsePageableApi } from '../../../../core/models/response-pageable-api';
+import { SectionScope } from '../../../../core/models/user.model';
 import { SessionService } from '../../../../core/services/session.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import {
@@ -80,6 +81,7 @@ export class UserAddComponent implements OnInit {
 
   initialUserRoles: string[] = [];
   initialForcePasswordChange = true;
+  initialSectionScope: SectionScope = 'MASCULINE';
   roleDefinitions: { value: string; label: string; description: string }[] = [];
   canManageSuperAdmin = false;
 
@@ -101,8 +103,9 @@ export class UserAddComponent implements OnInit {
   private initializeRoles(): void {
     const allRoles = [
       { value: 'USER', label: 'Utilisateur', description: 'Accès standard aux fonctionnalités de base.' },
-      { value: 'ADMIN', label: 'Administrateur', description: 'Gestion des utilisateurs et configuration globale.' },
-      { value: 'SUPER_ADMIN', label: 'Super Admin', description: 'Accès total au système.' },
+      { value: 'SECRETAIRE_GENERAL', label: 'Secrétaire Général', description: 'Gestion des membres et suivi administratif.' },
+      { value: 'ADMIN', label: 'Amir / Administrateur', description: 'Supervision administrative, utilisateurs et pilotage.' },
+      { value: 'SUPER_ADMIN', label: 'Super Admin (CTIC)', description: 'Accès technique et gouvernance globale.' },
       { value: 'GUEST', label: 'Invité', description: 'Accès limité en lecture seule.' },
     ];
 
@@ -117,6 +120,7 @@ export class UserAddComponent implements OnInit {
       roles: [[], Validators.required],
       memberSearch: [''],
       forcePasswordChange: [true],
+      sectionScope: ['MASCULINE' as SectionScope],
     });
   }
 
@@ -139,6 +143,7 @@ export class UserAddComponent implements OnInit {
       next: resp => {
         this.initialUserRoles = resp.data.roles;
         this.initialForcePasswordChange = resp.data.forcePasswordChange;
+        this.initialSectionScope = resp.data.sectionScope ?? 'MASCULINE';
 
         this.patchForm(resp.data);
         if (resp.data.memberId) {
@@ -175,6 +180,7 @@ export class UserAddComponent implements OnInit {
       memberId: user.memberId,
       roles: user.roles,
       forcePasswordChange: user.forcePasswordChange,
+      sectionScope: user.sectionScope ?? 'MASCULINE',
     });
     if (this.isEditMode()) {
       this.form.get('memberSearch')?.disable();
@@ -200,9 +206,15 @@ export class UserAddComponent implements OnInit {
 
   selectMember(member: MemberDataResponse): void {
     this.selectedMember.set(member);
+    const defaultScope: SectionScope =
+      member.section ||
+      ((member.personalInfo?.gender || '').toUpperCase().startsWith('F') ? 'FEMININE' : 'MASCULINE');
     this.form.patchValue({
       memberId: member.id,
       memberSearch: `${member.personalInfo.firstname} ${member.personalInfo.name} (${member.contactInfo.email})`,
+      sectionScope: this.form.get('sectionScope')?.value === 'GLOBAL' && this.canManageSuperAdmin
+        ? 'GLOBAL'
+        : defaultScope,
     });
     this.memberResults.set([]);
   }
@@ -239,13 +251,18 @@ export class UserAddComponent implements OnInit {
       const observables = [];
       const newRoles = this.form.value.roles;
       const newForcePasswordChange = this.form.value.forcePasswordChange;
+      const newSectionScope = this.form.value.sectionScope as SectionScope;
 
-      if (JSON.stringify([...newRoles].sort()) !== JSON.stringify([...this.initialUserRoles].sort())) {
+      if (this.canManageSuperAdmin && JSON.stringify([...newRoles].sort()) !== JSON.stringify([...this.initialUserRoles].sort())) {
         observables.push(this.userService.updateRoles(id, newRoles));
       }
 
       if (newForcePasswordChange !== this.initialForcePasswordChange) {
         observables.push(this.userService.forcePasswordChange(id, newForcePasswordChange));
+      }
+
+      if (this.canManageSuperAdmin && newSectionScope && newSectionScope !== this.initialSectionScope) {
+        observables.push(this.userService.updateSectionScope(id, newSectionScope));
       }
 
       if (observables.length === 0) {
@@ -272,6 +289,7 @@ export class UserAddComponent implements OnInit {
         memberId: this.form.value.memberId,
         roles: this.form.value.roles,
         forcePasswordChange: this.form.value.forcePasswordChange,
+        sectionScope: this.form.value.sectionScope,
       };
 
       this.userService.createUser(payload).subscribe({

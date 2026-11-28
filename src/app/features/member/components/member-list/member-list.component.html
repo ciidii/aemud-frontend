@@ -7,6 +7,9 @@
     subtitle="Consultez et pilotez vos adhérents par segment métier : étudiants, encaissements, alumni et relances."
   >
     <ng-container title-meta>
+      @if (!isGlobalScope) {
+        <app-ui-badge variant="info" size="sm">{{ sectionScopeLabel }}</app-ui-badge>
+      }
       @if ((totalItems$ | async); as total) {
         <app-ui-badge variant="brand" [dot]="true">
           {{ total }} membre{{ total > 1 ? 's' : '' }}
@@ -106,6 +109,49 @@
     (pageChange)="onPageChange($event)"
     (pageSizeChange)="onPageSizeChange($event)"
   >
+    @if (isGlobalScope) {
+      <div table-filters class="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          (click)="onSectionFilterChange(null)"
+          class="px-2.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
+          [class.bg-brand]="activeSection() === null"
+          [class.text-white]="activeSection() === null"
+          [class.border-brand]="activeSection() === null"
+          [class.bg-subtle]="activeSection() !== null"
+          [class.text-ink-muted]="activeSection() !== null"
+          [class.border-line]="activeSection() !== null"
+        >
+          Toutes sections
+        </button>
+        <button
+          type="button"
+          (click)="onSectionFilterChange('MASCULINE')"
+          class="px-2.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
+          [class.bg-brand]="activeSection() === 'MASCULINE'"
+          [class.text-white]="activeSection() === 'MASCULINE'"
+          [class.border-brand]="activeSection() === 'MASCULINE'"
+          [class.bg-subtle]="activeSection() !== 'MASCULINE'"
+          [class.text-ink-muted]="activeSection() !== 'MASCULINE'"
+          [class.border-line]="activeSection() !== 'MASCULINE'"
+        >
+          Section Masculine
+        </button>
+        <button
+          type="button"
+          (click)="onSectionFilterChange('FEMININE')"
+          class="px-2.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
+          [class.bg-brand]="activeSection() === 'FEMININE'"
+          [class.text-white]="activeSection() === 'FEMININE'"
+          [class.border-brand]="activeSection() === 'FEMININE'"
+          [class.bg-subtle]="activeSection() !== 'FEMININE'"
+          [class.text-ink-muted]="activeSection() !== 'FEMININE'"
+          [class.border-line]="activeSection() !== 'FEMININE'"
+        >
+          Section Féminine
+        </button>
+      </div>
+    }
     @if (activeChips().length > 0) {
       <div table-active-filters class="contents">
         <span class="text-xs font-semibold text-ink-muted mr-1">Filtres actifs :</span>

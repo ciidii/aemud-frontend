@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LucideGitBranch, LucidePencil, LucidePlus, LucideTrash2 } from '@lucide/angular';
 import { Commission } from '../../../../core/models/member-data.model';
+import { AemudSection } from '../../../../core/models/user.model';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { SessionService } from '../../../../core/services/session.service';
 import {
   UiBadgeComponent,
   UiButtonDirective,
@@ -39,12 +41,15 @@ import { CommissionFormComponent } from '../commission-form/commission-form.comp
 export class CommissionAdminComponent implements OnInit {
   private readonly commissionService = inject(CommissionService);
   private readonly notificationService = inject(NotificationService);
+  private readonly sessionService = inject(SessionService);
 
   readonly commissions = signal<Commission[]>([]);
   readonly loading = signal<boolean>(true);
   readonly errorMessage = signal<string | null>(null);
   readonly searchTerm = signal<string>('');
+  readonly sectionFilter = signal<AemudSection | 'ALL'>('ALL');
   readonly sortDirection = signal<UiSortDirection>('asc');
+  readonly isGlobalScope = this.sessionService.isGlobalScope();
 
   readonly isModalOpen = signal<boolean>(false);
   readonly isConfirmOpen = signal<boolean>(false);
@@ -54,15 +59,20 @@ export class CommissionAdminComponent implements OnInit {
 
   readonly columns: UiTableColumn[] = [
     { key: 'name', label: 'Nom de la commission', sortable: true },
+    { key: 'section', label: 'Section' },
+    { key: 'accessMode', label: 'Recrutement' },
     { key: 'actions', label: 'Actions', align: 'right' },
   ];
 
   readonly filteredCommissions = computed(() => {
     const term = this.searchTerm().trim().toLowerCase();
+    const secFilter = this.sectionFilter();
     const dir = this.sortDirection();
-    const base = term
-      ? this.commissions().filter(c => c.name.toLowerCase().includes(term))
-      : [...this.commissions()];
+    const base = this.commissions().filter(c => {
+      const matchesTerm = !term || c.name.toLowerCase().includes(term);
+      const matchesSection = secFilter === 'ALL' || (c.section ?? 'MASCULINE') === secFilter;
+      return matchesTerm && matchesSection;
+    });
 
     if (!dir) return base;
     return [...base].sort((a, b) => {
@@ -109,7 +119,11 @@ export class CommissionAdminComponent implements OnInit {
     this.isSaving.set(true);
     const saveOperation = commissionData.id
       ? this.commissionService.updateCommission(commissionData)
-      : this.commissionService.createCommission({ name: commissionData.name });
+      : this.commissionService.createCommission({
+          name: commissionData.name,
+          section: commissionData.section,
+          accessMode: commissionData.accessMode,
+        });
 
     saveOperation.subscribe({
       next: () => {

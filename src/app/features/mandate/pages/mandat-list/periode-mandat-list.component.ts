@@ -20,6 +20,7 @@ import {
 import { of } from 'rxjs';
 import { catchError, finalize, map } from 'rxjs/operators';
 import { AppStateService } from '../../../../core/services/app-state.service';
+import { SessionService } from '../../../../core/services/session.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import {
   UiBadgeComponent,
@@ -79,6 +80,8 @@ export type MandatFilterTab = 'ALL' | 'ACTIVE' | 'DRAFT_UPCOMING' | 'ARCHIVED';
   styleUrls: ['./periode-mandat-list.component.scss'],
 })
 export class PeriodeMandatListComponent implements OnInit {
+  private readonly sessionService = inject(SessionService);
+  readonly isGlobalScope = this.sessionService.isGlobalScope();
   readonly allMandats = signal<MandateModel[]>([]);
   readonly selectedTab = signal<MandatFilterTab>('ALL');
   readonly searchTerm = signal('');

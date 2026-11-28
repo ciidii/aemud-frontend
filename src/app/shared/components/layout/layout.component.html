@@ -1,34 +1,4 @@
-<div class="app-root-container">
-  <!-- Mobile-Only Context Top Bar (< 992px) -->
-  <header class="mobile-top-bar">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <button
-        type="button"
-        (click)="openMobileSidebar()"
-        class="mobile-menu-trigger-btn"
-        aria-label="Ouvrir le menu"
-        title="Menu"
-      >
-        <svg lucideMenu [size]="20" />
-      </button>
-      <a [routerLink]="['/members/list-members']" class="mobile-brand-link">
-        <span class="mobile-brand-text">AEMUD</span>
-      </a>
-    </div>
-
-    @if (activeMandat$ | async; as mandat) {
-      <button
-        type="button"
-        (click)="openMobileSidebar()"
-        class="mobile-mandat-pill"
-        [title]="'Mandat actif : ' + mandat.nom"
-      >
-        <svg lucideCalendarCheck2 [size]="14" />
-        <span class="truncate max-w-[130px]">{{ mandat.nom }}</span>
-      </button>
-    }
-  </header>
-
+<div class="app-root-container" [attr.data-scope]="sectionScope()">
   <div [class.sidebar--collapsed]="(isSidebarOpen$ | async) === false" class="app-container">
     <!-- Mobile Backdrop Overlay -->
     @if (isMobileOpen$ | async) {
@@ -42,10 +12,103 @@
     <!-- Sidebar Cockpit / Mobile Drawer -->
     <app-aside-bare></app-aside-bare>
 
-    <!-- Full-Height Main Content -->
-    <main id="main-content" class="main-content">
-      <router-outlet></router-outlet>
-    </main>
+    <!-- Workspace Column : Top Header + Main Content -->
+    <div class="workspace-column">
+      <header class="app-top-header">
+        <!-- Mobile Brand & Menu Trigger (< 992px) -->
+        <div class="flex items-center gap-2.5 min-w-0 lg:hidden">
+          <button
+            type="button"
+            (click)="openMobileSidebar()"
+            class="mobile-menu-trigger-btn"
+            aria-label="Ouvrir le menu"
+            title="Menu"
+          >
+            <svg lucideMenu [size]="19" />
+          </button>
+          <a [routerLink]="['/members/list-members']" class="mobile-brand-link">
+            <img
+              src="assets/background/icone_Plan_de_travail_1.png"
+              alt="Logo AEMUD"
+              class="mobile-brand-logo"
+            />
+            <span class="mobile-brand-text">AEMUD</span>
+          </a>
+        </div>
+
+        <!-- Espace libre gauche sur desktop pour garder l'interface aérée -->
+        <div class="hidden lg:flex items-center min-w-0"></div>
+
+        <!-- Haut droite du Header : Sélecteur Mandat actif -->
+        @if (activeMandat$ | async; as selectedMandat) {
+          <div class="header-mandat-switcher">
+            <button
+              type="button"
+              (click)="toggleMandatDropdown($event)"
+              class="header-mandat-btn"
+              [class.is-open]="isMandatDropdownOpen()"
+              [attr.aria-expanded]="isMandatDropdownOpen()"
+              aria-haspopup="listbox"
+              [title]="'Changer de mandat actif (' + selectedMandat.nom + ')'"
+            >
+              <svg lucideCalendar [size]="15" class="text-brand shrink-0" />
+              <span class="hidden sm:inline text-xs text-ink-muted font-medium">Mandat :</span>
+              <span class="text-xs sm:text-sm font-semibold text-ink truncate max-w-[140px] sm:max-w-[200px]">
+                {{ selectedMandat.nom }}
+              </span>
+              <svg
+                lucideChevronDown
+                [size]="14"
+                class="text-ink-muted shrink-0 transition-transform duration-150"
+                [class.rotate-180]="isMandatDropdownOpen()"
+              />
+            </button>
+
+            @if (isMandatDropdownOpen()) {
+              <div class="header-mandat-menu" role="listbox" aria-label="Sélectionner un mandat">
+                <div class="header-mandat-menu-title">
+                  Périodes de mandat
+                </div>
+                <div class="header-mandat-menu-list">
+                  @for (m of mandats$ | async; track m.id) {
+                    @let status = getPeriodeStatus(m);
+                    <button
+                      type="button"
+                      role="option"
+                      [attr.aria-selected]="m.id === selectedMandat.id"
+                      [disabled]="status === 'FUTURE'"
+                      (click)="onMandatChange(m)"
+                      class="header-mandat-option"
+                      [class.is-selected]="m.id === selectedMandat.id"
+                    >
+                      @if (m.id === selectedMandat.id) {
+                        <svg lucideCheck [size]="14" class="text-brand shrink-0" />
+                      } @else if (status === 'CURRENT') {
+                        <svg lucidePlayCircle [size]="14" class="text-success-700 shrink-0" />
+                      } @else if (status === 'PASSED') {
+                        <svg lucidePauseCircle [size]="14" class="text-ink-subtle shrink-0" />
+                      } @else {
+                        <svg lucideClock [size]="14" class="text-warning-700 shrink-0" />
+                      }
+                      <span class="truncate flex-1 text-left">{{ m.nom }}</span>
+                      @if (m.estActif || m.status === 'ACTIVE') {
+                        <span class="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-brand-soft text-brand shrink-0">
+                          Actif
+                        </span>
+                      }
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </header>
+
+      <main id="main-content" class="main-content">
+        <router-outlet></router-outlet>
+      </main>
+    </div>
   </div>
 
   <!-- Mobile Bottom Navigation Bar (< 992px) -->

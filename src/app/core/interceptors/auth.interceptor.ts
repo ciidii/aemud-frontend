@@ -16,11 +16,12 @@ export const authInterceptor: HttpInterceptorFn = (req: HttpRequest<unknown>, ne
 
   return next(authReq).pipe(
     catchError((error: HttpErrorResponse) => {
-      // If the cookie is expired or invalid, the API will return a 401 Unauthorized status.
-      // If the user is locked or unauthorized, the API might return a 403 Forbidden status.
-      if ((error.status === 401 || error.status === 403) && !error.url?.includes("auth/authenticate") && !error.url?.includes("auth/logout")) {
-        notificationService.showWarning("Votre session a expiré ou vous n'êtes pas autorisé. Veuillez vous reconnecter !");
-        authService.logout().subscribe(); // Call logout and subscribe to trigger the request
+      const isAuthEndpoint = error.url?.includes("auth/authenticate") || error.url?.includes("auth/logout");
+      if (error.status === 401 && !isAuthEndpoint) {
+        notificationService.showWarning("Votre session a expiré. Veuillez vous reconnecter.");
+        authService.logout().subscribe();
+      } else if (error.status === 403 && !isAuthEndpoint) {
+        notificationService.showError("Vous n'avez pas les permissions nécessaires pour effectuer cette action.", "Accès refusé");
       }
       return throwError(() => error);
     })

@@ -83,6 +83,7 @@ export class UserListComponent implements OnInit {
   readonly columns: UiTableColumn[] = [
     { key: 'user', label: 'Utilisateur' },
     { key: 'roles', label: 'Rôles' },
+    { key: 'sectionScope', label: 'Périmètre' },
     { key: 'status', label: 'Statut' },
     { key: 'security', label: 'Sécurité' },
     { key: 'memberId', label: 'Membre ID' },
@@ -91,7 +92,8 @@ export class UserListComponent implements OnInit {
 
   readonly roleOptions = [
     { value: 'USER', label: 'Utilisateur' },
-    { value: 'ADMIN', label: 'Administrateur' },
+    { value: 'SECRETAIRE_GENERAL', label: 'SG' },
+    { value: 'ADMIN', label: 'Amir / Admin' },
     { value: 'SUPER_ADMIN', label: 'Super admin' },
     { value: 'GUEST', label: 'Invité' },
   ];

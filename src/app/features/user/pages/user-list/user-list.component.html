@@ -176,6 +176,16 @@
       </div>
     </ng-template>
 
+    <!-- Colonne Périmètre Section -->
+    <ng-template appTableCell="sectionScope" let-user>
+      <app-ui-badge
+        [variant]="user.sectionScope === 'GLOBAL' ? 'brand' : user.sectionScope === 'FEMININE' ? 'info' : 'neutral'"
+        size="sm"
+      >
+        {{ user.sectionScope === 'GLOBAL' ? 'Vue Globale' : user.sectionScope === 'FEMININE' ? 'Section Féminine' : 'Section Masculine' }}
+      </app-ui-badge>
+    </ng-template>
+
     <!-- Colonne Statut -->
     <ng-template appTableCell="status" let-user>
       <app-ui-badge [variant]="user.locked ? 'danger' : 'success'" [dot]="true">

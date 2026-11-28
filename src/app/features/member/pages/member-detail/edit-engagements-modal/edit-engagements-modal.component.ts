@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { Club, Commission } from '../../../../../core/models/member-data.model';
+import { AemudSection } from '../../../../../core/models/user.model';
 import { CustomMultiselectComponent } from '../../../../../shared/components/custom-multiselect/custom-multiselect.component';
 import {
   UiButtonDirective,
@@ -38,6 +39,8 @@ export class EditEngagementsModalComponent implements OnInit {
 
   @Input() memberClubs: Club[] = [];
   @Input() memberCommissions: Commission[] = [];
+  @Input() memberSection?: AemudSection;
+  @Input() memberGender?: string;
 
   @Output() closed = new EventEmitter<void>();
   @Output() save = new EventEmitter<EngagementsData>();
@@ -48,6 +51,7 @@ export class EditEngagementsModalComponent implements OnInit {
   readonly isLoading = signal<boolean>(true);
 
   ngOnInit(): void {
+    const resolvedSection = this.resolveTargetSection();
     this.engagementsForm = this.fb.group({
       clubIds: [this.memberClubs.map(c => c.id)],
       commissionIds: [this.memberCommissions.map(c => c.id)],
@@ -56,17 +60,32 @@ export class EditEngagementsModalComponent implements OnInit {
     this.isLoading.set(true);
     forkJoin({
       clubs: this.clubService.getAllClubs(),
-      commissions: this.commissionService.getAllCommissions(),
+      commissions: this.commissionService.getAllCommissions(resolvedSection),
     }).subscribe({
       next: ({ clubs, commissions }) => {
         this.allClubs.set(clubs ?? []);
-        this.allCommissions.set(commissions ?? []);
+        const filteredCommissions = (commissions ?? [])
+          .filter(c => !resolvedSection || !c.section || c.section === resolvedSection)
+          .map(c => ({
+            ...c,
+            name: c.accessMode === 'COOPTATION' ? `${c.name} (Sur cooptation)` : c.name,
+          }));
+        this.allCommissions.set(filteredCommissions);
         this.isLoading.set(false);
       },
       error: () => {
         this.isLoading.set(false);
       },
     });
+  }
+
+  private resolveTargetSection(): AemudSection | null {
+    if (this.memberSection) {
+      return this.memberSection;
+    }
+    const g = (this.memberGender || '').trim().toUpperCase();
+    if (!g) return null;
+    return g === 'FEMME' || g === 'FEMALE' || g === 'F' ? 'FEMININE' : 'MASCULINE';
   }
 
   onSave(): void {

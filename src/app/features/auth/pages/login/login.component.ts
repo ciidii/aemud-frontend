@@ -5,6 +5,8 @@ import { Router, RouterLink } from '@angular/router';
 import { LucideEye, LucideEyeOff } from '@lucide/angular';
 import { BehaviorSubject, finalize, switchMap } from 'rxjs';
 import { FormErrorService } from '../../../../core/services/form-error.service';
+import { SessionService } from '../../../../core/services/session.service';
+import { ToastService } from '../../../../core/services/toast.service';
 import {
   ValidationMessageComponent,
 } from '../../../../shared/components/validation-message/validation-message.component';
@@ -33,6 +35,8 @@ export class LoginComponent implements OnInit {
   formGroup!: FormGroup;
   private formBuilder = inject(FormBuilder);
   private authService = inject(AuthHttpService);
+  private sessionService = inject(SessionService);
+  private toast = inject(ToastService);
   private router = inject(Router);
   private formErrorService = inject(FormErrorService);
   private _loading = new BehaviorSubject<boolean>(false);
@@ -74,6 +78,11 @@ export class LoginComponent implements OnInit {
               this.formGroup
             );
           } else {
+            const roleLabel = this.sessionService.getRoleLabel(user.roles);
+            const scopeLabel = this.sessionService.getSectionLabel();
+            this.toast.success(
+              `Bienvenue ${user.username} — ${roleLabel} (${scopeLabel})`
+            );
             this.router.navigateByUrl('members/list-members');
           }
         },

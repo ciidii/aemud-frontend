@@ -118,39 +118,65 @@
         <span section-icon><app-ui-badge variant="brand" size="sm">2</app-ui-badge></span>
 
         <div class="flex flex-col gap-4">
-          <div class="grid grid-cols-1 @sm:grid-cols-2 gap-3">
-            @for (role of roleDefinitions; track role.value) {
-              @let selected = isRoleSelected(role.value);
-              <app-ui-choice-card
-                [title]="role.label"
-                [description]="role.description"
-                [selected]="selected"
-                (selectedChange)="toggleRoleCard(role.value)"
-              >
-                <span choice-icon class="inline-flex items-center justify-center">
-                  @switch (role.value) {
-                    @case ('ADMIN') {
-                      <svg lucideShieldLock [size]="16" />
+          @if (!isEditMode() || canManageSuperAdmin) {
+            <div class="grid grid-cols-1 @sm:grid-cols-2 gap-3">
+              @for (role of roleDefinitions; track role.value) {
+                @let selected = isRoleSelected(role.value);
+                <app-ui-choice-card
+                  [title]="role.label"
+                  [description]="role.description"
+                  [selected]="selected"
+                  (selectedChange)="toggleRoleCard(role.value)"
+                >
+                  <span choice-icon class="inline-flex items-center justify-center">
+                    @switch (role.value) {
+                      @case ('ADMIN') {
+                        <svg lucideShieldLock [size]="16" />
+                      }
+                      @case ('SUPER_ADMIN') {
+                        <svg lucideShield [size]="16" />
+                      }
+                      @case ('GUEST') {
+                        <svg lucideEye [size]="16" />
+                      }
+                      @default {
+                        <svg lucideUser [size]="16" />
+                      }
                     }
-                    @case ('SUPER_ADMIN') {
-                      <svg lucideShield [size]="16" />
-                    }
-                    @case ('GUEST') {
-                      <svg lucideEye [size]="16" />
-                    }
-                    @default {
-                      <svg lucideUser [size]="16" />
-                    }
-                  }
-                </span>
-              </app-ui-choice-card>
-            }
-          </div>
+                  </span>
+                </app-ui-choice-card>
+              }
+            </div>
+          } @else {
+            <app-ui-callout tone="info">
+              <span>La modification des rôles d'un compte existant est réservée au Super Admin.</span>
+            </app-ui-callout>
+          }
 
           @if (form.get('roles')?.invalid && form.get('roles')?.touched) {
             <div class="inline-flex items-center gap-1.5 text-xs font-medium text-danger-700 dark:text-red-300">
               <svg lucideCircleAlert [size]="14" />
               <span>Sélectionnez au moins un rôle.</span>
+            </div>
+          }
+
+          @if (canManageSuperAdmin) {
+            <div class="rounded-md border border-line bg-subtle/60 p-3 flex flex-col gap-2">
+              <label for="sectionScopeSelect" class="text-xs font-semibold text-ink">
+                Périmètre d'accès (Section)
+              </label>
+              <select
+                id="sectionScopeSelect"
+                appUiControl
+                formControlName="sectionScope"
+              >
+                <option value="MASCULINE">Section Masculine</option>
+                <option value="FEMININE">Section Féminine</option>
+                <option value="GLOBAL">Vue Globale (Amir Général / Super Admin)</option>
+              </select>
+              <span class="text-[11px] text-ink-muted">
+                Par défaut aligné sur la section du membre. Sélectionnez GLOBAL uniquement pour l'Amir Général ou le Super Admin.
+              </span>
             </div>
           }
 

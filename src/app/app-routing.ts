@@ -19,8 +19,9 @@ export const routes: Routes = [
       {
         path: 'mandats',
         loadChildren: () => import('./features/mandate/mandate.routes').then(m => m.MANDATE_ROUTES),
-        canActivate: [authGuard],
+        canActivate: [authGuard, roleGuard],
         title: 'Gouvernance & Mandats',
+        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.SECRETAIRE_GENERAL, Role.USER]}
       },
       {
         path: 'periode-mandats',
@@ -30,36 +31,37 @@ export const routes: Routes = [
       {
         path: 'phases',
         loadChildren: () => import('./features/configuration/phase/phase.routes').then(m => m.PHASE_ROUTES),
-        canActivate: [authGuard],
-        title: 'Gestion des Phases'
+        canActivate: [authGuard, roleGuard],
+        title: 'Gestion des Phases',
+        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.SECRETAIRE_GENERAL, Role.USER]}
       },
       {
         path: 'shared',
         loadChildren: () => import('./shared/shared.routes').then(m => m.SHARED_ROUTES),
-        canActivate: [authGuard],
+        canActivate: [authGuard, roleGuard],
         title: 'Accueil',
-        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.USER]}
+        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.SECRETAIRE_GENERAL, Role.USER]}
       },
       {
         path: 'members',
         loadChildren: () => import('./features/member/member.routes').then(m => m.MEMBER_ROUTES),
         title: 'Membres',
-        canActivate: [authGuard],
-        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.USER]}
+        canActivate: [authGuard, roleGuard],
+        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.SECRETAIRE_GENERAL, Role.USER]}
       },
       {
         path: 'configurations',
         loadChildren: () => import('./features/configuration/config.routes').then(m => m.CONFIG_ROUTES),
-        canActivate: [authGuard],
+        canActivate: [authGuard, roleGuard],
         title: 'Paramétrage',
-        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.USER]}
+        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.SECRETAIRE_GENERAL, Role.USER]}
       },
       {
         path: 'organisation',
         loadChildren: () => import('./features/organisation/organisation.routes').then(m => m.ORGANISATION_ROUTES),
-        canActivate: [authGuard],
+        canActivate: [authGuard, roleGuard],
         title: 'Organisation associative',
-        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.USER]}
+        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.SECRETAIRE_GENERAL, Role.USER]}
       },
       {
         path: 'users',

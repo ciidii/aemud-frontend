@@ -35,6 +35,9 @@
         <app-ui-badge [variant]="u.locked ? 'danger' : 'success'" [dot]="true">
           {{ u.locked ? 'Compte Verrouillé' : 'Compte Actif' }}
         </app-ui-badge>
+        <app-ui-badge [variant]="u.sectionScope === 'GLOBAL' ? 'brand' : u.sectionScope === 'FEMININE' ? 'info' : 'neutral'" size="sm">
+          {{ u.sectionScope === 'GLOBAL' ? 'Vue Globale' : u.sectionScope === 'FEMININE' ? 'Section Féminine' : 'Section Masculine' }}
+        </app-ui-badge>
         @if (u.forcePasswordChange) {
           <app-ui-badge variant="warning">Changement MDP requis</app-ui-badge>
         }
@@ -58,17 +61,18 @@
           }
         </button>
 
-        <button
-          type="button"
-          appUiButton
-          variant="secondary"
-          size="sm"
-          [disabled]="canLockOrUnlockOrChangePassword()"
-          (click)="openPasswordModal()"
-        >
-          <svg lucideKeyRound [size]="14" />
-          <span>Mot de passe</span>
-        </button>
+        @if (canChangePassword()) {
+          <button
+            type="button"
+            appUiButton
+            variant="secondary"
+            size="sm"
+            (click)="openPasswordModal()"
+          >
+            <svg lucideKeyRound [size]="14" />
+            <span>Mot de passe</span>
+          </button>
+        }
 
         @if (isSuperAdmin()) {
           <button
@@ -145,17 +149,19 @@
                 <svg lucideShieldCheck [size]="16" />
               </span>
 
-              <button
-                section-actions
-                type="button"
-                appUiButton
-                variant="secondary"
-                size="sm"
-                (click)="onRoleModify(u.id)"
-              >
-                <svg lucidePencil [size]="14" />
-                <span>Modifier</span>
-              </button>
+              @if (isSuperAdmin()) {
+                <button
+                  section-actions
+                  type="button"
+                  appUiButton
+                  variant="secondary"
+                  size="sm"
+                  (click)="onRoleModify(u.id)"
+                >
+                  <svg lucidePencil [size]="14" />
+                  <span>Modifier</span>
+                </button>
+              }
 
               <app-ui-list variant="divided" [bordered]="false">
                 @for (role of u.roles; track role) {

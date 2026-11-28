@@ -9,7 +9,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, switchMap } from 'rxjs';
 import { FormErrorService } from '../../../../core/services/form-error.service';
 import {
   ValidationMessageComponent,
@@ -80,6 +80,7 @@ export class FirstConnectionPasswordComponent implements OnInit {
     this.authService
       .changePassword(password, confirmPassword)
       .pipe(
+        switchMap(() => this.authService.getMe()),
         finalize(() => {
           this.isLoading.set(false);
         })

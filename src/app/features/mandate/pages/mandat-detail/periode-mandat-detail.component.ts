@@ -22,6 +22,7 @@ import {
 import { catchError, finalize, map, of } from 'rxjs';
 import { ArrayDatePipe } from '../../../../core/pipes/array-data.pipe';
 import { AppStateService } from '../../../../core/services/app-state.service';
+import { SessionService } from '../../../../core/services/session.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import {
   UiBadgeComponent,
@@ -119,6 +120,8 @@ export type MandatJourneyItem =
   styleUrls: ['./periode-mandat-detail.component.scss'],
 })
 export class PeriodeMandatDetailComponent implements OnInit {
+  private readonly sessionService = inject(SessionService);
+  readonly isGlobalScope = this.sessionService.isGlobalScope();
   readonly periodeMandat = signal<MandateModel | null>(null);
   readonly isLoading = signal(true);
   readonly hasError = signal(false);

@@ -4,11 +4,13 @@ import {HttpClient} from "@angular/common/http";
 import {Observable} from "rxjs";
 import {ResponseEntityApi} from "../../../core/models/response-entity-api";
 import {ResponsePageableApi} from "../../../core/models/response-pageable-api";
+import {SectionScope} from "../../../core/models/user.model";
 
 export interface CreateUserRequest {
   memberId: string;
   roles: string[];
   forcePasswordChange?: boolean;
+  sectionScope?: SectionScope;
 }
 
 export interface UserSearchParams {
@@ -27,6 +29,7 @@ export interface UserResponseDto {
   locked: boolean;
   forcePasswordChange: boolean;
   memberId: string;
+  sectionScope?: SectionScope;
   userLoginHistoryDTO?: UserLoginHistoryDTO;
 }
 
@@ -128,6 +131,14 @@ export class UserService {
     return this.http.patch<ResponseEntityApi<void>>(
       `${this.apiUrl}/users/${userId}/roles`,
       {roles}
+    );
+  }
+
+  updateSectionScope(userId: string, sectionScope: SectionScope): Observable<ResponseEntityApi<void>> {
+    return this.http.patch<ResponseEntityApi<void>>(
+      `${this.apiUrl}/users/${userId}/section-scope`,
+      null,
+      {params: {sectionScope}}
     );
   }
 

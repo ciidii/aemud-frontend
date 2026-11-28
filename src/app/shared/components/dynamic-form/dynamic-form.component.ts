@@ -33,7 +33,9 @@ import {
 import { Subscription } from 'rxjs';
 import { filter, take } from 'rxjs/operators';
 import { FormFieldDefinition, FormGroupDefinition, FormSchema } from '../../../core/models/form-schema.model';
+import { AemudSection } from '../../../core/models/user.model';
 import { MemberContactValidationService } from '../../../core/services/member-contact-validation.service';
+import { SessionService } from '../../../core/services/session.service';
 import { normalizePhoneToE164, phoneValidator } from '../../../core/utils/phone.utils';
 import {
   UiBadgeComponent,
@@ -82,6 +84,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly contactValidationService = inject(MemberContactValidationService);
+  private readonly sessionService = inject(SessionService);
 
   @Input() schema!: FormSchema;
   @Input() initialValues?: Record<string, unknown>;
@@ -232,18 +235,6 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     return steps.length > 0 && this.currentStepIndex === steps.length - 1;
   }
 
-  get progressPercentage(): number {
-    const total = this.wizardSteps.length;
-    if (total <= 1) return 100;
-    return Math.round(((this.currentStepIndex + 1) / total) * 100);
-  }
-
-  get totalFieldsInCurrentStep(): number {
-    const step = this.currentStep;
-    if (!step) return 0;
-    return step.groups.reduce((sum, g) => sum + (g.fields?.length ?? 0), 0);
-  }
-
   private buildForm(): void {
     if (!this.schema?.groups) return;
 
@@ -263,6 +254,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     });
 
     this.form = this.fb.group(groupControls);
+    this.applySectionGenderConstraints();
 
     this.valueChangeSubscriptions.push(
       this.form.statusChanges.subscribe(() => {
@@ -271,6 +263,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     );
 
     this.setupConditionalVisibilityListeners();
+    this.setupGenderCommissionSync();
     this.updateConditionalValidators();
 
     if (this.currentStepIndex >= this.wizardSteps.length) {
@@ -644,7 +637,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       return;
     }
 
-    const rawValues = this.form.value as Record<string, unknown>;
+    const rawValues = this.form.getRawValue() as Record<string, unknown>;
     const corePresetPayload: Record<string, unknown> = {};
     const dynamicAttributes: Record<string, unknown> = {};
 
@@ -677,5 +670,95 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       control.markAsTouched();
       control.markAsDirty();
     });
+  }
+
+  getFieldForRender(field: FormFieldDefinition): FormFieldDefinition {
+    if (field.key !== 'commissionIds' || !field.resolvedOptions) {
+      return field;
+    }
+    const targetSection = this.getActiveMemberSection();
+    if (!targetSection) {
+      return field;
+    }
+    const filtered = field.resolvedOptions.filter(opt => !opt.section || opt.section === targetSection);
+    return {
+      ...field,
+      resolvedOptions: filtered,
+    };
+  }
+
+  private applySectionGenderConstraints(): void {
+    const restricted = this.sessionService.getRestrictedSection();
+    const genderCtrl = this.form?.get('gender');
+    if (!restricted || !genderCtrl) {
+      return;
+    }
+    const genderField = this.findSchemaFieldByKey('gender');
+    const matchingOpt = genderField?.resolvedOptions?.find(
+      opt => this.resolveSectionFromGender(opt.value) === restricted
+    );
+    const targetValue = matchingOpt?.value || (restricted === 'FEMININE' ? 'FEMME' : 'HOMME');
+    genderCtrl.setValue(targetValue, { emitEvent: false });
+    genderCtrl.disable({ emitEvent: false });
+  }
+
+  private setupGenderCommissionSync(): void {
+    const genderCtrl = this.form?.get('gender');
+    if (!genderCtrl) {
+      return;
+    }
+    this.pruneIncompatibleCommissions();
+    const sub = genderCtrl.valueChanges.subscribe(() => {
+      this.pruneIncompatibleCommissions();
+      this.cdr.markForCheck();
+    });
+    this.valueChangeSubscriptions.push(sub);
+  }
+
+  private pruneIncompatibleCommissions(): void {
+    const commissionCtrl = this.form?.get('commissionIds');
+    const commissionField = this.findSchemaFieldByKey('commissionIds');
+    const targetSection = this.getActiveMemberSection();
+    if (!commissionCtrl || !commissionField?.resolvedOptions || !targetSection) {
+      return;
+    }
+    const currentVal = commissionCtrl.value;
+    if (!Array.isArray(currentVal) || currentVal.length === 0) {
+      return;
+    }
+    const allowedIds = new Set(
+      commissionField.resolvedOptions
+        .filter(opt => !opt.section || opt.section === targetSection)
+        .map(opt => opt.value)
+    );
+    const cleaned = currentVal.filter(id => allowedIds.has(String(id)));
+    if (cleaned.length !== currentVal.length) {
+      commissionCtrl.setValue(cleaned, { emitEvent: false });
+    }
+  }
+
+  private getActiveMemberSection(): AemudSection | null {
+    const restricted = this.sessionService.getRestrictedSection();
+    if (restricted) {
+      return restricted;
+    }
+    const genderVal = this.form?.getRawValue()?.['gender'];
+    return genderVal ? this.resolveSectionFromGender(String(genderVal)) : null;
+  }
+
+  private resolveSectionFromGender(rawGender: string): AemudSection {
+    const normalized = (rawGender || '').trim().toUpperCase();
+    if (normalized === 'FEMME' || normalized === 'FEMALE' || normalized === 'F' || normalized === 'FEMININE') {
+      return 'FEMININE';
+    }
+    return 'MASCULINE';
+  }
+
+  private findSchemaFieldByKey(key: string): FormFieldDefinition | undefined {
+    for (const g of this.schema?.groups || []) {
+      const found = g.fields?.find(f => f.key === key);
+      if (found) return found;
+    }
+    return undefined;
   }
 }

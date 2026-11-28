@@ -14,6 +14,16 @@
 
   <!-- Right Section: Controls -->
   <div class="header-right">
+    <!-- Section Scope Indicator -->
+    <span
+      class="badge rounded-pill d-none d-md-inline-flex align-items-center gap-1 px-2.5 py-1.5"
+      [ngClass]="isGlobalScope ? 'bg-primary-subtle text-primary-emphasis border border-primary-subtle' : 'bg-light text-dark border'"
+      title="Périmètre d'accès actif"
+    >
+      <i class="bi" [ngClass]="isGlobalScope ? 'bi-globe2' : 'bi-shield-check'"></i>
+      <span>{{ sectionScopeLabel }}</span>
+    </span>
+
     <!-- Mandat Selector -->
     <div *ngIf="(mandats$ | async) as mandatsList" class="dropdown mandat-dropdown">
       <button aria-expanded="false" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown"
@@ -57,7 +67,7 @@
       <ul aria-labelledby="profileDropdown" class="dropdown-menu dropdown-menu-end shadow-lg">
         <li class="px-3 py-2 border-bottom">
           <div class="fw-bold text-dark fs-6">{{ userName }}</div>
-          <div class="text-muted small">Connecté</div>
+          <div class="text-muted small">{{ userRoleLabel }} · {{ sectionScopeLabel }}</div>
         </li>
         <li>
           <button (click)="viewMyProfile()" class="dropdown-item py-2">

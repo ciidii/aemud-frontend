@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import {
   LucideAward,
-  LucideLayoutDashboard,
   LucideMenu,
+  LucideUserPlus,
   LucideUsers,
 } from '@lucide/angular';
 import { SidebarService } from '../../services/sidebar.service';
@@ -17,8 +17,8 @@ import { SidebarService } from '../../services/sidebar.service';
   imports: [
     RouterLink,
     RouterLinkActive,
-    LucideLayoutDashboard,
     LucideUsers,
+    LucideUserPlus,
     LucideAward,
     LucideMenu,
   ],
@@ -30,23 +30,23 @@ import { SidebarService } from '../../services/sidebar.service';
       <ul class="grid grid-cols-4 items-center gap-1 list-none m-0 p-0">
         <li>
           <a
-            routerLink="/members/dashboard"
-            routerLinkActive="text-brand bg-brand-soft"
-            class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-md text-[11px] font-semibold text-ink-muted no-underline transition-colors hover:text-ink"
-          >
-            <svg lucideLayoutDashboard [size]="20" [strokeWidth]="2" />
-            <span class="truncate max-w-full px-1">Accueil</span>
-          </a>
-        </li>
-
-        <li>
-          <a
             routerLink="/members/list-members"
             routerLinkActive="text-brand bg-brand-soft"
             class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-md text-[11px] font-semibold text-ink-muted no-underline transition-colors hover:text-ink"
           >
             <svg lucideUsers [size]="20" [strokeWidth]="2" />
             <span class="truncate max-w-full px-1">Membres</span>
+          </a>
+        </li>
+
+        <li>
+          <a
+            routerLink="/members/register-form"
+            routerLinkActive="text-brand bg-brand-soft"
+            class="flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-md text-[11px] font-semibold text-ink-muted no-underline transition-colors hover:text-ink"
+          >
+            <svg lucideUserPlus [size]="20" [strokeWidth]="2" />
+            <span class="truncate max-w-full px-1">Enrôler</span>
           </a>
         </li>
 

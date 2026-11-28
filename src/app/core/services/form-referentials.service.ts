@@ -52,8 +52,12 @@ export class FormReferentialsService {
       clubs: this.http.get<ResponseEntityApi<Club[]>>(this.clubsUrl).pipe(
         map(res => (res.data || []).map(c => ({value: c.id, label: c.name})))
       ),
-      commissions: this.http.get<ResponseEntityApi<Commission[]>>(this.commissionsUrl).pipe(
-        map(res => (res.data || []).map(c => ({value: c.id, label: c.name})))
+      commissions: this.http.get<ResponseEntityApi<Commission[]>>(`${this.commissionsUrl}?accessMode=OPEN`).pipe(
+        map(res =>
+          (res.data || [])
+            .filter(c => !c.accessMode || c.accessMode === 'OPEN')
+            .map(c => ({value: c.id, label: c.name, section: c.section, accessMode: c.accessMode}))
+        )
       )
     }).pipe(
       map(({pure, clubs, commissions}) => ({

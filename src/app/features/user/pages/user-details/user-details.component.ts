@@ -202,6 +202,11 @@ export class UserDetailsComponent implements OnInit {
     return true;
   }
 
+  canChangePassword(): boolean {
+    const u = this.user();
+    return !!this.currentUser && !!u && u.id === this.currentUser.id;
+  }
+
   initPasswordForm(): void {
     this.passwordForm = this.fb.group(
       {
@@ -332,7 +337,8 @@ export class UserDetailsComponent implements OnInit {
   getRoleLabel(role: string): string {
     const roles: Record<string, string> = {
       USER: 'Utilisateur',
-      ADMIN: 'Administrateur',
+      SECRETAIRE_GENERAL: 'Secrétaire Général',
+      ADMIN: 'Amir / Administrateur',
       SUPER_ADMIN: 'Super Admin',
       GUEST: 'Invité',
     };
@@ -342,8 +348,9 @@ export class UserDetailsComponent implements OnInit {
   getRoleDescription(role: string): string {
     const descs: Record<string, string> = {
       USER: 'Accès standard',
-      ADMIN: 'Gestion complète',
-      SUPER_ADMIN: 'Accès total',
+      SECRETAIRE_GENERAL: 'Gestion des membres et inscriptions',
+      ADMIN: 'Supervision et gestion administrative',
+      SUPER_ADMIN: 'Accès total système et gouvernance globale',
       GUEST: 'Lecture seule',
     };
     return descs[role] || '';
