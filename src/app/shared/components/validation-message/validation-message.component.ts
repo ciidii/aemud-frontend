@@ -1,47 +1,62 @@
-import {ChangeDetectionStrategy, Component, Input} from '@angular/core';
-
-import {AbstractControl} from "@angular/forms";
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  inject,
+  Input,
+  OnChanges,
+  OnDestroy,
+  SimpleChanges,
+} from '@angular/core';
+import {AbstractControl} from '@angular/forms';
+import {Subscription} from 'rxjs';
+import {getControlErrors, hasControlError} from '../../../core/utils/form-error.utils';
 
 @Component({
-    selector: 'app-validation-message',
-    imports: [],
-    templateUrl: './validation-message.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
-    styleUrls: ['./validation-message.component.scss']
+  selector: 'app-validation-message',
+  imports: [],
+  templateUrl: './validation-message.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./validation-message.component.scss'],
 })
-export class ValidationMessageComponent {
+export class ValidationMessageComponent implements OnChanges, OnDestroy {
+  private readonly cdr = inject(ChangeDetectorRef);
 
   @Input() control: AbstractControl | null = null;
+  @Input() label?: string;
+  @Input() duplicateMessage?: string;
+  @Input() patternMessage?: string;
+  @Input() submitted = false;
 
-  private readonly errorMessages: Record<string, (params: any) => string> = {
-    'required': () => `Ce champ est requis`,
-    'email': () => `L\'adresse e-mail est invalide`,
-    'minlength': (params) => `Ce champ doit contenir au moins ${params.requiredLength} caractères`,
-    'maxlength': (params) => `Ce champ ne peut pas dépasser ${params.requiredLength} caractères`,
-    'passwordMismatch': () => `Les mots de passe ne correspondent pas`,
-  };
+  private eventsSub?: Subscription;
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['control']) {
+      this.eventsSub?.unsubscribe();
+      if (this.control) {
+        this.eventsSub = this.control.events.subscribe(() => {
+          this.cdr.markForCheck();
+        });
+      }
+      this.cdr.markForCheck();
+    } else if (changes['submitted']) {
+      this.cdr.markForCheck();
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.eventsSub?.unsubscribe();
+  }
 
   shouldShowErrors(): boolean {
-    return this.control !== null && this.control.invalid && (this.control.dirty || this.control.touched);
+    return hasControlError(this.control, this.submitted);
   }
 
   listOfErrors(): string[] {
-    const errors = this.control?.errors;
-    if (!errors) {
-      return [];
-    }
-
-    return Object.keys(errors).map(key => {
-      if (key === 'serverError') {
-        // For server errors, the message is the value of the error object.
-        return errors[key];
-      }
-      // For standard client-side errors, look up the message in the map.
-      if (this.errorMessages[key]) {
-        return this.errorMessages[key](errors[key]);
-      }
-      // Fallback for any other unknown error.
-      return 'Erreur de validation inconnue.';
+    return getControlErrors(this.control, {
+      label: this.label,
+      duplicateMessage: this.duplicateMessage,
+      patternMessage: this.patternMessage,
     });
   }
 }

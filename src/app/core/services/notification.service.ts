@@ -1,47 +1,35 @@
-import {Injectable} from '@angular/core';
-import {ToastrService} from 'ngx-toastr';
+import {inject, Injectable} from '@angular/core';
+import {ToastService} from './toast.service';
 
+/**
+ * @deprecated Utiliser directement `ToastService` (basé sur ngx-sonner).
+ * Conservé uniquement comme façade de compatibilité sans dépendance à ngx-toastr.
+ */
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class NotificationService {
+  private readonly toastService = inject(ToastService);
 
-  constructor(private toastr: ToastrService) {
+  showSuccess(message: string, title?: string): void {
+    this.toastService.success(title ? `${title} — ${message}` : message);
   }
 
-  showSuccess(message: string, title = 'Succès'): void {
-    this.toastr.success(message, title, {
-      closeButton: true,
-      progressBar: true,
-      timeOut: 5000, // 5 seconds
-      positionClass: 'toast-top-right'
+  showError(message: string, title?: string): void {
+    this.toastService.error(title || message, {
+      ...(title ? { description: message } : {}),
     });
   }
 
-  showError(message: string, title = 'Erreur'): void {
-    this.toastr.error(message, title, {
-      closeButton: true,
-      progressBar: true,
-      timeOut: 8000, // 8 seconds for errors
-      positionClass: 'toast-top-right'
+  showInfo(message: string, title?: string): void {
+    this.toastService.info(title || message, {
+      ...(title ? { description: message } : {}),
     });
   }
 
-  showInfo(message: string, title = 'Information'): void {
-    this.toastr.info(message, title, {
-      closeButton: true,
-      progressBar: true,
-      timeOut: 5000,
-      positionClass: 'toast-top-right'
-    });
-  }
-
-  showWarning(message: string, title = 'Avertissement'): void {
-    this.toastr.warning(message, title, {
-      closeButton: true,
-      progressBar: true,
-      timeOut: 6000,
-      positionClass: 'toast-top-right'
+  showWarning(message: string, title?: string): void {
+    this.toastService.warning(title || message, {
+      ...(title ? { description: message } : {}),
     });
   }
 }

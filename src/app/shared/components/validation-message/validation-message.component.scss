@@ -1,10 +1,9 @@
-@import '../../../../assets/scss/variables';
-@import '../../../../assets/scss/typography';
-
 .error-message {
-  color: $danger-500;
-  @include text-body-small;
-  font-weight: $font-weight-bold;
-  margin-top: $space-2;
+  color: var(--aemud-danger-500);
+  font-family: var(--aemud-font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin-top: 6px;
   margin-bottom: 0;
 }

@@ -4,6 +4,7 @@ import {
   Component,
   ElementRef,
   EventEmitter,
+  inject,
   Input,
   OnChanges,
   OnDestroy,
@@ -11,7 +12,6 @@ import {
   Output,
   SimpleChanges,
   ViewChild,
-  inject,
 } from '@angular/core';
 import {
   AsyncValidatorFn,
@@ -30,13 +30,16 @@ import {
   LucideGraduationCap,
   LucidePencil,
 } from '@lucide/angular';
-import { Subscription } from 'rxjs';
-import { filter, take } from 'rxjs/operators';
-import { FormFieldDefinition, FormGroupDefinition, FormSchema } from '../../../core/models/form-schema.model';
-import { AemudSection } from '../../../core/models/user.model';
-import { MemberContactValidationService } from '../../../core/services/member-contact-validation.service';
-import { SessionService } from '../../../core/services/session.service';
-import { normalizePhoneToE164, phoneValidator } from '../../../core/utils/phone.utils';
+import {Subscription} from 'rxjs';
+import {filter, take} from 'rxjs/operators';
+import {FormFieldDefinition, FormGroupDefinition, FormSchema} from '../../../core/models/form-schema.model';
+import {AemudSection} from '../../../core/models/user.model';
+import {MemberContactValidationService} from '../../../core/services/member-contact-validation.service';
+import {FormErrorService} from '../../../core/services/form-error.service';
+import {SessionService} from '../../../core/services/session.service';
+import {ToastService} from '../../../core/services/toast.service';
+import {focusFirstInvalidControl, ParsedApiError} from '../../../core/utils/form-error.utils';
+import {normalizePhoneToE164, phoneValidator} from '../../../core/utils/phone.utils';
 import {
   UiBadgeComponent,
   UiButtonDirective,
@@ -47,7 +50,7 @@ import {
   UiStepperComponent,
   UiStepperStep,
 } from '../../ui';
-import { DynamicFieldComponent } from './dynamic-field/dynamic-field.component';
+import {DynamicFieldComponent} from './dynamic-field/dynamic-field.component';
 
 export interface WizardStep {
   id: string;
@@ -85,6 +88,8 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly contactValidationService = inject(MemberContactValidationService);
   private readonly sessionService = inject(SessionService);
+  private readonly toastService = inject(ToastService);
+  private readonly formErrorService = inject(FormErrorService);
 
   @Input() schema!: FormSchema;
   @Input() initialValues?: Record<string, unknown>;
@@ -505,7 +510,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  private validateStep(step: WizardStep): boolean {
+  private validateStep(step: WizardStep, notify = true): boolean {
     if (!step || !this.form || step.isReview) return true;
 
     let hasErrors = false;
@@ -521,6 +526,16 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
         }
       });
     });
+
+    if (hasErrors) {
+      this.cdr.markForCheck();
+      if (notify) {
+        this.toastService.validationWarning(
+          'Veuillez remplir les champs obligatoires de cette étape avant de continuer.'
+        );
+        queueMicrotask(() => focusFirstInvalidControl(this.stepperTopRef?.nativeElement));
+      }
+    }
 
     return !hasErrors;
   }
@@ -608,6 +623,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   onSubmit(): void {
+    this.formErrorService.clearServerErrors(this.form);
     const step = this.currentStep;
     if (step && !step.isReview && !this.validateStep(step)) {
       return;
@@ -634,6 +650,9 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
         this.currentStepIndex = firstInvalidStepIndex;
         this.scrollToTop();
       }
+      this.cdr.markForCheck();
+      this.toastService.validationWarning();
+      queueMicrotask(() => focusFirstInvalidControl(this.stepperTopRef?.nativeElement));
       return;
     }
 
@@ -665,11 +684,34 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
 
+  public applyServerErrors(error: unknown): ParsedApiError {
+    const parsed = this.formErrorService.handleServerErrors(error, this.form, {
+      showToast: true,
+      focusInvalid: false,
+      rootElement: this.stepperTopRef?.nativeElement,
+    });
+
+    const errorStepIndex = this.formSteps.findIndex(step =>
+      step.groups.some(group =>
+        group.fields.some(field => Boolean(this.form?.get(field.key)?.errors?.['serverError']))
+      )
+    );
+    if (errorStepIndex !== -1) {
+      this.currentStepIndex = errorStepIndex;
+      this.scrollToTop();
+    }
+
+    this.cdr.markForCheck();
+    queueMicrotask(() => focusFirstInvalidControl(this.stepperTopRef?.nativeElement));
+    return parsed;
+  }
+
   private markAllAsTouched(): void {
     Object.values(this.form.controls).forEach(control => {
       control.markAsTouched();
       control.markAsDirty();
     });
+    this.cdr.markForCheck();
   }
 
   getFieldForRender(field: FormFieldDefinition): FormFieldDefinition {

@@ -2,18 +2,19 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  inject,
   Input,
   OnChanges,
   OnDestroy,
   OnInit,
   SimpleChanges,
-  inject,
 } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { LucideCheck, LucideCheckCircle2 } from '@lucide/angular';
-import { Subscription } from 'rxjs';
-import { FieldOption, FormFieldDefinition } from '../../../../core/models/form-schema.model';
-import { normalizePhoneToE164 } from '../../../../core/utils/phone.utils';
+import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
+import {LucideCheck, LucideCheckCircle2} from '@lucide/angular';
+import {Subscription} from 'rxjs';
+import {FieldOption, FormFieldDefinition} from '../../../../core/models/form-schema.model';
+import {normalizePhoneToE164} from '../../../../core/utils/phone.utils';
+import {getControlError, hasControlError} from '../../../../core/utils/form-error.utils';
 import {
   UiChoiceCardComponent,
   UiControlDirective,
@@ -63,7 +64,7 @@ export class DynamicFieldComponent implements OnInit, OnChanges, OnDestroy {
     this.statusSub?.unsubscribe();
     const ctrl = this.control;
     if (ctrl) {
-      this.statusSub = ctrl.statusChanges.subscribe(() => {
+      this.statusSub = ctrl.events.subscribe(() => {
         this.cdr.markForCheck();
       });
     }
@@ -107,9 +108,7 @@ export class DynamicFieldComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   get isInvalid(): boolean {
-    return Boolean(
-      this.control && this.control.invalid && !this.control.pending && (this.control.dirty || this.control.touched)
-    );
+    return hasControlError(this.control);
   }
 
   get isAvailableVerified(): boolean {
@@ -151,44 +150,21 @@ export class DynamicFieldComponent implements OnInit, OnChanges, OnDestroy {
   get errorMessage(): string {
     if (!this.control || !this.control.errors) return '';
 
-    if (this.control.errors['emailTaken']) {
-      return String(this.control.errors['emailTaken']);
-    }
-    if (this.control.errors['phoneTaken']) {
-      return String(this.control.errors['phoneTaken']);
-    }
-    if (this.control.errors['invalidPhone']) {
-      const phoneErr = this.control.errors['invalidPhone'] as { message?: string };
-      return phoneErr?.message || 'Numéro de téléphone invalide.';
-    }
+    const message = getControlError(this.control, {
+      label: this.field.label,
+      patternMessage:
+        this.field.validation?.customErrorMessage ||
+        `Veuillez respecter le format attendu pour "${this.field.label}".`,
+    });
 
-    if (this.field.validation?.customErrorMessage) {
+    if (
+      message === 'Valeur invalide.' &&
+      this.field.validation?.customErrorMessage
+    ) {
       return this.field.validation.customErrorMessage;
     }
 
-    if (this.control.errors['required']) {
-      return `Le champ "${this.field.label}" est obligatoire.`;
-    }
-    if (this.control.errors['email']) {
-      return 'Veuillez saisir une adresse email valide (ex: contact@domaine.com).';
-    }
-    if (this.control.errors['pattern']) {
-      return `Veuillez respecter le format attendu pour "${this.field.label}".`;
-    }
-    if (this.control.errors['minlength']?.requiredLength != null) {
-      return `Minimum ${this.control.errors['minlength'].requiredLength} caractères requis.`;
-    }
-    if (this.control.errors['maxlength']?.requiredLength != null) {
-      return `Maximum ${this.control.errors['maxlength'].requiredLength} caractères autorisés.`;
-    }
-    if (this.control.errors['min']?.min != null) {
-      return `La valeur minimale autorisée est ${this.control.errors['min'].min}.`;
-    }
-    if (this.control.errors['max']?.max != null) {
-      return `La valeur maximale autorisée est ${this.control.errors['max'].max}.`;
-    }
-
-    return 'Valeur invalide.';
+    return message;
   }
 
   isMultiSelectOptionSelected(option: string): boolean {

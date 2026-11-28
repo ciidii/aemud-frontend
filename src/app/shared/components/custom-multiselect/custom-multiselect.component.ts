@@ -1,16 +1,16 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
-  HostListener,
-  Input,
   computed,
+  ElementRef,
   forwardRef,
+  HostListener,
   inject,
+  Input,
   signal,
 } from '@angular/core';
-import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { LucideChevronDown, LucideSearch, LucideX } from '@lucide/angular';
+import {ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR} from '@angular/forms';
+import {LucideChevronDown, LucideSearch, LucideX} from '@lucide/angular';
 
 /**
  * Multi-selection searchable dropdown compatible with Angular Forms (`ControlValueAccessor`)

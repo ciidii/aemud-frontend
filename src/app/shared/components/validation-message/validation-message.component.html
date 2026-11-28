@@ -1,6 +1,6 @@
 @if (shouldShowErrors()) {
   <div class="error-container">
-    @for (error of listOfErrors(); track error) {
+    @for (error of listOfErrors(); track $index) {
       <p class="error-message">{{ error }}</p>
     }
   </div>
