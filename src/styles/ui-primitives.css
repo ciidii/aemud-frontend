@@ -1,0 +1,402 @@
+@import "@angular/cdk/overlay-prebuilt.css";
+
+/* =========================================================
+   UI BUTTON PRIMITIVE ([appUiButton])
+   ========================================================= */
+.aemud-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--aemud-font-sans);
+  font-weight: 600;
+  line-height: 1;
+  border-radius: var(--aemud-radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  user-select: none;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out,
+    box-shadow 150ms ease-out,
+    transform 100ms ease-out;
+}
+
+.aemud-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--aemud-focus-ring);
+}
+
+.aemud-btn:active:not(:disabled, [aria-disabled="true"]) {
+  transform: scale(0.98);
+}
+
+.aemud-btn:disabled,
+.aemud-btn[aria-disabled="true"] {
+  opacity: 0.52;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.aemud-btn--full {
+  width: 100%;
+}
+
+/* Tailles */
+.aemud-btn--sm {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: var(--aemud-radius-sm);
+}
+
+.aemud-btn--md {
+  height: 42px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.aemud-btn--lg {
+  height: 48px;
+  padding: 0 22px;
+  font-size: 15px;
+}
+
+.aemud-btn--icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--aemud-radius-md);
+}
+
+@media (pointer: coarse) {
+  .aemud-btn--sm,
+  .aemud-btn--md {
+    min-height: var(--aemud-touch-target-min);
+  }
+
+  .aemud-btn--icon {
+    min-width: var(--aemud-touch-target-min);
+    min-height: var(--aemud-touch-target-min);
+  }
+}
+
+/* Variantes */
+.aemud-btn--primary {
+  background-color: var(--aemud-action-primary);
+  color: var(--aemud-text-on-primary);
+  box-shadow: var(--aemud-shadow-sm);
+}
+
+.aemud-btn--primary:hover:not(:disabled) {
+  background-color: var(--aemud-action-primary-hover);
+}
+
+.aemud-btn--secondary {
+  background-color: var(--aemud-bg-surface);
+  color: var(--aemud-text-primary);
+  border-color: var(--aemud-border-strong);
+  box-shadow: var(--aemud-shadow-sm);
+}
+
+.aemud-btn--secondary:hover:not(:disabled) {
+  background-color: var(--aemud-bg-hover);
+}
+
+.aemud-btn--accent {
+  background-color: var(--aemud-gold-50);
+  color: var(--aemud-gold-900);
+  border-color: rgba(208, 156, 10, 0.35);
+}
+
+[data-theme="dark"] .aemud-btn--accent {
+  background-color: rgba(208, 156, 10, 0.16);
+  color: var(--aemud-gold-300);
+  border-color: rgba(240, 201, 84, 0.3);
+}
+
+.aemud-btn--accent:hover:not(:disabled) {
+  background-color: var(--aemud-gold-100);
+}
+
+[data-theme="dark"] .aemud-btn--accent:hover:not(:disabled) {
+  background-color: rgba(208, 156, 10, 0.24);
+}
+
+.aemud-btn--ghost {
+  background-color: transparent;
+  color: var(--aemud-text-secondary);
+}
+
+.aemud-btn--ghost:hover:not(:disabled) {
+  background-color: var(--aemud-bg-hover);
+  color: var(--aemud-text-primary);
+}
+
+.aemud-btn--danger {
+  background-color: var(--aemud-danger-500);
+  color: #ffffff;
+}
+
+.aemud-btn--danger:hover:not(:disabled) {
+  background-color: var(--aemud-danger-700);
+}
+
+.aemud-btn--danger-soft {
+  background-color: var(--aemud-danger-50);
+  color: var(--aemud-danger-700);
+  border-color: rgba(220, 38, 38, 0.22);
+}
+
+[data-theme="dark"] .aemud-btn--danger-soft {
+  background-color: rgba(220, 38, 38, 0.16);
+  color: #fca5a5;
+}
+
+.aemud-btn--danger-soft:hover:not(:disabled) {
+  background-color: rgba(220, 38, 38, 0.14);
+}
+
+/* Loading spinner inline */
+.aemud-btn[data-loading="true"] {
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.aemud-btn[data-loading="true"]::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  border: 2px solid currentcolor;
+  border-right-color: transparent;
+  animation: aemud-spin 650ms linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes aemud-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =========================================================
+   CDK DIALOG / BOTTOM-SHEET RESPONSIVE
+   ========================================================= */
+.aemud-dialog-backdrop {
+  background: rgba(7, 29, 29, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.aemud-dialog-panel {
+  width: 100%;
+  max-width: 100%;
+  max-height: 90dvh;
+  margin-top: auto;
+  outline: none;
+  animation: aemud-sheet-up 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 768px) {
+  .aemud-dialog-panel {
+    margin-top: 0;
+    max-width: min(560px, calc(100vw - 32px));
+    animation: aemud-modal-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .aemud-dialog-panel--sm {
+    max-width: min(440px, calc(100vw - 32px));
+  }
+
+  .aemud-dialog-panel--lg {
+    max-width: min(760px, calc(100vw - 32px));
+  }
+}
+
+@keyframes aemud-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes aemud-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* =========================================================
+   SKELETON SHIMMER
+   ========================================================= */
+.aemud-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--aemud-bg-subtle);
+  border-radius: var(--aemud-radius-sm);
+}
+
+.aemud-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  animation: aemud-shimmer 1.5s infinite;
+}
+
+[data-theme="dark"] .aemud-skeleton::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 100%
+  );
+}
+
+@keyframes aemud-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Masquer les barres de défilement horizontales sur les onglets tactiles */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* =========================================================
+   UI FORM CONTROL PRIMITIVE ([appUiControl])
+   ========================================================= */
+.aemud-control {
+  display: block;
+  width: 100%;
+  font-family: var(--aemud-font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--aemud-text-primary);
+  background-color: var(--aemud-bg-surface);
+  border: 1px solid var(--aemud-border-strong);
+  border-radius: var(--aemud-radius-md);
+  transition:
+    border-color 150ms ease-out,
+    box-shadow 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.aemud-control::placeholder {
+  color: var(--aemud-text-muted);
+}
+
+.aemud-control--md {
+  min-height: 44px;
+  padding: 0 12px;
+}
+
+.aemud-control--sm {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+  border-radius: var(--aemud-radius-sm);
+}
+
+textarea.aemud-control {
+  min-height: 88px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+select.aemud-control {
+  padding-right: 32px;
+  cursor: pointer;
+}
+
+.aemud-control:focus {
+  outline: none;
+  border-color: var(--aemud-border-focus);
+  box-shadow: var(--aemud-focus-ring);
+}
+
+.aemud-control:disabled,
+.aemud-control[readonly] {
+  background-color: var(--aemud-bg-subtle);
+  color: var(--aemud-text-secondary);
+  cursor: not-allowed;
+}
+
+.aemud-control[data-state="invalid"] {
+  border-color: var(--aemud-danger-500);
+}
+
+.aemud-control[data-state="invalid"]:focus {
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22);
+}
+
+.aemud-control[data-state="valid"] {
+  border-color: var(--aemud-success-500);
+}
+
+.aemud-control[data-state="valid"]:focus {
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+}
+
+.aemud-control[data-state="pending"] {
+  border-color: var(--aemud-action-primary);
+}
+
+/* =========================================================
+   DRAWER SLIDE-OVER ANIMATION (DESKTOP) / SHEET (MOBILE)
+   ========================================================= */
+.aemud-drawer-panel {
+  width: 100%;
+  max-height: 90dvh;
+  margin-top: auto;
+  animation: aemud-sheet-up 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 768px) {
+  .aemud-drawer-panel {
+    margin-top: 0;
+    height: 100%;
+    max-height: 100dvh;
+    width: min(440px, 100vw);
+    animation: aemud-drawer-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes aemud-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}

@@ -13,7 +13,7 @@ export class NavigationService {
   public readonly MEMBER_DETAILS = `${this.MEMBERS}/member-details`;
   public readonly MEMBER_REGISTRATION = `${this.MEMBERS}/member-registration`;
   public readonly MEMBER_ADD_FORM = `${this.MEMBERS}/register-form`;
-  public readonly MEMBER_DASHBOARD = `${this.MEMBERS}/list-contribution`;
+  public readonly MEMBER_DASHBOARD = `${this.MEMBERS}/dashboard`;
 
   // Chemins pour les configurations
   public readonly CONFIGURATIONS = '/configurations/l/';
@@ -22,14 +22,6 @@ export class NavigationService {
   public readonly CONFIGURATIONS_CLUB_ADMIN = `${this.CONFIGURATIONS}club-admin`;
   public readonly CONFIGURATIONS_SESSION_ADMIN = `${this.CONFIGURATIONS}session-admin`;
   public readonly CONFIGURATIONS_EVENT_ADMIN = `${this.CONFIGURATIONS}event-admin`;
-
-  // Chemins pour les contributions
-  public readonly CONTRIBUTIONS = '/contributions';
-  public readonly CONTRIBUTION_ADD = `${this.CONTRIBUTIONS}/add-contribution`;
-
-  // Chemins pour les notifications
-  public readonly NOTIFICATIONS = '/notifications/l/';
-  public readonly NOTIFICATIONS_SMS = `${this.NOTIFICATIONS}sms`;
 
   constructor(private router: Router) {
   }

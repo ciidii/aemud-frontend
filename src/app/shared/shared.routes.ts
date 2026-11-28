@@ -4,6 +4,11 @@ import {NotFoundComponent} from "./pages/not-found/not-found.component";
 
 export const SHARED_ROUTES: Routes = [
   {
+    path: 'design-system',
+    redirectTo: '/design-system',
+    pathMatch: 'full',
+  },
+  {
     path: 'l',
     component: LayoutComponent,
     children: [

@@ -1,31 +1,46 @@
-<div (click)="onClose()" class="modal-backdrop"></div>
-<div class="modal-content">
-  <div class="modal-header">
-    <h3 class="modal-title">Modifier l'Adresse</h3>
-    <button (click)="onClose()" aria-label="Close" class="btn-close">
-      <i class="bi bi-x-lg"></i>
-    </button>
-  </div>
-  <form (ngSubmit)="onSave()" [formGroup]="addressForm">
-    <div class="modal-body">
-      <div class="form-grid">
-        <div class="form-field">
-          <label for="addressInDakar">Adresse à Dakar</label>
-          <input class="form-input" formControlName="addressInDakar" id="addressInDakar"
-                 placeholder="Ex: Cité Keur Gorgui...">
-        </div>
-        <div class="form-field">
-          <label for="addressToCampus">Adresse au Campus</label>
-          <input class="form-input" formControlName="addressToCampus" id="addressToCampus"
-                 placeholder="Ex: Pavillon A, Chambre 123...">
-        </div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button (click)="onClose()" class="btn btn-secondary" type="button">Annuler</button>
-      <button [disabled]="!addressForm.valid" class="btn btn-primary" type="submit">
-        <i class="bi bi-check-circle"></i> Enregistrer les modifications
-      </button>
-    </div>
+<app-ui-modal
+  [open]="true"
+  title="Modifier l'Adresse"
+  subtitle="Résidence à Dakar et hébergement au campus."
+  size="md"
+  (closed)="onClose()"
+>
+  <form [formGroup]="addressForm" (ngSubmit)="onSave()" class="flex flex-col gap-4">
+    <app-ui-form-field
+      label="Adresse à Dakar"
+      htmlFor="addressInDakar"
+      [required]="true"
+      [error]="addressForm.get('addressInDakar')?.invalid && addressForm.get('addressInDakar')?.touched ? 'L\'adresse à Dakar est requise.' : null"
+    >
+      <input
+        id="addressInDakar"
+        appUiControl
+        formControlName="addressInDakar"
+        placeholder="Ex: Cité Keur Gorgui..."
+      />
+    </app-ui-form-field>
+
+    <app-ui-form-field
+      label="Adresse au Campus"
+      htmlFor="addressToCampus"
+      [required]="true"
+      [error]="addressForm.get('addressToCampus')?.invalid && addressForm.get('addressToCampus')?.touched ? 'L\'adresse au campus est requise.' : null"
+    >
+      <input
+        id="addressToCampus"
+        appUiControl
+        formControlName="addressToCampus"
+        placeholder="Ex: Pavillon A, Chambre 123..."
+      />
+    </app-ui-form-field>
   </form>
-</div>
+
+  <ng-container modal-footer>
+    <button type="button" appUiButton variant="secondary" size="sm" (click)="onClose()">
+      Annuler
+    </button>
+    <button type="button" appUiButton variant="primary" size="sm" [disabled]="addressForm.invalid" (click)="onSave()">
+      Enregistrer les modifications
+    </button>
+  </ng-container>
+</app-ui-modal>

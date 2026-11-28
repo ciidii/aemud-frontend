@@ -4,7 +4,8 @@ import {AcademicInfoRequest} from "./member-data.model";
 export enum RegistrationStatus {
   EXPIRED = "EXPIRED",
   COMPLETED = "COMPLETED",
-  UNCOMPLETED = "UNCOMPLETED"
+  UNCOMPLETED = "UNCOMPLETED",
+  CANCELLED = "CANCELLED"
 }
 
 export enum TypeInscription {

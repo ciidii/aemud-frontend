@@ -1,143 +1,145 @@
-import {Component, ElementRef, forwardRef, HostListener, Input} from '@angular/core';
-import {ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR} from '@angular/forms';
-import {NgForOf, NgIf} from "@angular/common";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  HostListener,
+  Input,
+  computed,
+  forwardRef,
+  inject,
+  signal,
+} from '@angular/core';
+import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { LucideChevronDown, LucideSearch, LucideX } from '@lucide/angular';
 
+/**
+ * Multi-selection searchable dropdown compatible with Angular Forms (`ControlValueAccessor`)
+ * and themed with Design System semantic tokens.
+ */
 @Component({
   selector: 'app-custom-multiselect',
   templateUrl: './custom-multiselect.component.html',
   styleUrls: ['./custom-multiselect.component.scss'],
-  standalone: true,
-  imports: [
-    FormsModule,
-    NgIf,
-    NgForOf
-  ],
+  imports: [FormsModule, LucideChevronDown, LucideSearch, LucideX],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => CustomMultiselectComponent),
-      multi: true
-    }
-  ]
+      multi: true,
+    },
+  ],
 })
 export class CustomMultiselectComponent implements ControlValueAccessor {
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  // --- Inputs ---
   @Input() displayField = 'name';
   @Input() valueField = 'id';
   @Input() placeholder = 'Sélectionner...';
 
-  public selectedItems: any[] = [];
-  public filteredItems: any[] | null = [];
-  public searchTerm = '';
-  public isOpen = false;
-  public isDisabled = false;
-  private _value: string[] = [];
+  private readonly itemsSignal = signal<readonly unknown[]>([]);
+  private readonly valueSignal = signal<string[]>([]);
 
-
-  constructor(private eRef: ElementRef) {
-  }
-
-  // --- Private properties for robust initialization ---
-  private _items: any[] | null = [];
+  readonly searchTerm = signal<string>('');
+  readonly isOpen = signal<boolean>(false);
+  readonly isDisabled = signal<boolean>(false);
 
   @Input()
-  get items(): any[] | null {
-    return this._items;
+  get items(): readonly unknown[] | null {
+    return this.itemsSignal();
   }
 
-  set items(val: any[] | null) {
-    this._items = val;
-    this.updateSelectedItemsFromValue();
+  set items(val: readonly unknown[] | null) {
+    this.itemsSignal.set(val ?? []);
   }
+
+  readonly selectedItems = computed(() => {
+    const valSet = new Set(this.valueSignal());
+    return this.itemsSignal().filter(item => valSet.has(this.readProp(item, this.valueField)));
+  });
+
+  readonly filteredItems = computed(() => {
+    const term = this.searchTerm().trim().toLowerCase();
+    const list = this.itemsSignal();
+    if (!term) return list;
+    return list.filter(item =>
+      this.readProp(item, this.displayField).toLowerCase().includes(term)
+    );
+  });
 
   @HostListener('document:click', ['$event'])
-  clickout(event: Event) {
-    if (!this.eRef.nativeElement.contains(event.target) && this.isOpen) {
-      this.isOpen = false;
-      this.onTouched();
+  onDocumentClick(event: Event): void {
+    if (!this.elementRef.nativeElement.contains(event.target as Node) && this.isOpen()) {
+      this.closeDropdown();
     }
   }
 
-  writeValue(value: string[]): void {
-    this._value = value || [];
-    this.updateSelectedItemsFromValue();
+  @HostListener('keydown.escape')
+  onEscapeKey(): void {
+    this.closeDropdown();
   }
 
-  registerOnChange(fn: any): void {
+  writeValue(value: string[] | null): void {
+    this.valueSignal.set(Array.isArray(value) ? value : []);
+  }
+
+  registerOnChange(fn: (value: string[]) => void): void {
     this.onChange = fn;
   }
 
-  registerOnTouched(fn: any): void {
+  registerOnTouched(fn: () => void): void {
     this.onTouched = fn;
   }
 
-  setDisabledState?(isDisabled: boolean): void {
-    this.isDisabled = isDisabled;
+  setDisabledState(isDisabled: boolean): void {
+    this.isDisabled.set(isDisabled);
   }
 
-  // --- Component Logic ---
   toggleDropdown(): void {
-    if (this.isDisabled) return;
-
-    this.isOpen = !this.isOpen;
-    if (this.isOpen) {
-      this.filteredItems = this.items;
-      this.searchTerm = '';
+    if (this.isDisabled()) return;
+    const next = !this.isOpen();
+    this.isOpen.set(next);
+    if (next) {
+      this.searchTerm.set('');
     } else {
-      this.onTouched();
+      this.onTouched?.();
     }
   }
 
-  onItemSelect(item: any): void {
-    if (this.isDisabled) return;
-
-    const isCurrentlySelected = this.isSelected(item);
-    if (isCurrentlySelected) {
-      const index = this.selectedItems.findIndex(selected => selected[this.valueField] === item[this.valueField]);
-      if (index > -1) {
-        this.selectedItems.splice(index, 1);
-      }
-    } else {
-      this.selectedItems.push(item);
-    }
-
-    this._value = this.selectedItems.map(i => i[this.valueField]);
-    this.onChange(this._value);
+  closeDropdown(): void {
+    if (!this.isOpen()) return;
+    this.isOpen.set(false);
+    this.onTouched?.();
   }
 
-  onSearch(): void {
-    if (!this.items) {
-      this.filteredItems = [];
-      return;
-    }
-    this.filteredItems = this.items.filter(item =>
-      item[this.displayField].toLowerCase().includes(this.searchTerm.toLowerCase())
-    );
+  onItemToggle(item: unknown): void {
+    if (this.isDisabled()) return;
+    const itemVal = this.readProp(item, this.valueField);
+    const current = this.valueSignal();
+    const next = current.includes(itemVal)
+      ? current.filter(v => v !== itemVal)
+      : [...current, itemVal];
+    this.valueSignal.set(next);
+    this.onChange?.(next);
   }
 
-  isSelected(item: any): boolean {
-    return this.selectedItems.some(selected => selected[this.valueField] === item[this.valueField]);
+  isSelected(item: unknown): boolean {
+    return this.valueSignal().includes(this.readProp(item, this.valueField));
   }
 
-  removePill(item: any, event: MouseEvent): void {
-    if (this.isDisabled) return;
+  removePill(item: unknown, event: Event): void {
+    if (this.isDisabled()) return;
     event.stopPropagation();
-    this.onItemSelect(item);
+    this.onItemToggle(item);
   }
 
-  // --- ControlValueAccessor Implementation ---
-  private onChange = (value: any) => {
-  };
-
-  private onTouched = () => {
-  };
-
-  private updateSelectedItemsFromValue(): void {
-    if (this._items && this._value) {
-      this.selectedItems = this._items.filter(item => this._value.includes(item[this.valueField]));
-    } else {
-      this.selectedItems = [];
-    }
+  readProp(item: unknown, field: string): string {
+    if (!item || typeof item !== 'object') return '';
+    const record = item as Record<string, unknown>;
+    const val = record[field];
+    return val === null || val === undefined ? '' : String(val);
   }
+
+  private onChange?: (value: string[]) => void;
+  private onTouched?: () => void;
 }

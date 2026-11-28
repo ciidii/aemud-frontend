@@ -1,51 +1,97 @@
-<app-modal title="Exporter les Membres" (closeModal)="close.emit()">
-  <div class="modal-body">
-    <section class="option-section">
-      <h3 class="section-title">1. Choisir les colonnes à inclure</h3>
-      <div class="section-actions">
-        <button (click)="selectAll()" class="btn-link">Tout sélectionner</button>
-        <button (click)="deselectAll()" class="btn-link">Tout désélectionner</button>
+<app-ui-modal
+  [open]="true"
+  title="Exporter les Membres"
+  subtitle="Sélectionnez les colonnes à inclure et le format de sortie."
+  size="lg"
+  (closed)="closed.emit()"
+>
+  <div class="flex flex-col gap-6">
+    <!-- 1. Colonnes -->
+    <app-ui-section title="1. Choisir les colonnes à inclure" surface="plain" [divided]="true">
+      <div section-actions class="flex items-center gap-2">
+        <button type="button" appUiButton variant="ghost" size="sm" (click)="selectAll()">
+          Tout sélectionner
+        </button>
+        <button type="button" appUiButton variant="ghost" size="sm" (click)="deselectAll()">
+          Tout désélectionner
+        </button>
       </div>
 
-      <div class="columns-container">
-        <div *ngFor="let group of groupedColumns" class="column-group">
-          <h4 class="group-title">{{ group.groupTitle }}</h4>
-          <div class="columns-grid">
-            <div *ngFor="let column of group.columns" class="checkbox-wrapper">
-              <input (change)="toggleColumn(column.id)" [checked]="selectedColumns[column.id]" [id]="'col-' + column.id"
-                     type="checkbox">
-              <label [for]="'col-' + column.id">{{ column.label }}</label>
+      <div class="flex flex-col gap-4">
+        @for (group of groupedColumns; track group.groupTitle) {
+          <div class="rounded-lg border border-line bg-subtle/40 p-3.5">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-ink-muted m-0 mb-2.5">
+              {{ group.groupTitle }}
+            </h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              @for (column of group.columns; track column.id) {
+                <label
+                  [for]="'col-' + column.id"
+                  class="flex items-center gap-2 text-sm text-ink cursor-pointer m-0"
+                >
+                  <input
+                    type="checkbox"
+                    [id]="'col-' + column.id"
+                    class="h-4 w-4 rounded border-line-strong accent-teal-600 cursor-pointer shrink-0"
+                    [checked]="selectedColumns()[column.id]"
+                    (change)="toggleColumn(column.id)"
+                  />
+                  <span class="truncate">{{ column.label }}</span>
+                </label>
+              }
             </div>
           </div>
-        </div>
+        }
       </div>
-    </section>
+    </app-ui-section>
 
-    <section class="option-section">
-      <h3 class="section-title">2. Choisir le format d'export</h3>
-      <div class="format-chooser">
-        <button (click)="selectedFormat = 'excel'" [class.active]="selectedFormat === 'excel'" class="format-btn">
-          <i class="bi bi-file-earmark-excel"></i>
-          <span>Excel</span>
-        </button>
-        <button (click)="selectedFormat = 'pdf'" [class.active]="selectedFormat === 'pdf'" class="format-btn">
-          <i class="bi bi-file-earmark-pdf"></i>
-          <span>PDF</span>
-        </button>
-        <button (click)="selectedFormat = 'csv'" [class.active]="selectedFormat === 'csv'" class="format-btn">
-          <i class="bi bi-file-earmark-text"></i>
-          <span>CSV</span>
-        </button>
+    <!-- 2. Format -->
+    <app-ui-section title="2. Choisir le format d'export" surface="plain" [divided]="true">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <app-ui-choice-card
+          title="Excel"
+          description="Tableur (.xlsx)"
+          [selected]="selectedFormat() === 'excel'"
+          (selectedChange)="selectedFormat.set('excel')"
+        >
+          <svg choice-icon lucideFileSpreadsheet [size]="17" />
+        </app-ui-choice-card>
+
+        <app-ui-choice-card
+          title="PDF"
+          description="Document imprimable"
+          [selected]="selectedFormat() === 'pdf'"
+          (selectedChange)="selectedFormat.set('pdf')"
+        >
+          <svg choice-icon lucideFileText [size]="17" />
+        </app-ui-choice-card>
+
+        <app-ui-choice-card
+          title="CSV"
+          description="Données brutes (.csv)"
+          [selected]="selectedFormat() === 'csv'"
+          (selectedChange)="selectedFormat.set('csv')"
+        >
+          <svg choice-icon lucideFileText [size]="17" />
+        </app-ui-choice-card>
       </div>
-    </section>
+    </app-ui-section>
   </div>
 
-  <div class="modal-footer">
-    <button (click)="close.emit()" class="btn btn-secondary">Annuler</button>
-    <button (click)="onExport()" [disabled]="isExporting" class="btn btn-primary">
-      <span *ngIf="isExporting" aria-hidden="true" class="spinner-border spinner-border-sm" role="status"></span>
-      <span *ngIf="isExporting">Exportation en cours...</span>
-      <span *ngIf="!isExporting">Exporter les données</span>
+  <ng-container modal-footer>
+    <button type="button" appUiButton variant="secondary" size="sm" (click)="closed.emit()">
+      Annuler
     </button>
-  </div>
-</app-modal>
+    <button
+      type="button"
+      appUiButton
+      variant="primary"
+      size="sm"
+      [loading]="isExporting()"
+      (click)="onExport()"
+    >
+      <svg lucideDownload [size]="14" />
+      <span>{{ isExporting() ? 'Exportation...' : 'Exporter les données' }}</span>
+    </button>
+  </ng-container>
+</app-ui-modal>

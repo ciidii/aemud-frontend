@@ -1,213 +1,296 @@
-import {Component, OnInit} from '@angular/core';
-import {CommonModule, DatePipe} from '@angular/common';
-import {ActivatedRoute, Router, RouterLink} from '@angular/router';
-import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
-import {UserResponseDto, UserService} from '../../services/user.service';
-import {NotificationService} from '../../../../core/services/notification.service';
-import {SessionService} from "../../../../core/services/session.service";
-import {UserModel} from "../../../../core/models/user.model";
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
-  ConfirmDeleteModalComponent
-} from "../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component";
-import {UAParser} from 'ua-parser-js';
+  LucideArrowLeft,
+  LucideCheck,
+  LucideCpu,
+  LucideExternalLink,
+  LucideEye,
+  LucideKeyRound,
+  LucideLock,
+  LucideLockOpen,
+  LucidePencil,
+  LucideShield,
+  LucideShieldCheck,
+  LucideShieldLock,
+  LucideTrash,
+  LucideUser,
+  LucideUserCheck,
+} from '@lucide/angular';
+import { UAParser } from 'ua-parser-js';
+import { UserModel } from '../../../../core/models/user.model';
+import { SessionService } from '../../../../core/services/session.service';
+import { ToastService } from '../../../../core/services/toast.service';
+import {
+  UiAvatarComponent,
+  UiBadgeComponent,
+  UiBreadcrumbItem,
+  UiButtonDirective,
+  UiCalloutComponent,
+  UiDescriptionItemComponent,
+  UiDescriptionListComponent,
+  UiDialogShellComponent,
+  UiErrorStateComponent,
+  UiFormFieldComponent,
+  UiListComponent,
+  UiListRowComponent,
+  UiPageHeaderComponent,
+  UiPageShellComponent,
+  UiSectionComponent,
+  UiSkeletonComponent,
+  UiTabComponent,
+  UiTabIconDirective,
+  UiTabsComponent,
+} from '../../../../shared/ui';
+import { UserResponseDto, UserService } from '../../services/user.service';
 
 @Component({
   selector: 'app-user-details',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, ConfirmDeleteModalComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    UiPageShellComponent,
+    UiPageHeaderComponent,
+    UiTabsComponent,
+    UiTabComponent,
+    UiTabIconDirective,
+    UiSectionComponent,
+    UiDescriptionListComponent,
+    UiDescriptionItemComponent,
+    UiListComponent,
+    UiListRowComponent,
+    UiCalloutComponent,
+    UiAvatarComponent,
+    UiBadgeComponent,
+    UiButtonDirective,
+    UiSkeletonComponent,
+    UiErrorStateComponent,
+    UiDialogShellComponent,
+    UiFormFieldComponent,
+    LucideArrowLeft,
+    LucideLock,
+    LucideLockOpen,
+    LucideKeyRound,
+    LucideTrash,
+    LucideUserCheck,
+    LucideExternalLink,
+    LucideShieldCheck,
+    LucidePencil,
+    LucideCpu,
+    LucideUser,
+    LucideShieldLock,
+    LucideShield,
+    LucideEye,
+    LucideCheck,
+  ],
   templateUrl: './user-details.component.html',
   styleUrls: ['./user-details.component.scss'],
-  providers: [DatePipe]
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [DatePipe],
 })
 export class UserDetailsComponent implements OnInit {
+  readonly user = signal<UserResponseDto | null>(null);
+  readonly loading = signal(false);
+  readonly error = signal<string | null>(null);
 
-  user: UserResponseDto | null = null;
-  loading = false;
-  error: string | null = null;
+  readonly showPasswordModal = signal(false);
+  readonly showDeleteModal = signal(false);
+  readonly passwordLoading = signal(false);
+  readonly isDeleting = signal(false);
+  readonly isSuperAdmin = signal(false);
+  readonly activeTab = signal<string>('compte');
 
-  // Modals
-  showPasswordModal = false;
-  showDeleteModal = false;
+  readonly breadcrumbs = computed<UiBreadcrumbItem[]>(() => [
+    { label: 'Tableau de bord', link: '/members/dashboard' },
+    { label: 'Utilisateurs', link: '/users' },
+    { label: this.user()?.username ?? 'Détails' },
+  ]);
 
   passwordForm!: FormGroup;
-  passwordLoading = false;
   currentUser: UserModel | null = null;
-  isSuperAdmin = false;
+  private userIdParam: string | null = null;
 
-  constructor(
-    private route: ActivatedRoute,
-    private router: Router,
-    private userService: UserService,
-    private notificationService: NotificationService,
-    private fb: FormBuilder,
-    private sessionService: SessionService,
-    private datePipe: DatePipe,
-  ) {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly userService = inject(UserService);
+  private readonly toast = inject(ToastService);
+  private readonly fb = inject(FormBuilder);
+  private readonly sessionService = inject(SessionService);
+  private readonly datePipe = inject(DatePipe);
 
+  constructor() {
     this.initPasswordForm();
     this.currentUser = this.sessionService.getCurrentUser();
-    this.isSuperAdmin = this.sessionService.isSuperAdmin();
+    this.isSuperAdmin.set(this.sessionService.isSuperAdmin());
   }
 
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id');
-    if (id) {
-      this.loadUser(id);
+    this.userIdParam = this.route.snapshot.paramMap.get('id');
+    if (this.userIdParam) {
+      this.loadUser(this.userIdParam);
     } else {
-      this.error = 'Identifiant utilisateur manquant.';
+      this.error.set('Identifiant utilisateur manquant.');
     }
   }
 
   loadUser(id: string): void {
-    this.loading = true;
-    this.error = null;
+    this.loading.set(true);
+    this.error.set(null);
     this.userService.getUserById(id).subscribe({
-      next: (response) => {
-        this.user = response.data;
-        this.loading = false;
+      next: response => {
+        this.user.set(response.data);
+        this.loading.set(false);
       },
-      error: (err) => {
+      error: err => {
         console.error(err);
-        this.error = 'Impossible de charger les détails de l\'utilisateur.';
-        this.loading = false;
-      }
+        this.error.set("Impossible de charger les détails de l'utilisateur.");
+        this.loading.set(false);
+      },
     });
   }
 
-  // --- Actions ---
+  retryLoad(): void {
+    if (this.userIdParam) {
+      this.loadUser(this.userIdParam);
+    }
+  }
 
   toggleLock(): void {
-    if (!this.user) return;
+    const u = this.user();
+    if (!u) return;
 
-    const action$ = this.user.locked ?
-      this.userService.unlockUser(this.user.id) :
-      this.userService.lockUser(this.user.id);
+    const action$ = u.locked
+      ? this.userService.unlockUser(u.id)
+      : this.userService.lockUser(u.id);
 
     action$.subscribe({
       next: () => {
-        this.notificationService.showSuccess(this.user!.locked ? 'Utilisateur déverrouillé.' : 'Utilisateur verrouillé.');
-        this.loadUser(this.user!.id); // Reload to get fresh state
+        this.toast.success(u.locked ? 'Utilisateur déverrouillé.' : 'Utilisateur verrouillé.');
+        this.loadUser(u.id);
       },
       error: () => {
-        this.notificationService.showError('Erreur lors de la mise à jour du statut.');
-      }
+        this.toast.error('Erreur lors de la mise à jour du statut.');
+      },
     });
   }
 
   canLockOrUnlockOrChangePassword(): boolean {
-    if (!this.currentUser || !this.user) {
+    const u = this.user();
+    if (!this.currentUser || !u) {
       return false;
     }
-    if (this.user.id === this.currentUser.id) {
-      return false; // Can't lock yourself
+    if (u.id === this.currentUser.id) {
+      return false;
     }
 
-    const targetIsSuperAdmin = this.user.roles.includes('SUPER_ADMIN');
-    if (targetIsSuperAdmin) {
-      return false; // No one can lock a SUPER_ADMIN
+    if (u.roles.includes('SUPER_ADMIN')) {
+      return false;
     }
 
-    const currentUserIsSuperAdmin = this.sessionService.isSuperAdmin();
-    if (currentUserIsSuperAdmin) {
-      return true; // SUPER_ADMIN can lock anyone (except other SUPER_ADMINs, handled above)
+    if (this.sessionService.isSuperAdmin()) {
+      return true;
     }
 
-    const targetIsAdmin = this.user.roles.includes('ADMIN');
+    const targetIsAdmin = u.roles.includes('ADMIN');
     const currentUserIsAdminOnly = this.sessionService.isAdmin() && !this.sessionService.isSuperAdmin();
     if (targetIsAdmin && currentUserIsAdminOnly) {
-      return false; // ADMIN can't lock another ADMIN
+      return false;
     }
 
     return true;
   }
 
-  // --- Password Modal ---
+  canChangePassword(): boolean {
+    const u = this.user();
+    return !!this.currentUser && !!u && u.id === this.currentUser.id;
+  }
 
   initPasswordForm(): void {
-    this.passwordForm = this.fb.group({
-      oldPassword: ['', [Validators.required, Validators.minLength(6)]],
-      password: ['', [Validators.required, Validators.minLength(6)]],
-      confirmPassword: ['', Validators.required],
-    }, {validators: this.passwordMatchValidator});
+    this.passwordForm = this.fb.group(
+      {
+        oldPassword: ['', [Validators.required, Validators.minLength(6)]],
+        password: ['', [Validators.required, Validators.minLength(6)]],
+        confirmPassword: ['', Validators.required],
+      },
+      { validators: this.passwordMatchValidator }
+    );
   }
 
   passwordMatchValidator(g: FormGroup) {
-    return g.get('password')?.value === g.get('confirmPassword')?.value
-      ? null : {mismatch: true};
+    return g.get('password')?.value === g.get('confirmPassword')?.value ? null : { mismatch: true };
   }
 
   openPasswordModal(): void {
-    this.showPasswordModal = true;
     this.passwordForm.reset();
+    this.showPasswordModal.set(true);
   }
 
   closePasswordModal(): void {
-    this.showPasswordModal = false;
+    this.showPasswordModal.set(false);
   }
 
   submitPasswordChange(): void {
-    if (this.passwordForm.invalid || !this.user) return;
+    const u = this.user();
+    if (this.passwordForm.invalid || !u) return;
 
-    this.passwordLoading = true;
+    this.passwordLoading.set(true);
     const changedPassword = {
       password: this.passwordForm.get('password')?.value,
       confirmPassword: this.passwordForm.get('confirmPassword')?.value,
-      oldPassword: this.passwordForm.get('oldPassword')?.value
+      oldPassword: this.passwordForm.get('oldPassword')?.value,
     };
 
-    this.userService.changePassword(this.user.id, changedPassword).subscribe({
+    this.userService.changePassword(u.id, changedPassword).subscribe({
       next: () => {
-        this.passwordLoading = false;
+        this.passwordLoading.set(false);
         this.closePasswordModal();
-        this.notificationService.showSuccess('Mot de passe mis à jour avec succès.');
+        this.toast.success('Mot de passe mis à jour avec succès.');
       },
-      error: (err) => {
-        this.passwordLoading = false;
+      error: err => {
+        this.passwordLoading.set(false);
         console.error(err);
-        this.notificationService.showError('Erreur lors du changement de mot de passe.');
-      }
+        this.toast.error('Erreur lors du changement de mot de passe.');
+      },
     });
   }
 
-  // --- Delete Modal ---
-
   openDeleteModal(): void {
-    this.showDeleteModal = true;
+    this.showDeleteModal.set(true);
   }
 
   closeDeleteModal(): void {
-    this.showDeleteModal = false;
+    this.showDeleteModal.set(false);
   }
 
   confirmDelete(): void {
-    if (!this.user) return;
+    const u = this.user();
+    if (!u) return;
 
-    this.userService.deleteUser(this.user.id).subscribe({
+    this.isDeleting.set(true);
+    this.userService.deleteUser(u.id).subscribe({
       next: () => {
-        this.notificationService.showSuccess('Utilisateur supprimé avec succès.');
+        this.isDeleting.set(false);
+        this.toast.success('Utilisateur supprimé avec succès.');
         this.closeDeleteModal();
         this.router.navigate(['/users']);
       },
-      error: (err) => {
+      error: err => {
+        this.isDeleting.set(false);
         console.error(err);
-        this.notificationService.showError('Erreur lors de la suppression de l\'utilisateur.');
+        this.toast.error("Erreur lors de la suppression de l'utilisateur.");
         this.closeDeleteModal();
-      }
+      },
     });
   }
 
-
-  // --- UI Helpers ---
-
-  // Helper to format loginTime array from backend
   formatLoginTime(loginTimeArray: number[] | undefined): string {
     if (!loginTimeArray || loginTimeArray.length < 5) {
       return '--';
     }
-    // loginTime: [year, month, day, hour, minute, second, nanosecond]
-    // Month is 1-indexed in the array, Date object expects 0-indexed month
     const year = loginTimeArray[0];
-    const month = loginTimeArray[1] - 1; // Adjust month to be 0-indexed
+    const month = loginTimeArray[1] - 1;
     const day = loginTimeArray[2];
     const hour = loginTimeArray[3];
     const minute = loginTimeArray[4];
@@ -217,7 +300,6 @@ export class UserDetailsComponent implements OnInit {
     return this.datePipe.transform(date, 'dd/MM/yyyy HH:mm:ss') || '--';
   }
 
-  // Helper to simplify User Agent string
   simplifyUserAgent(uaString: string | undefined): string {
     if (!uaString) {
       return '--';
@@ -242,9 +324,8 @@ export class UserDetailsComponent implements OnInit {
       }
     }
 
-    // Combine browser and OS info, or just show OS if browser is generic
     if (browserInfo === 'Unknown Browser' && osInfo === 'Unknown OS') {
-      return uaString; // Fallback to original if nothing parsed
+      return uaString;
     } else if (browserInfo === 'Unknown Browser') {
       return osInfo;
     } else if (osInfo === 'Unknown OS') {
@@ -253,42 +334,33 @@ export class UserDetailsComponent implements OnInit {
     return `${browserInfo} on ${osInfo}`;
   }
 
-
   getRoleLabel(role: string): string {
-    const roles: { [key: string]: string } = {
-      'USER': 'Utilisateur',
-      'ADMIN': 'Administrateur',
-      'SUPER_ADMIN': 'Super Admin',
-      'GUEST': 'Invité'
+    const roles: Record<string, string> = {
+      USER: 'Utilisateur',
+      SECRETAIRE_GENERAL: 'Secrétaire Général',
+      ADMIN: 'Amir / Administrateur',
+      SUPER_ADMIN: 'Super Admin',
+      GUEST: 'Invité',
     };
     return roles[role] || role;
   }
 
   getRoleDescription(role: string): string {
-    const descs: { [key: string]: string } = {
-      'USER': 'Accès standard',
-      'ADMIN': 'Gestion complète',
-      'SUPER_ADMIN': 'Accès total',
-      'GUEST': 'Lecture seule'
+    const descs: Record<string, string> = {
+      USER: 'Accès standard',
+      SECRETAIRE_GENERAL: 'Gestion des membres et inscriptions',
+      ADMIN: 'Supervision et gestion administrative',
+      SUPER_ADMIN: 'Accès total système et gouvernance globale',
+      GUEST: 'Lecture seule',
     };
     return descs[role] || '';
   }
 
-  getRoleIcon(role: string): string {
-    const icons: { [key: string]: string } = {
-      'USER': 'bi-person',
-      'ADMIN': 'bi-shield-lock',
-      'SUPER_ADMIN': 'bi-shield-fill',
-      'GUEST': 'bi-eye'
-    };
-    return icons[role] || 'bi-circle';
+  redirectToMemberDetail(memberId: string): void {
+    this.router.navigateByUrl(`members/details/${memberId}`);
   }
 
-  redirectToMemberDetail(memberId: string) {
-    this.router.navigateByUrl(`members/details/${memberId}`)
-  }
-
-  protected onRoleModify(userId:string) {
+  onRoleModify(userId: string): void {
     this.router.navigateByUrl(`users/add/${userId}`);
   }
 }

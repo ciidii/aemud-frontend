@@ -1,16 +1,24 @@
-import {Component, EventEmitter, inject, Input, Output} from '@angular/core';
-import {ModalComponent} from '../../../../../shared/components/modal/modal.component';
-import {NgForOf, NgIf} from "@angular/common";
-import {SearchParams} from "../../../../../core/models/SearchParams";
-import {MemberHttpService} from "../../../services/member.http.service";
-import {ToastrService} from "ngx-toastr";
-import {ColumnExport, ExportFormat, MemberExportRequestDto} from "../../../../../core/models/member-export-request.model";
-import {AppStateService} from "../../../../../core/services/app-state.service";
-import {MemberStateService} from "../../../services/member.state.service";
-import {firstValueFrom} from "rxjs";
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import { LucideDownload, LucideFileSpreadsheet, LucideFileText } from '@lucide/angular';
+import { ToastrService } from 'ngx-toastr';
+import { firstValueFrom } from 'rxjs';
+import { SearchParams } from '../../../../../core/models/SearchParams';
+import {
+  ColumnExport,
+  ExportFormat,
+  MemberExportRequestDto,
+} from '../../../../../core/models/member-export-request.model';
+import {
+  UiButtonDirective,
+  UiChoiceCardComponent,
+  UiModalComponent,
+  UiSectionComponent,
+} from '../../../../../shared/ui';
+import { MemberHttpService } from '../../../services/member.http.service';
+import { MemberStateService } from '../../../services/member.state.service';
 
 interface ColumnDefinition {
-  id: string; // The value to be sent as 'key' to the API
+  id: string;
   label: string;
 }
 
@@ -18,137 +26,158 @@ const GROUPED_COLUMNS_DATA: { groupTitle: string; columns: ColumnDefinition[] }[
   {
     groupTitle: 'Statut & Identification',
     columns: [
-      {id: 'memberNumber', label: 'Matricule Officiel (AEMUD-YYYY-XXXXX)'},
-      {id: 'status', label: 'Statut du Membre (Actif / Alumni)'},
-    ]
+      { id: 'memberNumber', label: 'Matricule Officiel (AEMUD-YYYY-XXXXX)' },
+      { id: 'status', label: 'Statut du Membre (Actif / Alumni)' },
+    ],
   },
   {
     groupTitle: 'Informations Personnelles',
     columns: [
-      {id: 'personalInfo.name', label: 'Nom'},
-      {id: 'personalInfo.firstname', label: 'Prénom'},
-      {id: 'personalInfo.nationality', label: 'Nationalité'},
-      {id: 'personalInfo.gender', label: 'Genre'},
-      {id: 'personalInfo.birthday', label: 'Date de Naissance'},
-      {id: 'personalInfo.maritalStatus', label: 'État Civil'},
-    ]
+      { id: 'personalInfo.name', label: 'Nom' },
+      { id: 'personalInfo.firstname', label: 'Prénom' },
+      { id: 'personalInfo.nationality', label: 'Nationalité' },
+      { id: 'personalInfo.gender', label: 'Genre' },
+      { id: 'personalInfo.birthday', label: 'Date de Naissance' },
+      { id: 'personalInfo.maritalStatus', label: 'État Civil' },
+    ],
   },
   {
     groupTitle: 'Informations de Contact',
     columns: [
-      {id: 'contactInfo.numberPhone', label: 'Téléphone'},
-      {id: 'contactInfo.email', label: 'Email'},
-    ]
+      { id: 'contactInfo.numberPhone', label: 'Téléphone' },
+      { id: 'contactInfo.email', label: 'Email' },
+    ],
   },
   {
     groupTitle: 'Réseau Alumni & Professionnel',
     columns: [
-      {id: 'alumniProfile.graduationYear', label: 'Promotion / Année de Sortie'},
-      {id: 'alumniProfile.lastDegreeObtained', label: 'Dernier Diplôme Obtenu'},
-      {id: 'alumniProfile.currentProfession', label: 'Profession Actuelle'},
-      {id: 'alumniProfile.companyOrInstitution', label: 'Entreprise / Institution'},
-      {id: 'alumniProfile.industrySector', label: 'Secteur d\'Activité'},
-      {id: 'alumniProfile.residenceCity', label: 'Ville de Résidence'},
-      {id: 'alumniProfile.residenceCountry', label: 'Pays de Résidence'},
-      {id: 'alumniProfile.supportInterests', label: 'Intérêts & Mécénat'},
-    ]
+      { id: 'alumniProfile.graduationYear', label: 'Promotion / Année de Sortie' },
+      { id: 'alumniProfile.lastDegreeObtained', label: 'Dernier Diplôme Obtenu' },
+      { id: 'alumniProfile.currentProfession', label: 'Profession Actuelle' },
+      { id: 'alumniProfile.companyOrInstitution', label: 'Entreprise / Institution' },
+      { id: 'alumniProfile.industrySector', label: "Secteur d'Activité" },
+      { id: 'alumniProfile.residenceCity', label: 'Ville de Résidence' },
+      { id: 'alumniProfile.residenceCountry', label: 'Pays de Résidence' },
+      { id: 'alumniProfile.supportInterests', label: 'Intérêts & Mécénat' },
+    ],
   },
   {
     groupTitle: 'Cursus Académique (Étudiant)',
     columns: [
-      {id: 'academicInfo.institutionName', label: 'Établissement'},
-      {id: 'academicInfo.studiesDomain', label: 'Domaine d\'études'},
-      {id: 'academicInfo.studiesLevel', label: 'Niveau d\'études'},
-      {id: 'bourse.libelle', label: 'Type de Bourse'},
-    ]
+      { id: 'academicInfo.institutionName', label: 'Établissement' },
+      { id: 'academicInfo.studiesDomain', label: "Domaine d'études" },
+      { id: 'academicInfo.studiesLevel', label: "Niveau d'études" },
+      { id: 'bourse.libelle', label: 'Type de Bourse' },
+    ],
   },
   {
-    groupTitle: 'Informations d\'Adhésion & Engagements',
+    groupTitle: "Informations d'Adhésion & Engagements",
     columns: [
-      {id: 'membershipInfo.legacyInstitution', label: 'Ancien Établissement'},
-      {id: 'membershipInfo.bacSeries', label: 'Série du BAC'},
-      {id: 'membershipInfo.yearOfBac', label: 'Année du BAC'},
-      {id: 'clubs', label: 'Clubs'},
-      {id: 'commissions', label: 'Commissions'},
-    ]
+      { id: 'membershipInfo.legacyInstitution', label: 'Ancien Établissement' },
+      { id: 'membershipInfo.bacSeries', label: 'Série du BAC' },
+      { id: 'membershipInfo.yearOfBac', label: 'Année du BAC' },
+      { id: 'clubs', label: 'Clubs' },
+      { id: 'commissions', label: 'Commissions' },
+    ],
   },
   {
     groupTitle: 'Adresse',
     columns: [
-      {id: 'addressInfo.addressInDakar', label: 'Adresse à Dakar'},
-      {id: 'addressInfo.holidayAddress', label: 'Adresse de Vacances'},
-    ]
-  }
+      { id: 'addressInfo.addressInDakar', label: 'Adresse à Dakar' },
+      { id: 'addressInfo.holidayAddress', label: 'Adresse de Vacances' },
+    ],
+  },
 ];
 
 @Component({
   selector: 'app-export-modal',
   templateUrl: './export-modal.component.html',
   styleUrls: ['./export-modal.component.scss'],
-  standalone: true,
-  imports: [ModalComponent, NgForOf, NgIf],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    UiModalComponent,
+    UiSectionComponent,
+    UiChoiceCardComponent,
+    UiButtonDirective,
+    LucideFileSpreadsheet,
+    LucideFileText,
+    LucideDownload,
+  ],
 })
 export class ExportModalComponent {
   @Input() searchRequest: Partial<SearchParams> | null = {};
-  @Output() close = new EventEmitter<void>();
+  @Output() closed = new EventEmitter<void>();
 
-  groupedColumns = GROUPED_COLUMNS_DATA;
-  selectedColumns: Record<string, boolean> = {};
-  selectedFormat: 'excel' | 'pdf' | 'csv' = 'excel';
-  isExporting = false;
+  readonly groupedColumns = GROUPED_COLUMNS_DATA;
+  readonly selectedColumns = signal<Record<string, boolean>>({});
+  readonly selectedFormat = signal<'excel' | 'pdf' | 'csv'>('excel');
+  readonly isExporting = signal<boolean>(false);
 
-  private memberHttpService = inject(MemberHttpService);
-  private toastr = inject(ToastrService);
-  private  memberStateService =  inject(MemberStateService);
+  private readonly memberHttpService = inject(MemberHttpService);
+  private readonly toastr = inject(ToastrService);
+  private readonly memberStateService = inject(MemberStateService);
+
   constructor() {
     this.selectAll();
   }
 
-  selectAll() {
+  selectAll(): void {
+    const next: Record<string, boolean> = {};
     this.groupedColumns.forEach(group => {
-      group.columns.forEach(col => this.selectedColumns[col.id] = true);
+      group.columns.forEach(col => {
+        next[col.id] = true;
+      });
     });
+    this.selectedColumns.set(next);
   }
 
-  deselectAll() {
+  deselectAll(): void {
+    const next: Record<string, boolean> = {};
     this.groupedColumns.forEach(group => {
-      group.columns.forEach(col => this.selectedColumns[col.id] = false);
+      group.columns.forEach(col => {
+        next[col.id] = false;
+      });
     });
+    this.selectedColumns.set(next);
   }
 
-  toggleColumn(columnId: string) {
-    this.selectedColumns[columnId] = !this.selectedColumns[columnId];
+  toggleColumn(columnId: string): void {
+    this.selectedColumns.update(curr => ({
+      ...curr,
+      [columnId]: !curr[columnId],
+    }));
   }
 
- async onExport() {
-    this.isExporting = true;
+  async onExport(): Promise<void> {
+    this.isExporting.set(true);
     const memberIds = await firstValueFrom(this.memberStateService.selectedMemberIds$);
-    const selectedColumns: ColumnExport[] = this.groupedColumns.flatMap(g => g.columns)
-      .filter(c => this.selectedColumns[c.id])
-      .map(c => ({key: c.id, header: c.label}));
+    const colMap = this.selectedColumns();
+    const columns: ColumnExport[] = this.groupedColumns
+      .flatMap(g => g.columns)
+      .filter(c => colMap[c.id])
+      .map(c => ({ key: c.id, header: c.label }));
 
-    if (selectedColumns.length === 0) {
+    if (columns.length === 0) {
       this.toastr.warning('Veuillez sélectionner au moins une colonne à exporter.');
-      this.isExporting = false;
+      this.isExporting.set(false);
       return;
     }
 
     const request: MemberExportRequestDto = {
-      format: this.selectedFormat.toUpperCase() as ExportFormat,
-      columns: selectedColumns,
+      format: this.selectedFormat().toUpperCase() as ExportFormat,
+      columns,
       searchRequest: {
         ...this.searchRequest,
         rpp: 10000,
         page: 1,
       },
-      memberIds:memberIds
+      memberIds,
     };
 
     this.memberHttpService.exportMembers(request).subscribe({
-      next: (response) => {
-        console.log(request);
+      next: response => {
         const contentDisposition = response.headers.get('content-disposition');
-        let filename = 'members-export.dat'; // Fallback filename
+        let filename = 'members-export.dat';
         if (contentDisposition) {
           const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/;
           const matches = filenameRegex.exec(contentDisposition);
@@ -157,7 +186,7 @@ export class ExportModalComponent {
           }
         }
 
-        const blob = new Blob([response.body!], {type: response.headers.get('content-type')!});
+        const blob = new Blob([response.body!], { type: response.headers.get('content-type')! });
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -168,14 +197,13 @@ export class ExportModalComponent {
         document.body.removeChild(a);
 
         this.toastr.success('Le téléchargement va commencer.', 'Exportation réussie');
-        this.isExporting = false;
-        this.close.emit();
+        this.isExporting.set(false);
+        this.closed.emit();
       },
-      error: (err) => {
-        console.error('Export failed', err);
-        this.toastr.error('Une erreur est survenue lors de l\'exportation.', 'Échec de l\'exportation');
-        this.isExporting = false;
-      }
+      error: () => {
+        this.toastr.error("Une erreur est survenue lors de l'exportation.", "Échec de l'exportation");
+        this.isExporting.set(false);
+      },
     });
   }
 }

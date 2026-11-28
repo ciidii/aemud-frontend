@@ -5,7 +5,6 @@ import {SessionService} from "../../../core/services/session.service";
 import {HttpClient, HttpParams} from "@angular/common/http";
 import {environment} from "../../../../environments/environment";
 import {ResponseEntityApi} from "../../../core/models/response-entity-api";
-import {Router} from "@angular/router";
 import {Role, UserModel} from "../../../core/models/user.model";
 import {ChangePasswordRequest} from "../../../core/models/ChangePasswordRequest";
 
@@ -18,19 +17,9 @@ export class AuthHttpService {
 
   private sessionService = inject(SessionService);
   private http = inject(HttpClient);
-  private router = inject(Router);
-  private currentUser: UserModel | null = null;
-
-  constructor() {
-    // Re-hydrate user state on application load
-    const user = localStorage.getItem('user');
-    if (user) {
-      this.currentUser = JSON.parse(user);
-    }
-  }
 
   get currentUserValue(): UserModel | null {
-    return this.currentUser;
+    return this.sessionService.getCurrentUser();
   }
 
   login(credentials: UserCredential): Observable<ResponseEntityApi<any>> {
@@ -46,7 +35,6 @@ export class AuthHttpService {
       tap(response => {
         const user = response.data;
         this.sessionService.create(user);
-        this.currentUser = user;
       }),
       map(response => response.data) // Return only the user object to the subscriber
     );
@@ -62,7 +50,6 @@ export class AuthHttpService {
       }),
       finalize(() => {
         // This block is guaranteed to run, breaking the redirect loop.
-        this.currentUser = null;
         this.sessionService.clearSession();
       })
     );
@@ -81,27 +68,21 @@ export class AuthHttpService {
     const passwordChange: ChangePasswordRequest = {
       password: password,
       confirmPassword: confirmPassword,
-      username: this.currentUser?.username || ''
+      username: this.sessionService.getCurrentUser()?.username || ''
     };
     return this.firstConnectionPasswordChange(passwordChange);
   }
 
-  signup(credentials: any): Observable<ResponseEntityApi<any>> {
-    return this.http.post<any>(`${this.apiUrl}/auth/register`, credentials);
-  }
-
   hasRole(requiredRoles: Role[]): boolean {
-    if (!this.currentUser) return false;
-    return this.currentUser.roles.some(role =>
-      requiredRoles.includes(role)
-    );
+    return this.sessionService.hasAnyRole(requiredRoles);
   }
 
   hasMultipleRoles(requiredRoles: Role[]): boolean {
-    if (!this.currentUser) return false;
+    const currentUser = this.sessionService.getCurrentUser();
+    if (!currentUser) return false;
 
     return requiredRoles.every(role =>
-      this.currentUser!.roles.includes(role)
+      currentUser.roles.includes(role)
     );
   }
 }

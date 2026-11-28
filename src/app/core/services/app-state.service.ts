@@ -1,8 +1,7 @@
 import {inject, Injectable} from '@angular/core';
-import {BehaviorSubject, catchError, map, Observable, of, shareReplay, tap} from "rxjs";
+import {BehaviorSubject, catchError, map, Observable, of, shareReplay} from "rxjs";
 import {PeriodeMandatDto} from "../../features/mandate/models/mandate.model";
 import {MandateHttpService} from "../../features/mandate/services/mandate-http.service";
-
 
 @Injectable({
   providedIn: 'root'
@@ -29,26 +28,39 @@ export class AppStateService {
       return this.initialLoad$;
     }
 
-    this.initialLoad$ = this.mandatHttpService.getAllPeriodeMandats().pipe(
+    this.initialLoad$ = this.fetchAndSyncMandats(false).pipe(shareReplay(1));
+    return this.initialLoad$;
+  }
+
+  /**
+   * Force le rechargement de la liste des mandats (après création, modification, activation ou clôture de phase).
+   */
+  public refreshMandats(): Observable<PeriodeMandatDto | null> {
+    this.initialLoad$ = undefined;
+    return this.fetchAndSyncMandats(true);
+  }
+
+  private fetchAndSyncMandats(updateExistingActive: boolean): Observable<PeriodeMandatDto | null> {
+    return this.mandatHttpService.getAllPeriodeMandats().pipe(
       map(response => {
         const mandats = response.data || [];
         this._mandats$.next(mandats);
 
-        // Sélection automatique du mandat actif (ou premier mandat disponible)
-        const active = mandats.find(m => m.estActif) || (mandats.length > 0 ? mandats[0] : null);
-        if (active && !this._activeMandat.value) {
+        const active =
+          mandats.find(m => m.estActif || m.status === 'ACTIVE') ||
+          (mandats.length > 0 ? mandats[0] : null);
+        if (active && (updateExistingActive || !this._activeMandat.value)) {
           this._activeMandat.next(active);
+        } else if (mandats.length === 0) {
+          this._activeMandat.next(null);
         }
         return this._activeMandat.value;
       }),
       catchError(err => {
-        console.warn('Impossible de charger les mandats initiaux:', err);
+        console.warn('Impossible de charger les mandats:', err);
         return of(null);
-      }),
-      shareReplay(1)
+      })
     );
-
-    return this.initialLoad$;
   }
 
   setSelectedMandat(mandat: PeriodeMandatDto | null): void {

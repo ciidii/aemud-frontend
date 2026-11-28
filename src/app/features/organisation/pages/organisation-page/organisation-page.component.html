@@ -1,0 +1,25 @@
+<app-ui-page-shell size="default">
+  <app-ui-page-header
+    page-header
+    [breadcrumbs]="breadcrumbs"
+    title="Organisation associative"
+    subtitle="Gérez les structures et organes d'engagement des membres : clubs d'activités et commissions de travail."
+  />
+
+  <app-ui-tabs
+    [(activeTab)]="activeTab"
+    variant="underline"
+    [keepAlive]="true"
+    ariaLabel="Structures organisationnelles"
+  >
+    <app-ui-tab id="clubs" label="Clubs">
+      <ng-template appTabIcon><svg lucideUsers [size]="15" /></ng-template>
+      <app-club-admin />
+    </app-ui-tab>
+
+    <app-ui-tab id="commissions" label="Commissions">
+      <ng-template appTabIcon><svg lucideGitBranch [size]="15" /></ng-template>
+      <app-commission-admin />
+    </app-ui-tab>
+  </app-ui-tabs>
+</app-ui-page-shell>

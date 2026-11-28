@@ -1,123 +1,123 @@
-<div [class.is-open]="isOpen" class="filter-panel-container">
-  <div (click)="close.emit()" class="filter-panel-overlay"></div>
-  <div class="filter-panel-content">
-    <!-- Header -->
-    <div class="panel-header">
-      <h5>Filtrer les membres</h5>
-      <button (click)="close.emit()" class="btn-close">
-        <i class="bi bi-x-lg"></i>
-      </button>
-    </div>
-
-    <!-- Body -->
-    <div class="panel-body">
-      <form [formGroup]="filterForm">
-        <!-- Group: Statut du Membre (Étudiants vs Alumni) -->
-        <div class="filter-group">
-          <h6>Statut du Membre</h6>
-          <div class="form-check">
-            <input class="form-check-input" formControlName="status" id="memberStatusAll" type="radio"
-                   [value]="null">
-            <label class="form-check-label" for="memberStatusAll">Tous les membres</label>
-          </div>
-          <div class="form-check">
-            <input class="form-check-input" formControlName="status" id="memberStatusActive" type="radio"
-                   value="ACTIVE">
-            <label class="form-check-label" for="memberStatusActive">Étudiants Actifs</label>
-          </div>
-          <div class="form-check">
-            <input class="form-check-input" formControlName="status" id="memberStatusAlumni" type="radio"
-                   value="ALUMNI">
-            <label class="form-check-label" for="memberStatusAlumni">
-              <span class="badge bg-emerald-subtle text-emerald me-1"><i class="bi bi-briefcase me-1"></i>Alumni</span>
-              Diplômés & Bienfaiteurs
-            </label>
-          </div>
-          <div class="form-check">
-            <input class="form-check-input" formControlName="status" id="memberStatusInactive" type="radio"
-                   value="INACTIVE">
-            <label class="form-check-label" for="memberStatusInactive">Inactifs</label>
-          </div>
+<app-ui-drawer
+  [open]="isOpen"
+  title="Filtres avancés"
+  [subtitle]="segmentSubtitle"
+  (closed)="closed.emit()"
+>
+  <form [formGroup]="filterForm" class="flex flex-col gap-5">
+    @if (activeSegment() === 'ALL') {
+      <app-ui-section title="Statut du Membre" surface="plain" [divided]="true">
+        <div class="flex flex-col gap-2">
+          <label for="memberStatusAll" class="flex items-center gap-2.5 text-sm text-ink cursor-pointer m-0">
+            <input id="memberStatusAll" type="radio" formControlName="status" [value]="null" class="h-4 w-4 accent-teal-600" />
+            <span>Tous les membres</span>
+          </label>
+          <label for="memberStatusActive" class="flex items-center gap-2.5 text-sm text-ink cursor-pointer m-0">
+            <input id="memberStatusActive" type="radio" formControlName="status" value="ACTIVE" class="h-4 w-4 accent-teal-600" />
+            <span>Étudiants Actifs</span>
+          </label>
+          <label for="memberStatusAlumni" class="flex items-center gap-2.5 text-sm text-ink cursor-pointer m-0">
+            <input id="memberStatusAlumni" type="radio" formControlName="status" value="ALUMNI" class="h-4 w-4 accent-teal-600" />
+            <app-ui-badge variant="gold" size="sm">Alumni</app-ui-badge>
+            <span>Diplômés &amp; Bienfaiteurs</span>
+          </label>
+          <label for="memberStatusInactive" class="flex items-center gap-2.5 text-sm text-ink cursor-pointer m-0">
+            <input id="memberStatusInactive" type="radio" formControlName="status" value="INACTIVE" class="h-4 w-4 accent-teal-600" />
+            <span>Inactifs</span>
+          </label>
         </div>
+      </app-ui-section>
+    }
 
-        <!-- Group: Statut de Paiement -->
-        <div class="filter-group">
-          <h6>Statut de Paiement</h6>
-          <div class="form-check">
-            <input class="form-check-input" formControlName="paymentStatus" id="statusAll" type="radio"
-                   value="{{null}}">
-            <label class="form-check-label" for="statusAll">Tous</label>
-          </div>
-          <div class="form-check">
-            <input class="form-check-input" formControlName="paymentStatus" id="statusPaid" type="radio" value="PAID">
-            <label class="form-check-label" for="statusPaid">Payé</label>
-          </div>
-          <div class="form-check">
-            <input class="form-check-input" formControlName="paymentStatus" id="statusPending" type="radio"
-                   value="PENDING">
-            <label class="form-check-label" for="statusPending">En attente</label>
-          </div>
+    @if (activeSegment() !== 'ALUMNI' && activeSegment() !== 'UNPAID_REGISTRATIONS') {
+      <app-ui-section title="Règlement des Frais d'Inscription" surface="plain" [divided]="true">
+        <div class="flex flex-wrap items-center gap-4">
+          <label for="statusAll" class="flex items-center gap-2 text-sm text-ink cursor-pointer m-0">
+            <input id="statusAll" type="radio" formControlName="paymentStatus" [value]="null" class="h-4 w-4 accent-teal-600" />
+            <span>Tous</span>
+          </label>
+          <label for="statusPaid" class="flex items-center gap-2 text-sm text-ink cursor-pointer m-0">
+            <input id="statusPaid" type="radio" formControlName="paymentStatus" value="PAID" class="h-4 w-4 accent-teal-600" />
+            <span>Frais réglés</span>
+          </label>
+          <label for="statusPending" class="flex items-center gap-2 text-sm text-ink cursor-pointer m-0">
+            <input id="statusPending" type="radio" formControlName="paymentStatus" value="PENDING" class="h-4 w-4 accent-teal-600" />
+            <span>En attente de règlement</span>
+          </label>
         </div>
+      </app-ui-section>
+    }
 
-        <!-- Group: Statut d'Inscription -->
-        <div class="filter-group">
-          <h6>Statut d'Inscription</h6>
-          <div class="form-group">
-            <select class="form-select" formControlName="registrationStatus">
-              <option value="{{null}}">Tous</option>
-              <option value="{{RegistrationStatus.COMPLETED}}">Complété</option>
-              <option value="{{RegistrationStatus.UNCOMPLETED}}">Incomplet</option>
-              <option value="{{RegistrationStatus.EXPIRED}}">Expiré</option>
-            </select>
-          </div>
-        </div>
+    @if (activeSegment() !== 'ALUMNI') {
+      <app-ui-section title="Statut du Dossier d'Inscription" surface="plain" [divided]="true">
+        <app-ui-form-field label="Progression du dossier" htmlFor="filterRegStatus">
+          <select id="filterRegStatus" appUiControl formControlName="registrationStatus">
+            <option [ngValue]="null">Tous</option>
+            <option [value]="RegistrationStatus.COMPLETED">Complété</option>
+            <option [value]="RegistrationStatus.UNCOMPLETED">En attente / Incomplet</option>
+            <option [value]="RegistrationStatus.EXPIRED">Expiré</option>
+          </select>
+        </app-ui-form-field>
+      </app-ui-section>
 
-        <!-- Group: Engagement Associatif -->
-        <div class="filter-group">
-          <h6>Engagement Associatif</h6>
-          <div class="form-group">
-            <label>Club</label>
-            <app-custom-multiselect [items]="clubs$ | async" formControlName="club"
-                                    placeholder="Sélectionner des clubs"></app-custom-multiselect>
-          </div>
-          <div class="form-group">
-            <label>Commission</label>
-            <app-custom-multiselect [items]="commissions$ | async" formControlName="commission"
-                                    placeholder="Sélectionner des commissions"></app-custom-multiselect>
-          </div>
-        </div>
+      <app-ui-section title="Bourses" surface="plain" [divided]="true">
+        <app-ui-form-field label="Type de bourse">
+          <app-custom-multiselect
+            [items]="bourses$ | async"
+            formControlName="bourse"
+            placeholder="Sélectionner des bourses"
+          />
+        </app-ui-form-field>
+      </app-ui-section>
 
-        <!-- Group: Bourse -->
-        <div class="filter-group">
-          <h6>Bourse</h6>
-          <div class="form-group">
-            <app-custom-multiselect [items]="bourses$ | async" formControlName="bourse"
-                                    placeholder="Sélectionner des bourses"></app-custom-multiselect>
-          </div>
-        </div>
+      <app-ui-section title="Mandats &amp; Phases" surface="plain" [divided]="true">
+        <div class="flex flex-col gap-3">
+          <app-ui-form-field label="Mandats">
+            <app-custom-multiselect
+              [items]="mandats$ | async"
+              formControlName="mandatIds"
+              placeholder="Sélectionner des mandats"
+            />
+          </app-ui-form-field>
 
-        <!-- Group: Mandats -->
-        <div class="filter-group">
-          <h6>Mandats</h6>
-          <div class="form-group">
-            <app-custom-multiselect [items]="mandats$ | async" formControlName="mandatIds"
-                                    placeholder="Sélectionner des mandats"></app-custom-multiselect>
-          </div>
+          <app-ui-form-field label="Phases">
+            <app-custom-multiselect
+              [items]="phases$ | async"
+              formControlName="phaseIds"
+              placeholder="Sélectionner des phases"
+            />
+          </app-ui-form-field>
         </div>
-        <div class="filter-group">
-          <h6>Phases</h6>
-          <div class="form-group">
-            <app-custom-multiselect [items]="phases$ | async" formControlName="phaseIds"
-                                    placeholder="Sélectionner des phases"></app-custom-multiselect>
-          </div>
-        </div>
-      </form>
-    </div>
+      </app-ui-section>
+    }
 
-    <!-- Footer -->
-    <div class="panel-footer">
-      <button (click)="onReset()" class="btn btn-secondary">Réinitialiser</button>
-      <button (click)="onApply()" class="btn btn-primary">Appliquer les filtres</button>
-    </div>
-  </div>
-</div>
+    <app-ui-section title="Engagement Associatif" surface="plain" [divided]="true">
+      <div class="flex flex-col gap-3">
+        <app-ui-form-field label="Clubs">
+          <app-custom-multiselect
+            [items]="clubs$ | async"
+            formControlName="club"
+            placeholder="Sélectionner des clubs"
+          />
+        </app-ui-form-field>
+
+        <app-ui-form-field label="Commissions">
+          <app-custom-multiselect
+            [items]="commissions$ | async"
+            formControlName="commission"
+            placeholder="Sélectionner des commissions"
+          />
+        </app-ui-form-field>
+      </div>
+    </app-ui-section>
+  </form>
+
+  <ng-container drawer-footer>
+    <button type="button" appUiButton variant="secondary" size="sm" (click)="onReset()">
+      Réinitialiser
+    </button>
+    <button type="button" appUiButton variant="primary" size="sm" (click)="onApply()">
+      Appliquer les filtres
+    </button>
+  </ng-container>
+</app-ui-drawer>

@@ -1,3 +1,6 @@
+import {CommissionAccessMode} from './member-data.model';
+import {AemudSection} from './user.model';
+
 export type FieldCategory = 'CORE' | 'PRESET' | 'CUSTOM';
 
 export type FieldType =
@@ -24,6 +27,30 @@ export interface VisibilityCondition {
   equals: any;
 }
 
+export interface FieldOption {
+  value: string;
+  label: string;
+  section?: AemudSection;
+  accessMode?: CommissionAccessMode;
+}
+
+export interface PureReferentials {
+  bourses: FieldOption[];
+  genders: FieldOption[];
+  maritalStatuses: FieldOption[];
+  coranLevels: FieldOption[];
+  arabicProficiencies: FieldOption[];
+  supportTypes: FieldOption[];
+  studiesLevels?: FieldOption[];
+  bacSeries?: FieldOption[];
+  bacMentions?: FieldOption[];
+}
+
+export interface FormReferentials extends PureReferentials {
+  clubs: FieldOption[];
+  commissions: FieldOption[];
+}
+
 export interface FormFieldDefinition {
   key: string;
   label: string;
@@ -34,6 +61,8 @@ export interface FormFieldDefinition {
   placeholder?: string;
   defaultValue?: any;
   options?: string[];
+  optionsSource?: string;
+  resolvedOptions?: FieldOption[];
   order: number;
   validation?: FieldValidation;
 }

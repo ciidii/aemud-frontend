@@ -1,4 +1,4 @@
-import {PhaseModel, CreatePhaseModel, UpdatePhaseModel} from './phase.model';
+import {CreatePhaseModel, PhaseModel, UpdatePhaseModel} from './phase.model';
 
 export type MandatStatus = 'DRAFT' | 'UPCOMING' | 'ACTIVE' | 'ARCHIVED' | 'CLOSED_ARCHIVED';
 export type MandateStatus = MandatStatus;

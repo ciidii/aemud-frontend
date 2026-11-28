@@ -1,231 +1,372 @@
-<div class="mandat-list-page">
-  <!-- Page Header (Compact & Clean - Identity & Action Only) -->
-  <header class="page-header">
-    <div class="header-container">
-      <div class="top-row">
-        <div class="left-section">
-          <div class="title-with-badge">
-            <h1 class="page-title">Gestion des Mandats</h1>
-            <span class="count-badge" *ngIf="!isLoading">
-              <i class="bi bi-calendar-range-fill"></i>
-              {{ allMandats.length }} mandat{{ allMandats.length > 1 ? 's' : '' }}
-            </span>
-            <span class="active-mandat-indicator" *ngIf="activeMandat && !isLoading">
-              <span class="pulse-dot"></span>
-              <span class="indicator-label">Actif :</span>
-              <strong>{{ activeMandat.nom }}</strong>
-            </span>
-          </div>
-          <p class="page-subtitle">Pilotez la gouvernance temporelle de l'AEMUD, les cycles administratifs et les campagnes d'adhésion.</p>
-        </div>
+  <app-ui-page-shell size="default">
+  <!-- Zone 1 : En-tête unifié -->
+  <app-ui-page-header
+    page-header
+    [breadcrumbs]="breadcrumbs"
+    title="Gestion des Mandats"
+    subtitle="Pilotez la gouvernance temporelle de l'AEMUD, les cycles administratifs et les campagnes d'adhésion."
+  >
+    <ng-container title-meta>
+      @if (!isLoading()) {
+        <app-ui-badge variant="brand" [dot]="true">
+          {{ allMandats().length }} mandat{{ allMandats().length > 1 ? 's' : '' }}
+        </app-ui-badge>
+      }
+      @if (activeMandat(); as actif) {
+        <app-ui-badge variant="success" [dot]="true">
+          Actif : {{ actif.nom }}
+        </app-ui-badge>
+      }
+    </ng-container>
 
-        <div class="right-section">
-          <button (click)="goToAdd()" type="button" class="btn-action btn-primary" title="Créer un nouveau mandat">
-            <i class="bi bi-plus-lg"></i>
-            <span>Nouveau Mandat</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- Filter & Search Toolbar (Integrated: Search Bar + Status Filter Tabs) -->
-  <div class="filter-toolbar-section">
-    <div class="toolbar-main-row">
-      <!-- Search Box -->
-      <div class="search-input-wrapper">
-        <i class="bi bi-search search-icon"></i>
-        <input type="text"
-               class="search-input"
-               [(ngModel)]="searchTerm"
-               (ngModelChange)="onSearchChange()"
-               placeholder="Rechercher par nom de mandat ou phase..."
-               aria-label="Rechercher un mandat">
-        <button *ngIf="searchTerm"
-                type="button"
-                class="btn-clear-search"
-                (click)="clearSearch()"
-                title="Effacer la recherche">
-          <i class="bi bi-x-circle-fill"></i>
+    @if (isGlobalScope) {
+      <div actions class="flex items-center gap-2 w-full @md:w-auto">
+        <button
+          type="button"
+          appUiButton
+          variant="primary"
+          size="sm"
+          class="w-full @md:w-auto"
+          (click)="goToAdd()"
+          title="Créer un nouveau mandat"
+        >
+          <svg lucidePlus [size]="15" />
+          <span>Nouveau Mandat</span>
         </button>
       </div>
+    }
+  </app-ui-page-header>
 
-      <!-- Segment Quick Filter Tabs (Same level on desktop, underneath on mobile) -->
-      <div class="status-tabs-nav">
-        <button *ngFor="let tab of statusTabs"
-                type="button"
-                class="tab-pill"
-                [class.active]="selectedTab === tab.value"
-                (click)="setFilterTab(tab.value)">
-          <i class="bi" [ngClass]="tab.icon"></i>
-          <span>{{ tab.label }}</span>
-          <span class="tab-count">({{ getTabCount(tab.value) }})</span>
+  <!-- Zone 2 : Onglets de filtre statut unifiés -->
+  <app-ui-tabs
+    page-tabs
+    variant="pills"
+    [navOnly]="true"
+    [activeTab]="selectedTab()"
+    ariaLabel="Filtrer les mandats par statut"
+    (tabChange)="onTabChange($event)"
+  >
+    @for (tab of statusTabs; track tab.value) {
+      <app-ui-tab [id]="tab.value" [label]="tab.label" [badge]="getTabCount(tab.value)">
+        <ng-template appTabIcon>
+          @switch (tab.value) {
+            @case ('ALL') {
+              <svg lucideLayoutGrid [size]="14" />
+            }
+            @case ('ACTIVE') {
+              <svg lucideZap [size]="14" />
+            }
+            @case ('DRAFT_UPCOMING') {
+              <svg lucideHourglass [size]="14" />
+            }
+            @case ('ARCHIVED') {
+              <svg lucideArchive [size]="14" />
+            }
+          }
+        </ng-template>
+      </app-ui-tab>
+    }
+  </app-ui-tabs>
+
+  <!-- Zone 3 & 4 : Tableau / Liste Unifiée avec Recherche Intégrée -->
+  <app-ui-data-table
+    [items]="filteredMandats()"
+    [columns]="columns"
+    [loading]="isLoading()"
+    [error]="hasError() ? 'Impossible de charger les périodes de mandat.' : null"
+    [searchable]="true"
+    [(searchQuery)]="searchTerm"
+    searchPlaceholder="Rechercher par nom de mandat ou phase..."
+    searchAriaLabel="Rechercher un mandat"
+    [sortColumn]="sortColumn()"
+    [sortDirection]="sortDirection()"
+    itemLabel="mandats"
+    [emptyTitle]="searchTerm() ? 'Aucun mandat trouvé' : 'Aucun mandat configuré'"
+    [emptyDescription]="
+      searchTerm()
+        ? 'Aucun mandat ne correspond à votre recherche.'
+        : selectedTab() === 'ALL'
+          ? 'Démarrez la gouvernance en créant le premier mandat de l\'association.'
+          : 'Aucun mandat ne correspond à ce filtre.'
+    "
+    (rowClick)="goToDetail($event)"
+    (sortChange)="onSortChange($event)"
+    (retry)="loadPeriodeMandats()"
+  >
+    @if (searchTerm()) {
+      <div table-toolbar-actions class="text-xs font-medium text-ink-muted">
+        <strong class="text-ink">{{ filteredMandats().length }}</strong>
+        résultat{{ filteredMandats().length > 1 ? 's' : '' }}
+      </div>
+    }
+    <!-- Colonne Mandat -->
+    <ng-template appTableCell="nom" let-mandat>
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span
+          class="h-9 w-9 rounded-md inline-flex items-center justify-center shrink-0"
+          [class.bg-success-50]="mandat.status === 'ACTIVE' || mandat.estActif"
+          [class.text-success-700]="mandat.status === 'ACTIVE' || mandat.estActif"
+          [class.bg-subtle]="mandat.status !== 'ACTIVE' && !mandat.estActif"
+          [class.text-ink-muted]="mandat.status !== 'ACTIVE' && !mandat.estActif"
+        >
+          <svg lucideCalendarRange [size]="16" />
+        </span>
+        <div class="min-w-0">
+          <div class="font-display font-bold text-sm text-ink truncate">
+            {{ mandat.nom }}
+          </div>
+          @if (mandat.slogan) {
+            <div class="text-xs text-ink-muted truncate">{{ mandat.slogan }}</div>
+          }
+        </div>
+      </div>
+    </ng-template>
+
+    <!-- Colonne Période -->
+    <ng-template appTableCell="periode" let-mandat>
+      <div class="flex flex-col gap-0.5 text-xs">
+        <span class="inline-flex items-center gap-1.5 text-ink font-medium">
+          <svg lucideCalendar [size]="13" class="text-ink-subtle shrink-0" />
+          {{ dateArrayToString(mandat.dateDebut) | date: 'dd MMM yyyy' : '' : 'fr' }}
+        </span>
+        <span class="inline-flex items-center gap-1.5 text-ink-muted">
+          <svg lucideCalendarCheck [size]="13" class="text-ink-subtle shrink-0" />
+          {{ dateArrayToString(mandat.dateFin) | date: 'dd MMM yyyy' : '' : 'fr' }}
+        </span>
+      </div>
+    </ng-template>
+
+    <!-- Colonne Statut -->
+    <ng-template appTableCell="status" let-mandat>
+      @let badge = getMandatStatusBadge(mandat);
+      <app-ui-badge [variant]="badge.variant" [dot]="true">
+        {{ badge.label }}
+      </app-ui-badge>
+    </ng-template>
+
+    <!-- Colonne Phases -->
+    <ng-template appTableCell="phases" let-mandat>
+      <div class="flex flex-wrap items-center gap-1.5 max-w-[280px]">
+        @if (mandat.phases && mandat.phases.length > 0) {
+          @for (phase of mandat.phases; track phase.id || $index) {
+            @let pb = getPhaseStatusBadge(phase);
+            <app-ui-badge [variant]="pb.variant" size="sm">
+              {{ phase.nom }}
+            </app-ui-badge>
+          }
+        } @else {
+          <span class="text-xs text-ink-subtle italic">Aucune phase</span>
+        }
+      </div>
+    </ng-template>
+
+    <!-- Colonne Actions -->
+    <ng-template appTableCell="actions" let-mandat>
+      <div class="inline-flex items-center justify-end gap-1">
+        @if (mandat.status !== 'ACTIVE' && !mandat.estActif) {
+          <button
+            type="button"
+            appUiButton
+            variant="accent"
+            size="sm"
+            [loading]="isActivatingId() === mandat.id"
+            (click)="activateMandat(mandat, $event)"
+            title="Définir ce mandat comme actif"
+          >
+            <svg lucideZap [size]="14" />
+            <span>Activer</span>
+          </button>
+        }
+        <button
+          type="button"
+          appUiButton
+          variant="ghost"
+          size="icon"
+          (click)="goToDetail(mandat, $event)"
+          title="Voir les détails et phases"
+          aria-label="Voir les détails"
+        >
+          <svg lucideEye [size]="15" />
+        </button>
+        <button
+          type="button"
+          appUiButton
+          variant="ghost"
+          size="icon"
+          (click)="goToEdit(mandat.id, $event)"
+          title="Modifier le mandat"
+          aria-label="Modifier"
+        >
+          <svg lucidePencil [size]="15" />
+        </button>
+        <button
+          type="button"
+          appUiButton
+          variant="danger-soft"
+          size="icon"
+          (click)="openDeleteModal(mandat, $event)"
+          title="Supprimer le mandat"
+          aria-label="Supprimer"
+        >
+          <svg lucideTrash [size]="15" />
         </button>
       </div>
-    </div>
+    </ng-template>
 
-    <!-- Active Search Stats -->
-    <div class="search-stats" *ngIf="searchTerm">
-      <span>{{ filteredMandats.length }} résultat{{ filteredMandats.length > 1 ? 's' : '' }} trouvé{{ filteredMandats.length > 1 ? 's' : '' }}</span>
-    </div>
-  </div>
-
-  <!-- Main Content -->
-  <main class="page-content">
-    <!-- Loading Skeleton Grid -->
-    <div *ngIf="isLoading" class="loading-grid">
-      <div *ngFor="let _ of [1, 2, 3]" class="mandate-card skeleton-card">
-        <div class="skeleton-shimmer skeleton-title"></div>
-        <div class="skeleton-shimmer skeleton-line"></div>
-        <div class="skeleton-shimmer skeleton-box"></div>
-      </div>
-    </div>
-
-    <!-- Error State -->
-    <div *ngIf="!isLoading && hasError" class="error-container">
-      <i class="bi bi-exclamation-triangle-fill error-icon"></i>
-      <h3>Impossible de charger les mandats</h3>
-      <p>Une erreur est survenue lors de la communication avec le serveur.</p>
-      <button (click)="loadPeriodeMandats()" type="button" class="btn-retry">
-        <i class="bi bi-arrow-clockwise"></i> Réessayer
-      </button>
-    </div>
-
-    <!-- Data State -->
-    <div *ngIf="!isLoading && !hasError">
-      <!-- Empty State -->
-      <div *ngIf="filteredMandats.length === 0" class="empty-state-card">
-        <div class="empty-icon-circle">
-          <i class="bi bi-calendar4-week"></i>
-        </div>
-        <h2>Aucun mandat trouvé</h2>
-        <p *ngIf="searchTerm">Aucun mandat ne correspond à votre recherche "<strong>{{ searchTerm }}</strong>".</p>
-        <p *ngIf="!searchTerm && selectedTab === 'ALL'">Démarrez la gouvernance en créant le premier mandat de l'association.</p>
-        <p *ngIf="!searchTerm && selectedTab !== 'ALL'">Aucun mandat ne correspond à ce filtre actuellement.</p>
-        
-        <div class="empty-actions">
-          <button *ngIf="searchTerm" (click)="clearSearch()" type="button" class="btn-clear-filter">
-            <i class="bi bi-x-lg"></i> Réinitialiser la recherche
-          </button>
-          <button *ngIf="!searchTerm && selectedTab === 'ALL'" (click)="goToAdd()" type="button" class="btn-action btn-primary">
-            <i class="bi bi-plus-lg"></i> Créer une période de mandat
-          </button>
-        </div>
-      </div>
-
-      <!-- Mandates Grid -->
-      <div *ngIf="filteredMandats.length > 0" class="mandates-grid">
-        <article *ngFor="let mandat of filteredMandats"
-                 (click)="goToDetail(mandat.id)"
-                 [class.is-active-mandat]="mandat.status === 'ACTIVE' || mandat.estActif"
-                 class="mandate-card">
-
-          <!-- Card Header -->
-          <div class="card-header-row">
-            <div class="mandat-name-wrapper">
-              <h2 class="mandat-nom">{{ mandat.nom }}</h2>
-            </div>
-            <div class="status-indicator">
-              <span class="badge-status" [ngClass]="getMandatStatusBadge(mandat).class">
-                <span *ngIf="mandat.status === 'ACTIVE' || mandat.estActif" class="pulse-dot"></span>
-                <i class="bi" [ngClass]="getMandatStatusBadge(mandat).icon"></i>
-                {{ getMandatStatusBadge(mandat).label }}
-              </span>
-            </div>
+    <!-- Vue Carte Mobile (< 768px) -->
+    <ng-template appTableMobileCard let-mandat>
+      @let badge = getMandatStatusBadge(mandat);
+      <div class="flex flex-col gap-3">
+        <!-- Header carte -->
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h3 class="font-display font-bold text-base text-ink m-0 truncate">{{ mandat.nom }}</h3>
+            @if (mandat.slogan) {
+              <p class="text-xs text-ink-muted m-0 mt-0.5 truncate">{{ mandat.slogan }}</p>
+            }
           </div>
+          <app-ui-badge [variant]="badge.variant" [dot]="true" size="sm">
+            {{ badge.label }}
+          </app-ui-badge>
+        </div>
 
-          <!-- Card Body -->
-          <div class="card-body-content">
-            <!-- Dates Range Box -->
-            <div class="date-range-box">
-              <div class="date-col">
-                <span class="date-label">Date Début</span>
-                <span class="date-value">
-                  <i class="bi bi-calendar-event"></i>
-                  {{ dateArrayToString(mandat.dateDebut) | date: 'dd MMMM yyyy' : '' : 'fr' }}
-                </span>
-              </div>
-              <div class="date-separator">
-                <i class="bi bi-arrow-right"></i>
-              </div>
-              <div class="date-col">
-                <span class="date-label">Date Fin</span>
-                <span class="date-value">
-                  <i class="bi bi-calendar-check"></i>
-                  {{ dateArrayToString(mandat.dateFin) | date: 'dd MMMM yyyy' : '' : 'fr' }}
-                </span>
-              </div>
-            </div>
-
-            <!-- Phases Summary & Mini Badges -->
-            <div class="phases-summary-section">
-              <div class="phases-title-row">
-                <span class="phases-count-label">
-                  <i class="bi bi-layers-fill"></i>
-                  {{ mandat.phases.length }} Phase{{ mandat.phases.length > 1 ? 's' : '' }}
-                </span>
-              </div>
-              <div class="phases-mini-pills">
-                <div *ngFor="let phase of mandat.phases"
-                     [ngClass]="getPhaseStatusBadge(phase).class"
-                     class="phase-mini-pill"
-                     title="Phase {{ phase.nom }} - {{ getPhaseStatusBadge(phase).label }}">
-                  <span class="pill-name">{{ phase.nom }}</span>
-                  <span class="pill-badge-txt">{{ getPhaseStatusBadge(phase).label }}</span>
-                </div>
-                <div *ngIf="mandat.phases.length === 0" class="no-phases-text">
-                  <span>Aucune phase configurée</span>
-                </div>
-              </div>
-            </div>
+        <!-- Dates -->
+        <div class="rounded-md bg-subtle border border-line px-3 py-2 flex items-center justify-between gap-2 text-xs">
+          <div>
+            <span class="block text-[10px] uppercase tracking-wider text-ink-subtle font-semibold">Début</span>
+            <span class="font-medium text-ink">
+              {{ dateArrayToString(mandat.dateDebut) | date: 'dd MMM yyyy' : '' : 'fr' }}
+            </span>
           </div>
+          <span class="text-ink-subtle">→</span>
+          <div class="text-right">
+            <span class="block text-[10px] uppercase tracking-wider text-ink-subtle font-semibold">Fin</span>
+            <span class="font-medium text-ink">
+              {{ dateArrayToString(mandat.dateFin) | date: 'dd MMM yyyy' : '' : 'fr' }}
+            </span>
+          </div>
+        </div>
 
-          <!-- Card Footer Actions -->
-          <div class="card-footer-actions" (click)="$event.stopPropagation()">
-            <button *ngIf="mandat.status !== 'ACTIVE' && !mandat.estActif"
-                    (click)="activateMandat(mandat, $event)"
-                    [disabled]="isActivatingId === mandat.id"
-                    type="button"
-                    class="btn-action-card btn-activate"
-                    title="Définir ce mandat comme actif">
-              <i class="bi bi-lightning-charge-fill" *ngIf="isActivatingId !== mandat.id"></i>
-              <span class="spinner-border spinner-border-sm me-1" *ngIf="isActivatingId === mandat.id"></span>
+        <!-- Phases -->
+        <div class="flex flex-col gap-1.5">
+          <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
+            <svg lucideLayers [size]="13" />
+            <span>{{ mandat.phases.length }} Phase{{ mandat.phases.length > 1 ? 's' : '' }}</span>
+          </div>
+          @if (mandat.phases.length > 0) {
+            <div class="flex flex-wrap gap-1.5">
+              @for (phase of mandat.phases; track phase.id || $index) {
+                @let pb = getPhaseStatusBadge(phase);
+                <app-ui-badge [variant]="pb.variant" size="sm">
+                  {{ phase.nom }} · {{ pb.label }}
+                </app-ui-badge>
+              }
+            </div>
+          } @else {
+            <span class="text-xs text-ink-subtle italic">Aucune phase configurée</span>
+          }
+        </div>
+
+        <!-- Actions carte -->
+        <div
+          class="pt-2 border-t border-line flex flex-wrap items-center justify-end gap-2"
+        >
+          @if (mandat.status !== 'ACTIVE' && !mandat.estActif) {
+            <button
+              type="button"
+              appUiButton
+              variant="accent"
+              size="sm"
+              [loading]="isActivatingId() === mandat.id"
+              (click)="activateMandat(mandat, $event)"
+            >
+              <svg lucideZap [size]="14" />
               <span>Activer</span>
             </button>
-
-            <button (click)="goToDetail(mandat.id)"
-                    type="button"
-                    class="btn-action-card btn-view"
-                    title="Voir les détails et phases">
-              <i class="bi bi-eye"></i>
-              <span>Détail</span>
-            </button>
-
-            <button (click)="goToEdit(mandat.id, $event)"
-                    type="button"
-                    class="btn-action-card btn-edit"
-                    title="Modifier le mandat">
-              <i class="bi bi-pencil"></i>
-              <span class="btn-text">Modifier</span>
-            </button>
-
-            <button (click)="openDeleteModal(mandat, $event)"
-                    type="button"
-                    class="btn-action-card btn-delete"
-                    title="Supprimer le mandat">
-              <i class="bi bi-trash3"></i>
-            </button>
-          </div>
-        </article>
+          }
+          <button
+            type="button"
+            appUiButton
+            variant="secondary"
+            size="sm"
+            (click)="goToDetail(mandat, $event)"
+          >
+            <svg lucideEye [size]="14" />
+            <span>Détails</span>
+          </button>
+          <button
+            type="button"
+            appUiButton
+            variant="ghost"
+            size="icon"
+            (click)="goToEdit(mandat.id, $event)"
+            aria-label="Modifier"
+          >
+            <svg lucidePencil [size]="15" />
+          </button>
+          <button
+            type="button"
+            appUiButton
+            variant="danger-soft"
+            size="icon"
+            (click)="openDeleteModal(mandat, $event)"
+            aria-label="Supprimer"
+          >
+            <svg lucideTrash [size]="15" />
+          </button>
+        </div>
       </div>
-    </div>
-  </main>
-</div>
+    </ng-template>
 
-<!-- Confirm Delete Modal -->
-<app-confirm-delete-modal
-  *ngIf="isDeleteModalOpen"
-  [itemCount]="1"
-  (confirm)="confirmDelete()"
-  (close)="closeDeleteModal()">
-</app-confirm-delete-modal>
+    <!-- Actions Empty State -->
+    <div empty-actions class="flex flex-wrap justify-center gap-2">
+      @if (searchTerm()) {
+        <button type="button" appUiButton variant="secondary" size="sm" (click)="clearSearch()">
+          <svg lucideRotateCcw [size]="14" />
+          <span>Réinitialiser la recherche</span>
+        </button>
+      } @else if (selectedTab() === 'ALL') {
+        <button type="button" appUiButton variant="primary" size="sm" (click)="goToAdd()">
+          <svg lucidePlus [size]="14" />
+          <span>Créer une période de mandat</span>
+        </button>
+      }
+    </div>
+  </app-ui-data-table>
+</app-ui-page-shell>
+
+@if (isDeleteModalOpen()) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
+    (click)="$event.target === $event.currentTarget && closeDeleteModal()"
+    (keydown.escape)="closeDeleteModal()"
+  >
+    <div class="w-full md:max-w-[440px]">
+      <app-ui-dialog-shell title="Supprimer le mandat" subtitle="Cette action est irréversible.">
+        <p class="text-sm text-ink-muted m-0 leading-relaxed">
+          Confirmez-vous la suppression définitive du mandat
+          <strong class="text-ink">{{ mandatToDelete()?.nom }}</strong> ?
+        </p>
+
+        <ng-container dialog-footer>
+          <button type="button" appUiButton variant="secondary" size="sm" (click)="closeDeleteModal()">
+            Annuler
+          </button>
+          <button
+            type="button"
+            appUiButton
+            variant="danger"
+            size="sm"
+            [loading]="isDeleting()"
+            (click)="confirmDelete()"
+          >
+            Supprimer
+          </button>
+        </ng-container>
+      </app-ui-dialog-shell>
+    </div>
+  </div>
+}

@@ -1,4 +1,6 @@
 import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   EventEmitter,
@@ -8,99 +10,235 @@ import {
   OnInit,
   Output,
   SimpleChanges,
-  ViewChild
+  ViewChild,
+  inject,
 } from '@angular/core';
-import {CommonModule} from '@angular/common';
 import {
+  AsyncValidatorFn,
   FormBuilder,
   FormControl,
   FormGroup,
   ReactiveFormsModule,
   ValidatorFn,
-  Validators
+  Validators,
 } from '@angular/forms';
-import {Subscription} from 'rxjs';
 import {
-  FormFieldDefinition,
-  FormGroupDefinition,
-  FormSchema
-} from '../../../core/models/form-schema.model';
-import {DynamicFieldComponent} from './dynamic-field/dynamic-field.component';
+  LucideArrowLeft,
+  LucideArrowRight,
+  LucideBriefcase,
+  LucideCheckCircle2,
+  LucideGraduationCap,
+  LucidePencil,
+} from '@lucide/angular';
+import { Subscription } from 'rxjs';
+import { filter, take } from 'rxjs/operators';
+import { FormFieldDefinition, FormGroupDefinition, FormSchema } from '../../../core/models/form-schema.model';
+import { AemudSection } from '../../../core/models/user.model';
+import { MemberContactValidationService } from '../../../core/services/member-contact-validation.service';
+import { SessionService } from '../../../core/services/session.service';
+import { normalizePhoneToE164, phoneValidator } from '../../../core/utils/phone.utils';
+import {
+  UiBadgeComponent,
+  UiButtonDirective,
+  UiChoiceCardComponent,
+  UiDescriptionItemComponent,
+  UiDescriptionListComponent,
+  UiSectionComponent,
+  UiStepperComponent,
+  UiStepperStep,
+} from '../../ui';
+import { DynamicFieldComponent } from './dynamic-field/dynamic-field.component';
+
+export interface WizardStep {
+  id: string;
+  title: string;
+  description: string;
+  isReview: boolean;
+  groups: FormGroupDefinition[];
+}
 
 @Component({
   selector: 'app-dynamic-form',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, DynamicFieldComponent],
+  imports: [
+    ReactiveFormsModule,
+    DynamicFieldComponent,
+    UiStepperComponent,
+    UiSectionComponent,
+    UiChoiceCardComponent,
+    UiDescriptionListComponent,
+    UiDescriptionItemComponent,
+    UiBadgeComponent,
+    UiButtonDirective,
+    LucideArrowLeft,
+    LucideArrowRight,
+    LucideCheckCircle2,
+    LucideGraduationCap,
+    LucideBriefcase,
+    LucidePencil,
+  ],
   templateUrl: './dynamic-form.component.html',
-  styleUrls: ['./dynamic-form.component.scss']
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./dynamic-form.component.scss'],
 })
 export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
-  @Input() schema!: FormSchema;
-  @Input() initialValues?: Record<string, any>;
-  @Input() submitButtonText: string = 'Enregistrer';
-  @Input() isSubmitting: boolean = false;
-  @Input() isStepper: boolean = true;
+  private readonly fb = inject(FormBuilder);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly contactValidationService = inject(MemberContactValidationService);
+  private readonly sessionService = inject(SessionService);
 
-  @Output() formSubmit = new EventEmitter<Record<string, any>>();
-  @ViewChild('stepperTop') stepperTopRef?: ElementRef;
-  @ViewChild('chipsScrollContainer') chipsScrollContainer?: ElementRef;
-  @ViewChild('desktopTrackScrollContainer') desktopTrackScrollContainer?: ElementRef;
+  @Input() schema!: FormSchema;
+  @Input() initialValues?: Record<string, unknown>;
+  @Input() excludeMemberId?: string;
+  @Input() submitButtonText = 'Enregistrer';
+  @Input() isSubmitting = false;
+  @Input() isStepper = true;
+  @Input() showReviewStep = true;
+
+  @Output() formSubmit = new EventEmitter<Record<string, unknown>>();
+  @ViewChild('stepperTop') stepperTopRef?: ElementRef<HTMLElement>;
 
   form!: FormGroup;
-  currentStepIndex: number = 0;
+  currentStepIndex = 0;
   private valueChangeSubscriptions: Subscription[] = [];
+  private pendingNavSub?: Subscription;
 
-  constructor(private fb: FormBuilder) {}
+  private static readonly STEP_IDENTITY_CODES = new Set(['PERSONAL_INFO', 'CONTACT_INFO']);
+  private static readonly STEP_PROFILE_CODES = new Set(['PIVOT_STATUS', 'ACADEMIC_INFO', 'ALUMNI_PROFILE']);
 
   ngOnInit(): void {
     this.buildForm();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['schema'] && !changes['schema'].firstChange) {
+    if (
+      (changes['schema'] && !changes['schema'].firstChange) ||
+      (changes['initialValues'] && !changes['initialValues'].firstChange)
+    ) {
       this.buildForm();
+    } else if (changes['excludeMemberId'] && !changes['excludeMemberId'].firstChange && this.form) {
+      this.form.get('email')?.updateValueAndValidity({ onlySelf: true });
+      this.form.get('numberPhone')?.updateValueAndValidity({ onlySelf: true });
+      this.form.get('phoneNumber')?.updateValueAndValidity({ onlySelf: true });
     }
   }
 
   ngOnDestroy(): void {
+    this.pendingNavSub?.unsubscribe();
     this.valueChangeSubscriptions.forEach(sub => sub.unsubscribe());
   }
 
-  /**
-   * Retourne la liste ordonnée des groupes actuellement visibles.
-   */
   get visibleGroups(): FormGroupDefinition[] {
-    if (!this.schema || !this.schema.groups) return [];
-    return this.schema.groups.filter(g => this.isGroupVisible(g));
+    if (!this.schema?.groups) return [];
+    return this.schema.groups
+      .filter(g => this.isGroupVisible(g) && (g.fields?.length ?? 0) > 0)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   }
 
-  get currentGroup(): FormGroupDefinition | undefined {
-    return this.visibleGroups[this.currentStepIndex];
+  get wizardSteps(): WizardStep[] {
+    const groups = this.visibleGroups;
+    if (groups.length === 0) return [];
+
+    if (!this.isStepper) {
+      return [
+        {
+          id: 'step-all',
+          title: 'Fiche Membre',
+          description: '',
+          isReview: false,
+          groups,
+        },
+      ];
+    }
+
+    const identityGroups: FormGroupDefinition[] = [];
+    const profileGroups: FormGroupDefinition[] = [];
+    const associationGroups: FormGroupDefinition[] = [];
+
+    for (const group of groups) {
+      const code = (group.code || '').toUpperCase();
+      if (DynamicFormComponent.STEP_IDENTITY_CODES.has(code)) {
+        identityGroups.push(group);
+      } else if (
+        DynamicFormComponent.STEP_PROFILE_CODES.has(code) ||
+        group.visibilityCondition?.dependsOn === 'isStudent'
+      ) {
+        profileGroups.push(group);
+      } else {
+        associationGroups.push(group);
+      }
+    }
+
+    const steps: WizardStep[] = [];
+
+    if (identityGroups.length > 0) {
+      steps.push({
+        id: 'step-identity',
+        title: 'Identité & Coordonnées',
+        description: 'État civil, téléphones et adresses',
+        isReview: false,
+        groups: identityGroups,
+      });
+    }
+
+    if (profileGroups.length > 0) {
+      steps.push({
+        id: 'step-profile',
+        title: 'Profil & Parcours',
+        description: 'Statut étudiant ou Alumni',
+        isReview: false,
+        groups: profileGroups,
+      });
+    }
+
+    if (associationGroups.length > 0) {
+      steps.push({
+        id: 'step-associations',
+        title: 'Vie Associative',
+        description: 'Engagements et compléments',
+        isReview: false,
+        groups: associationGroups,
+      });
+    }
+
+    if (this.showReviewStep && steps.length > 0) {
+      steps.push({
+        id: 'step-review',
+        title: 'Récapitulatif',
+        description: 'Vérification finale',
+        isReview: true,
+        groups: [],
+      });
+    }
+
+    return steps;
   }
 
-  get nextGroup(): FormGroupDefinition | undefined {
-    return this.visibleGroups[this.currentStepIndex + 1];
+  get stepperItems(): UiStepperStep[] {
+    return this.wizardSteps.map((step, idx) => ({
+      id: step.id,
+      label: step.title,
+      description: step.description,
+      hasError: !step.isReview && idx < this.currentStepIndex && !this.isStepValid(idx),
+    }));
   }
 
-  get nextGroupTitle(): string | null {
-    return this.nextGroup ? this.nextGroup.title : null;
+  get formSteps(): WizardStep[] {
+    return this.wizardSteps.filter(step => !step.isReview);
+  }
+
+  get currentStep(): WizardStep | undefined {
+    return this.wizardSteps[this.currentStepIndex];
   }
 
   get isLastStep(): boolean {
-    return this.currentStepIndex === this.visibleGroups.length - 1;
+    const steps = this.wizardSteps;
+    return steps.length > 0 && this.currentStepIndex === steps.length - 1;
   }
 
-  get progressPercentage(): number {
-    if (this.visibleGroups.length <= 1) return 100;
-    return Math.round(((this.currentStepIndex + 1) / this.visibleGroups.length) * 100);
-  }
-
-  /**
-   * Construit le FormGroup réactif complet à partir du schéma.
-   */
   private buildForm(): void {
-    if (!this.schema || !this.schema.groups) return;
+    if (!this.schema?.groups) return;
 
+    this.pendingNavSub?.unsubscribe();
     this.valueChangeSubscriptions.forEach(sub => sub.unsubscribe());
     this.valueChangeSubscriptions = [];
 
@@ -110,37 +248,39 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       group.fields.forEach(field => {
         const initialVal = this.getInitialValue(field);
         const validators = this.buildValidators(field);
-        groupControls[field.key] = new FormControl(initialVal, validators);
+        const asyncValidators = this.buildAsyncValidators(field);
+        groupControls[field.key] = new FormControl(initialVal, validators, asyncValidators);
       });
     });
 
     this.form = this.fb.group(groupControls);
+    this.applySectionGenderConstraints();
 
-    // Écoute des changements pour les champs conditionnels (ex: isStudent)
+    this.valueChangeSubscriptions.push(
+      this.form.statusChanges.subscribe(() => {
+        this.cdr.markForCheck();
+      })
+    );
+
     this.setupConditionalVisibilityListeners();
-
-    // Initialisation de l'état des validateurs conditionnels
+    this.setupGenderCommissionSync();
     this.updateConditionalValidators();
 
-    // Reset step index if out of bounds
-    if (this.currentStepIndex >= this.visibleGroups.length) {
-      this.currentStepIndex = Math.max(0, this.visibleGroups.length - 1);
+    if (this.currentStepIndex >= this.wizardSteps.length) {
+      this.currentStepIndex = Math.max(0, this.wizardSteps.length - 1);
     }
+    this.cdr.markForCheck();
   }
 
-  private getInitialValue(field: FormFieldDefinition): any {
+  private getInitialValue(field: FormFieldDefinition): unknown {
     if (this.initialValues && this.initialValues[field.key] !== undefined) {
       return this.initialValues[field.key];
     }
     if (field.defaultValue !== undefined && field.defaultValue !== null) {
       return field.defaultValue;
     }
-    if (field.type === 'BOOLEAN') {
-      return false;
-    }
-    if (field.type === 'MULTI_SELECT') {
-      return [];
-    }
+    if (field.type === 'BOOLEAN') return false;
+    if (field.type === 'MULTI_SELECT') return [];
     return '';
   }
 
@@ -155,18 +295,15 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   private buildValidators(field: FormFieldDefinition): ValidatorFn[] {
     const validators: ValidatorFn[] = [];
 
-    if (this.isFieldMandatory(field)) {
-      if (field.type === 'BOOLEAN') {
-        // Un boolean n'est pas soumis à required standard
-      } else {
-        validators.push(Validators.required);
-      }
+    if (this.isFieldMandatory(field) && field.type !== 'BOOLEAN') {
+      validators.push(Validators.required);
     }
-
     if (field.key === 'email') {
       validators.push(Validators.email);
     }
-
+    if (field.key === 'numberPhone' || field.key === 'phoneNumber') {
+      validators.push(phoneValidator());
+    }
     if (field.validation) {
       if (field.validation.minLength != null && field.validation.minLength > 0) {
         validators.push(Validators.minLength(field.validation.minLength));
@@ -180,7 +317,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       if (field.validation.max != null) {
         validators.push(Validators.max(field.validation.max));
       }
-      if (field.validation.pattern && field.validation.pattern.trim().length > 0) {
+      if (field.validation.pattern?.trim()) {
         validators.push(Validators.pattern(field.validation.pattern));
       }
     }
@@ -188,9 +325,18 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     return validators;
   }
 
+  private buildAsyncValidators(field: FormFieldDefinition): AsyncValidatorFn[] {
+    if (field.key === 'email') {
+      return [this.contactValidationService.emailAvailabilityValidator(() => this.excludeMemberId)];
+    }
+    if (field.key === 'numberPhone' || field.key === 'phoneNumber') {
+      return [this.contactValidationService.phoneAvailabilityValidator(() => this.excludeMemberId)];
+    }
+    return [];
+  }
+
   private setupConditionalVisibilityListeners(): void {
     const observedKeys = new Set<string>();
-
     this.schema.groups.forEach(group => {
       if (group.visibilityCondition?.dependsOn) {
         observedKeys.add(group.visibilityCondition.dependsOn);
@@ -202,18 +348,16 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       if (control) {
         const sub = control.valueChanges.subscribe(() => {
           this.updateConditionalValidators();
-          if (this.currentStepIndex >= this.visibleGroups.length) {
-            this.currentStepIndex = Math.max(0, this.visibleGroups.length - 1);
+          if (this.currentStepIndex >= this.wizardSteps.length) {
+            this.currentStepIndex = Math.max(0, this.wizardSteps.length - 1);
           }
+          this.cdr.markForCheck();
         });
         this.valueChangeSubscriptions.push(sub);
       }
     });
   }
 
-  /**
-   * Active ou désactive dynamiquement les validateurs selon la visibilité du groupe.
-   */
   private updateConditionalValidators(): void {
     if (!this.schema || !this.form) return;
 
@@ -228,14 +372,11 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
         } else {
           control.clearValidators();
         }
-        control.updateValueAndValidity({emitEvent: false});
+        control.updateValueAndValidity({ emitEvent: false });
       });
     });
   }
 
-  /**
-   * Détermine si un groupe est actuellement visible.
-   */
   isGroupVisible(group: FormGroupDefinition): boolean {
     if (!this.isGroupActive(group)) return false;
     if (!group.visibilityCondition) return true;
@@ -246,53 +387,112 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     return dependentControl.value === group.visibilityCondition.equals;
   }
 
-  // ================= NAVIGATION DANS LE STEPPER =================
-
-  isCurrentStepValid(): boolean {
-    if (!this.currentGroup || !this.form) return true;
-    for (const field of this.currentGroup.fields) {
-      const control = this.form.get(field.key);
-      if (control && control.invalid) {
-        return false;
-      }
-    }
-    return true;
+  isPivotGroup(group: FormGroupDefinition): boolean {
+    return (
+      (group.code || '').toUpperCase() === 'PIVOT_STATUS' ||
+      (group.fields?.length === 1 && group.fields[0].key === 'isStudent')
+    );
   }
 
-  isStepCompleted(index: number): boolean {
-    if (index >= this.visibleGroups.length) return false;
-    const group = this.visibleGroups[index];
-    if (!group || !this.form) return false;
+  isStudentSelected(): boolean {
+    return Boolean(this.form?.get('isStudent')?.value);
+  }
 
-    return group.fields.every(f => {
-      const ctrl = this.form.get(f.key);
-      return !ctrl || ctrl.valid;
-    });
+  setStudentProfile(isStudent: boolean): void {
+    const control = this.form?.get('isStudent');
+    if (!control) return;
+    control.setValue(isStudent);
+    control.markAsDirty();
+    control.markAsTouched();
+  }
+
+  get isCurrentStepPending(): boolean {
+    const step = this.currentStep;
+    return step ? this.isStepPending(step) : false;
+  }
+
+  private isStepPending(step: WizardStep): boolean {
+    if (!step || !this.form || step.isReview) return false;
+    return step.groups.some(group => group.fields.some(field => Boolean(this.form.get(field.key)?.pending)));
+  }
+
+  isStepValid(stepIndex: number): boolean {
+    const step = this.wizardSteps[stepIndex];
+    if (!step || !this.form || step.isReview) return true;
+
+    return step.groups.every(group =>
+      group.fields.every(field => {
+        const ctrl = this.form.get(field.key);
+        return !ctrl || (ctrl.valid && !ctrl.pending);
+      })
+    );
   }
 
   goToStep(targetIndex: number): void {
-    if (targetIndex < 0 || targetIndex >= this.visibleGroups.length) return;
+    const steps = this.wizardSteps;
+    if (targetIndex < 0 || targetIndex >= steps.length) return;
+    this.pendingNavSub?.unsubscribe();
 
-    // Si on recule, c'est toujours autorisé
-    if (targetIndex < this.currentStepIndex) {
+    if (targetIndex <= this.currentStepIndex) {
       this.currentStepIndex = targetIndex;
       this.scrollToTop();
       return;
     }
 
-    // Si on avance, vérifier que l'étape courante est valide
-    if (this.validateCurrentStep()) {
-      this.currentStepIndex = targetIndex;
-      this.scrollToTop();
+    for (let idx = this.currentStepIndex; idx < targetIndex; idx++) {
+      const stepToValidate = steps[idx];
+      if (!this.validateStep(stepToValidate)) {
+        this.currentStepIndex = idx;
+        this.scrollToTop();
+        return;
+      }
+      if (this.isStepPending(stepToValidate)) {
+        this.currentStepIndex = idx;
+        this.pendingNavSub = this.form.statusChanges
+          .pipe(
+            filter(() => !this.isStepPending(stepToValidate)),
+            take(1)
+          )
+          .subscribe(() => {
+            this.cdr.markForCheck();
+            if (this.validateStep(stepToValidate)) {
+              this.goToStep(targetIndex);
+            }
+          });
+        return;
+      }
     }
+
+    this.currentStepIndex = targetIndex;
+    this.scrollToTop();
   }
 
   nextStep(): void {
-    if (!this.validateCurrentStep()) {
+    const step = this.currentStep;
+    if (!step) return;
+    this.pendingNavSub?.unsubscribe();
+
+    if (!this.validateStep(step)) {
       return;
     }
 
-    if (this.currentStepIndex < this.visibleGroups.length - 1) {
+    if (this.isStepPending(step)) {
+      this.pendingNavSub = this.form.statusChanges
+        .pipe(
+          filter(() => !this.isStepPending(step)),
+          take(1)
+        )
+        .subscribe(() => {
+          this.cdr.markForCheck();
+          if (this.validateStep(step) && this.currentStepIndex < this.wizardSteps.length - 1) {
+            this.currentStepIndex++;
+            this.scrollToTop();
+          }
+        });
+      return;
+    }
+
+    if (this.currentStepIndex < this.wizardSteps.length - 1) {
       this.currentStepIndex++;
       this.scrollToTop();
     }
@@ -305,82 +505,151 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  private validateCurrentStep(): boolean {
-    if (!this.currentGroup || !this.form) return true;
+  private validateStep(step: WizardStep): boolean {
+    if (!step || !this.form || step.isReview) return true;
 
     let hasErrors = false;
-    this.currentGroup.fields.forEach(field => {
-      const control = this.form.get(field.key);
-      if (control) {
-        control.markAsTouched();
-        control.markAsDirty();
-        if (control.invalid) {
-          hasErrors = true;
+    step.groups.forEach(group => {
+      group.fields.forEach(field => {
+        const control = this.form.get(field.key);
+        if (control) {
+          control.markAsTouched();
+          control.markAsDirty();
+          if (control.invalid) {
+            hasErrors = true;
+          }
         }
-      }
+      });
     });
 
     return !hasErrors;
   }
 
-  private scrollToTop(): void {
-    if (this.stepperTopRef) {
-      this.stepperTopRef.nativeElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+  getReviewFullName(): string {
+    const first = String(this.form?.get('firstname')?.value || '').trim();
+    const last = String(this.form?.get('name')?.value || '').trim();
+    return `${first} ${last}`.trim() || 'Nouveau membre';
+  }
+
+  getReviewHighlightMeta(): { label: string; value: string }[] {
+    const isStudent = this.isStudentSelected();
+    const items: { label: string; value: string }[] = [
+      { label: 'Profil', value: isStudent ? 'Étudiant actif' : 'Alumni / Diplômé' },
+      { label: 'Email', value: String(this.form?.get('email')?.value || 'Non renseigné') },
+      { label: 'Téléphone', value: String(this.form?.get('numberPhone')?.value || 'Non renseigné') },
+    ];
+
+    if (isStudent) {
+      const bourseField = this.findFieldByKey('bourseId');
+      items.push({
+        label: 'Bourse',
+        value: bourseField ? this.getReviewScalarValue(bourseField) || 'Non renseignée' : 'Non renseignée',
+      });
+    } else {
+      items.push({
+        label: 'Profession',
+        value: String(this.form?.get('currentProfession')?.value || 'Non renseignée'),
+      });
     }
-    this.scrollActiveChipIntoView();
+
+    return items;
   }
 
-  private scrollActiveChipIntoView(): void {
-    setTimeout(() => {
-      // Mobile chips container
-      if (this.chipsScrollContainer) {
-        const container = this.chipsScrollContainer.nativeElement as HTMLElement;
-        const activeChip = container.querySelector('.active') as HTMLElement;
-        if (activeChip) {
-          const scrollLeft = activeChip.offsetLeft - (container.offsetWidth / 2) + (activeChip.offsetWidth / 2);
-          container.scrollTo({left: Math.max(0, scrollLeft), behavior: 'smooth'});
-        }
-      }
-
-      // Desktop track container
-      if (this.desktopTrackScrollContainer) {
-        const dContainer = this.desktopTrackScrollContainer.nativeElement as HTMLElement;
-        const dActiveItem = dContainer.querySelector('.step-item.active') as HTMLElement;
-        if (dActiveItem) {
-          const dScrollLeft = dActiveItem.offsetLeft - (dContainer.offsetWidth / 2) + (dActiveItem.offsetWidth / 2);
-          dContainer.scrollTo({left: Math.max(0, dScrollLeft), behavior: 'smooth'});
-        }
-      }
-    }, 50);
+  getReviewGroupsForStep(step: WizardStep): FormGroupDefinition[] {
+    return step.groups.filter(g => !this.isPivotGroup(g));
   }
 
-  /**
-   * Traitement et soumission finale du formulaire.
-   */
+  getReviewMultiValues(field: FormFieldDefinition): string[] {
+    const raw = this.form?.get(field.key)?.value;
+    if (!Array.isArray(raw) || raw.length === 0) return [];
+    return raw.map(val => this.resolveOptionLabel(field, String(val)));
+  }
+
+  getReviewScalarValue(field: FormFieldDefinition): string | null {
+    const raw = this.form?.get(field.key)?.value;
+    if (raw === null || raw === undefined || raw === '') {
+      return null;
+    }
+
+    if (field.type === 'BOOLEAN') {
+      if (field.key === 'isStudent') {
+        return raw ? 'Étudiant actif' : 'Alumni / Diplômé';
+      }
+      return raw ? 'Oui' : 'Non';
+    }
+
+    if (field.type === 'DATE' && typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+      const [y, m, d] = raw.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    if (field.type === 'SELECT' || field.type === 'RADIO') {
+      return this.resolveOptionLabel(field, String(raw));
+    }
+
+    return String(raw).trim() || null;
+  }
+
+  private findFieldByKey(key: string): FormFieldDefinition | undefined {
+    for (const g of this.visibleGroups) {
+      const found = g.fields?.find(f => f.key === key);
+      if (found) return found;
+    }
+    return undefined;
+  }
+
+  private resolveOptionLabel(field: FormFieldDefinition, value: string): string {
+    const resolved = field.resolvedOptions?.find(opt => opt.value === value);
+    return resolved ? resolved.label : value;
+  }
+
+  private scrollToTop(): void {
+    this.stepperTopRef?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   onSubmit(): void {
-    if (!this.validateCurrentStep()) {
+    const step = this.currentStep;
+    if (step && !step.isReview && !this.validateStep(step)) {
+      return;
+    }
+
+    if (this.form.pending) {
+      this.pendingNavSub?.unsubscribe();
+      this.pendingNavSub = this.form.statusChanges
+        .pipe(
+          filter(() => !this.form.pending),
+          take(1)
+        )
+        .subscribe(() => {
+          this.cdr.markForCheck();
+          this.onSubmit();
+        });
       return;
     }
 
     if (this.form.invalid) {
       this.markAllAsTouched();
-      // Trouver la première étape invalide et s'y positionner
-      const firstInvalidIndex = this.visibleGroups.findIndex(g => !this.isStepCompleted(this.visibleGroups.indexOf(g)));
-      if (firstInvalidIndex !== -1) {
-        this.currentStepIndex = firstInvalidIndex;
+      const firstInvalidStepIndex = this.formSteps.findIndex((_, idx) => !this.isStepValid(idx));
+      if (firstInvalidStepIndex !== -1) {
+        this.currentStepIndex = firstInvalidStepIndex;
         this.scrollToTop();
       }
       return;
     }
 
-    const rawValues = this.form.value;
-    const corePresetPayload: Record<string, any> = {};
-    const dynamicAttributes: Record<string, any> = {};
+    const rawValues = this.form.getRawValue() as Record<string, unknown>;
+    const corePresetPayload: Record<string, unknown> = {};
+    const dynamicAttributes: Record<string, unknown> = {};
 
     this.schema.groups.forEach(group => {
       if (this.isGroupVisible(group)) {
         group.fields.forEach(field => {
-          const val = rawValues[field.key];
+          let val = rawValues[field.key];
+          if ((field.key === 'numberPhone' || field.key === 'phoneNumber') && typeof val === 'string') {
+            val = normalizePhoneToE164(val);
+          } else if (field.key === 'email' && typeof val === 'string') {
+            val = val.trim();
+          }
           if (field.category === 'CUSTOM') {
             dynamicAttributes[field.key] = val;
           } else {
@@ -390,12 +659,10 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       }
     });
 
-    const finalPayload = {
+    this.formSubmit.emit({
       ...corePresetPayload,
-      dynamicAttributes
-    };
-
-    this.formSubmit.emit(finalPayload);
+      dynamicAttributes,
+    });
   }
 
   private markAllAsTouched(): void {
@@ -403,5 +670,95 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       control.markAsTouched();
       control.markAsDirty();
     });
+  }
+
+  getFieldForRender(field: FormFieldDefinition): FormFieldDefinition {
+    if (field.key !== 'commissionIds' || !field.resolvedOptions) {
+      return field;
+    }
+    const targetSection = this.getActiveMemberSection();
+    if (!targetSection) {
+      return field;
+    }
+    const filtered = field.resolvedOptions.filter(opt => !opt.section || opt.section === targetSection);
+    return {
+      ...field,
+      resolvedOptions: filtered,
+    };
+  }
+
+  private applySectionGenderConstraints(): void {
+    const restricted = this.sessionService.getRestrictedSection();
+    const genderCtrl = this.form?.get('gender');
+    if (!restricted || !genderCtrl) {
+      return;
+    }
+    const genderField = this.findSchemaFieldByKey('gender');
+    const matchingOpt = genderField?.resolvedOptions?.find(
+      opt => this.resolveSectionFromGender(opt.value) === restricted
+    );
+    const targetValue = matchingOpt?.value || (restricted === 'FEMININE' ? 'FEMME' : 'HOMME');
+    genderCtrl.setValue(targetValue, { emitEvent: false });
+    genderCtrl.disable({ emitEvent: false });
+  }
+
+  private setupGenderCommissionSync(): void {
+    const genderCtrl = this.form?.get('gender');
+    if (!genderCtrl) {
+      return;
+    }
+    this.pruneIncompatibleCommissions();
+    const sub = genderCtrl.valueChanges.subscribe(() => {
+      this.pruneIncompatibleCommissions();
+      this.cdr.markForCheck();
+    });
+    this.valueChangeSubscriptions.push(sub);
+  }
+
+  private pruneIncompatibleCommissions(): void {
+    const commissionCtrl = this.form?.get('commissionIds');
+    const commissionField = this.findSchemaFieldByKey('commissionIds');
+    const targetSection = this.getActiveMemberSection();
+    if (!commissionCtrl || !commissionField?.resolvedOptions || !targetSection) {
+      return;
+    }
+    const currentVal = commissionCtrl.value;
+    if (!Array.isArray(currentVal) || currentVal.length === 0) {
+      return;
+    }
+    const allowedIds = new Set(
+      commissionField.resolvedOptions
+        .filter(opt => !opt.section || opt.section === targetSection)
+        .map(opt => opt.value)
+    );
+    const cleaned = currentVal.filter(id => allowedIds.has(String(id)));
+    if (cleaned.length !== currentVal.length) {
+      commissionCtrl.setValue(cleaned, { emitEvent: false });
+    }
+  }
+
+  private getActiveMemberSection(): AemudSection | null {
+    const restricted = this.sessionService.getRestrictedSection();
+    if (restricted) {
+      return restricted;
+    }
+    const genderVal = this.form?.getRawValue()?.['gender'];
+    return genderVal ? this.resolveSectionFromGender(String(genderVal)) : null;
+  }
+
+  private resolveSectionFromGender(rawGender: string): AemudSection {
+    const normalized = (rawGender || '').trim().toUpperCase();
+    if (normalized === 'FEMME' || normalized === 'FEMALE' || normalized === 'F' || normalized === 'FEMININE') {
+      return 'FEMININE';
+    }
+    return 'MASCULINE';
+  }
+
+  private findSchemaFieldByKey(key: string): FormFieldDefinition | undefined {
+    for (const g of this.schema?.groups || []) {
+      const found = g.fields?.find(f => f.key === key);
+      if (found) return found;
+    }
+    return undefined;
   }
 }

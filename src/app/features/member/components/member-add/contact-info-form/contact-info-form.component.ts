@@ -1,4 +1,4 @@
-import {Component, forwardRef, OnInit} from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, forwardRef, inject } from '@angular/core';
 import {
   AbstractControl,
   ControlValueAccessor,
@@ -10,59 +10,49 @@ import {
   ReactiveFormsModule,
   ValidationErrors,
   Validator,
-  Validators
-} from "@angular/forms";
-import {CommonModule} from "@angular/common";
-import {
-  ValidationMessageComponent
-} from "../../../../../shared/components/validation-message/validation-message.component";
+  Validators,
+} from '@angular/forms';
+import { LucidePlus, LucideTrash2 } from '@lucide/angular';
+import { Subscription } from 'rxjs';
+import { UiButtonDirective, UiControlDirective, UiFormFieldComponent, UiSectionComponent } from '../../../../../shared/ui';
 
 @Component({
   selector: 'app-contact-info-form',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ValidationMessageComponent],
+  imports: [
+    ReactiveFormsModule,
+    UiSectionComponent,
+    UiFormFieldComponent,
+    UiControlDirective,
+    UiButtonDirective,
+    LucidePlus,
+    LucideTrash2,
+  ],
   templateUrl: './contact-info-form.component.html',
   styleUrls: ['./contact-info-form.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => ContactInfoFormComponent),
-      multi: true
+      multi: true,
     },
     {
       provide: NG_VALIDATORS,
       useExisting: forwardRef(() => ContactInfoFormComponent),
-      multi: true
-    }
-  ]
+      multi: true,
+    },
+  ],
 })
-export class ContactInfoFormComponent implements ControlValueAccessor, OnInit, Validator {
+export class ContactInfoFormComponent implements ControlValueAccessor, OnInit, OnDestroy, Validator {
+  private readonly fb = inject(FormBuilder);
+  private sub?: Subscription;
 
   contactInfoForm!: FormGroup;
+  private onTouched?: () => void;
 
-  constructor(private fb: FormBuilder) {
+  get personToCalls(): FormArray<FormGroup> {
+    return this.contactInfoForm.get('personToCalls') as FormArray<FormGroup>;
   }
-
-  // --- Getters pour les champs simples ---
-  get numberPhone() {
-    return this.contactInfoForm.get('numberPhone');
-  }
-
-  get email() {
-    return this.contactInfoForm.get('email');
-  }
-
-  get addressInDakar() {
-    return this.contactInfoForm.get('addressInDakar');
-  }
-
-  // --- Getters et méthodes pour le FormArray ---
-  get personToCalls(): FormArray {
-    return this.contactInfoForm.get('personToCalls') as FormArray;
-  }
-
-  onTouched: () => void = () => {
-  };
 
   ngOnInit(): void {
     this.contactInfoForm = this.fb.group({
@@ -70,12 +60,22 @@ export class ContactInfoFormComponent implements ControlValueAccessor, OnInit, V
       email: ['', [Validators.required, Validators.email]],
       addressInDakar: ['', Validators.required],
       addressOnCampus: [''],
-      personToCalls: this.fb.array([])
+      personToCalls: this.fb.array([]),
     });
   }
 
-  getPersonControl(index: number, controlName: string) {
-    return this.personToCalls.at(index).get(controlName);
+  ngOnDestroy(): void {
+    this.sub?.unsubscribe();
+  }
+
+  getError(ctrl: AbstractControl | null): string | null {
+    if (!ctrl || !ctrl.invalid || (!ctrl.dirty && !ctrl.touched)) return null;
+    if (ctrl.hasError('required')) return 'Ce champ est requis.';
+    if (ctrl.hasError('email')) return 'Adresse e-mail invalide.';
+    if (ctrl.hasError('minlength')) {
+      return `Minimum ${ctrl.getError('minlength')?.requiredLength ?? 3} caractères requis.`;
+    }
+    return 'Valeur invalide.';
   }
 
   addPersonToCall(): void {
@@ -86,31 +86,39 @@ export class ContactInfoFormComponent implements ControlValueAccessor, OnInit, V
     this.personToCalls.removeAt(index);
   }
 
-  writeValue(val: any): void {
-    if (val) {
-      this.contactInfoForm.patchValue(val, {emitEvent: false});
+  writeValue(val: { personToCalls?: Record<string, unknown>[] } | null): void {
+    if (val && this.contactInfoForm) {
+      this.contactInfoForm.patchValue(val, { emitEvent: false });
       this.personToCalls.clear();
-      // @ts-ignore
-      val.personToCalls.forEach(person => {
+      (val.personToCalls ?? []).forEach(person => {
         this.personToCalls.push(this.fb.group(person));
       });
     }
   }
 
-  registerOnChange(fn: any): void {
-    this.contactInfoForm.valueChanges.subscribe(fn);
+  registerOnChange(fn: (val: Record<string, unknown>) => void): void {
+    this.sub?.unsubscribe();
+    this.sub = this.contactInfoForm.valueChanges.subscribe(fn);
   }
 
-  registerOnTouched(fn: any): void {
+  registerOnTouched(fn: () => void): void {
     this.onTouched = fn;
   }
 
-  setDisabledState?(isDisabled: boolean): void {
-    isDisabled ? this.contactInfoForm.disable() : this.contactInfoForm.enable();
+  markTouched(): void {
+    this.onTouched?.();
   }
 
-  validate(control: AbstractControl): ValidationErrors | null {
-    return this.contactInfoForm.valid ? null : {invalid: true};
+  setDisabledState(isDisabled: boolean): void {
+    if (isDisabled) {
+      this.contactInfoForm.disable();
+    } else {
+      this.contactInfoForm.enable();
+    }
+  }
+
+  validate(_control: AbstractControl): ValidationErrors | null {
+    return this.contactInfoForm?.valid ? null : { invalid: true };
   }
 
   private newPersonToCall(): FormGroup {
@@ -119,7 +127,7 @@ export class ContactInfoFormComponent implements ControlValueAccessor, OnInit, V
       firstname: ['', [Validators.required, Validators.minLength(3)]],
       requiredNumberPhone: ['', [Validators.required, Validators.minLength(3)]],
       optionalNumberPhone: [''],
-      relationship: ['', [Validators.required, Validators.minLength(3)]]
+      relationship: ['', [Validators.required, Validators.minLength(3)]],
     });
   }
 }

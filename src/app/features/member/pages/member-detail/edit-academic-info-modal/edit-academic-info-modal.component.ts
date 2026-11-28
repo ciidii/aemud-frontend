@@ -1,35 +1,30 @@
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
-import {FormBuilder, FormGroup, ReactiveFormsModule} from "@angular/forms";
-import {CommonModule} from "@angular/common";
-import {AcademicInfoRequest, MembershipInfo} from "../../../../../core/models/member-data.model";
-import {
-  AcademicInfoFormComponent
-} from "../../../components/member-add/academic-info-form/academic-info-form.component";
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { AcademicInfoRequest, MembershipInfo } from '../../../../../core/models/member-data.model';
+import { UiButtonDirective, UiModalComponent } from '../../../../../shared/ui';
+import { AcademicInfoFormComponent } from '../../../components/member-add/academic-info-form/academic-info-form.component';
 
-// The data this modal works with is a combination of two interfaces
 export type AcademicAndMembershipData = AcademicInfoRequest & MembershipInfo;
 
 @Component({
   selector: 'app-edit-academic-info-modal',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, AcademicInfoFormComponent],
+  imports: [ReactiveFormsModule, AcademicInfoFormComponent, UiModalComponent, UiButtonDirective],
   templateUrl: './edit-academic-info-modal.component.html',
-  styleUrls: ['./edit-academic-info-modal.component.scss']
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./edit-academic-info-modal.component.scss'],
 })
 export class EditAcademicInfoModalComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
 
   @Input() initialData!: AcademicAndMembershipData;
-  @Output() close = new EventEmitter<void>();
+  @Output() closed = new EventEmitter<void>();
   @Output() save = new EventEmitter<AcademicAndMembershipData>();
 
   editForm!: FormGroup;
 
-  constructor(private fb: FormBuilder) {
-  }
-
   ngOnInit(): void {
     this.editForm = this.fb.group({
-      academicInfo: [this.initialData]
+      academicInfo: [this.initialData],
     });
   }
 
@@ -40,6 +35,6 @@ export class EditAcademicInfoModalComponent implements OnInit {
   }
 
   onClose(): void {
-    this.close.emit();
+    this.closed.emit();
   }
 }

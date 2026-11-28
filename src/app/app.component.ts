@@ -1,15 +1,15 @@
-import {Component, OnInit} from "@angular/core";
-import {RouterOutlet} from "@angular/router";
-
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { NgxSonnerToaster } from 'ngx-sonner';
+import { ThemeService } from './core/services/theme.service';
 
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'],
-  standalone: true,
-  imports: [RouterOutlet]
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [RouterOutlet, NgxSonnerToaster],
 })
-export class AppComponent implements OnInit {
-  ngOnInit(): void {
-  }
+export class AppComponent {
+  readonly themeService = inject(ThemeService);
 }

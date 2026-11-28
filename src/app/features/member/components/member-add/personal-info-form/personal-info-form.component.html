@@ -1,52 +1,34 @@
-<div [formGroup]="personalInfoForm" class="form-grid">
-  <!-- Prénom -->
-  <div class="form-field">
-    <label class="form-label" for="firstname">Prénom</label>
-    <input class="form-input" formControlName="firstname" id="firstname" type="text">
-    <app-validation-message [control]="firstname"></app-validation-message>
-  </div>
+<div [formGroup]="personalInfoForm" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  <app-ui-form-field label="Prénom" htmlFor="firstname" [required]="true" [error]="getError('firstname')">
+    <input id="firstname" type="text" appUiControl [state]="getError('firstname') ? 'invalid' : 'default'" formControlName="firstname" (blur)="markTouched()" />
+  </app-ui-form-field>
 
-  <!-- Nom -->
-  <div class="form-field">
-    <label class="form-label" for="name">Nom de famille</label>
-    <input class="form-input" formControlName="name" id="name" type="text">
-    <app-validation-message [control]="name"></app-validation-message>
-  </div>
+  <app-ui-form-field label="Nom de famille" htmlFor="name" [required]="true" [error]="getError('name')">
+    <input id="name" type="text" appUiControl [state]="getError('name') ? 'invalid' : 'default'" formControlName="name" (blur)="markTouched()" />
+  </app-ui-form-field>
 
-  <!-- Nationalité -->
-  <div class="form-field">
-    <label class="form-label" for="nationality">Nationalité</label>
-    <input class="form-input" formControlName="nationality" id="nationality" type="text">
-    <app-validation-message [control]="nationality"></app-validation-message>
-  </div>
+  <app-ui-form-field label="Nationalité" htmlFor="nationality" [required]="true" [error]="getError('nationality')">
+    <input id="nationality" type="text" appUiControl [state]="getError('nationality') ? 'invalid' : 'default'" formControlName="nationality" (blur)="markTouched()" />
+  </app-ui-form-field>
 
-  <!-- Date de naissance -->
-  <div class="form-field">
-    <label class="form-label" for="birthday">Date de naissance</label>
-    <input class="form-input" formControlName="birthday" id="birthday" type="date">
-    <app-validation-message [control]="birthday"></app-validation-message>
-  </div>
+  <app-ui-form-field label="Date de naissance" htmlFor="birthday" [required]="true" [error]="getError('birthday')">
+    <input id="birthday" type="date" appUiControl [state]="getError('birthday') ? 'invalid' : 'default'" formControlName="birthday" (blur)="markTouched()" />
+  </app-ui-form-field>
 
-  <!-- Genre -->
-  <div class="form-field">
-    <label class="form-label" for="gender">Genre</label>
-    <select class="form-select" formControlName="gender" id="gender">
+  <app-ui-form-field label="Genre" htmlFor="gender" [required]="true" [error]="getError('gender')">
+    <select id="gender" appUiControl [state]="getError('gender') ? 'invalid' : 'default'" formControlName="gender" (blur)="markTouched()">
       <option disabled value="">Sélectionner...</option>
       <option value="MALE">Homme</option>
       <option value="FEMALE">Femme</option>
     </select>
-    <app-validation-message [control]="gender"></app-validation-message>
-  </div>
+  </app-ui-form-field>
 
-  <!-- Statut marital -->
-  <div class="form-field">
-    <label class="form-label" for="maritalStatus">Statut social</label>
-    <select class="form-select" formControlName="maritalStatus" id="maritalStatus">
+  <app-ui-form-field label="Statut social" htmlFor="maritalStatus" [required]="true" [error]="getError('maritalStatus')">
+    <select id="maritalStatus" appUiControl [state]="getError('maritalStatus') ? 'invalid' : 'default'" formControlName="maritalStatus" (blur)="markTouched()">
       <option disabled value="">Sélectionner...</option>
       <option value="SINGLE">Célibataire</option>
       <option value="MARRIED">Marié(e)</option>
       <option value="DIVORCED">Divorcé(e)</option>
     </select>
-    <app-validation-message [control]="maritalStatus"></app-validation-message>
-  </div>
+  </app-ui-form-field>
 </div>

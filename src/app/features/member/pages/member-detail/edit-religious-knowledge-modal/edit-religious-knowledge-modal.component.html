@@ -1,97 +1,99 @@
-<div (click)="onClose()" class="modal-backdrop"></div>
-<div class="modal-content">
-  <div class="modal-header">
-    <h3 class="modal-title">Modifier les Connaissances Religieuses</h3>
-    <button (click)="onClose()" aria-label="Close" class="btn-close">
-      <i class="bi bi-x-lg"></i>
-    </button>
-  </div>
-  <form (ngSubmit)="onSave()" [formGroup]="knowledgeForm">
-    <div class="modal-body">
+<app-ui-modal
+  [open]="true"
+  title="Modifier les Connaissances Religieuses"
+  subtitle="Coran, langue arabe et ouvrages étudiés en Fiqh / Aqida."
+  size="lg"
+  (closed)="onClose()"
+>
+  <form [formGroup]="knowledgeForm" (ngSubmit)="onSave()" class="flex flex-col gap-6">
+    <!-- Coran & Arabe -->
+    <app-ui-section title="Acquis généraux" surface="plain" [divided]="true">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <app-ui-form-field label="Niveau de Coran" htmlFor="coranLevel">
+          <input
+            id="coranLevel"
+            appUiControl
+            formControlName="coranLevel"
+            placeholder="Ex: Lecture simple, Hizb..."
+          />
+        </app-ui-form-field>
 
-      <div class="form-section">
-        <div class="form-grid">
-          <div class="form-field">
-            <label for="coranLevel">Niveau de Coran</label>
-            <input class="form-input" formControlName="coranLevel" id="coranLevel"
-                   placeholder="Ex: Lecture simple, Hizb...">
-          </div>
-          <div class="form-field">
-            <label for="arabicProficiency">Maîtrise de l'arabe</label>
-            <input class="form-input" formControlName="arabicProficiency" id="arabicProficiency"
-                   placeholder="Ex: Débutant, Intermédiaire...">
-          </div>
-        </div>
+        <app-ui-form-field label="Maîtrise de l'arabe" htmlFor="arabicProficiency">
+          <input
+            id="arabicProficiency"
+            appUiControl
+            formControlName="arabicProficiency"
+            placeholder="Ex: Débutant, Intermédiaire..."
+          />
+        </app-ui-form-field>
       </div>
+    </app-ui-section>
 
-      <!-- Fiqh Section -->
-      <div class="form-section">
-        <h4 class="section-title">Fiqh</h4>
-        <div class="knowledge-table">
-          <div class="knowledge-table-header">
-            <div class="knowledge-table-cell">Livre</div>
-            <div class="knowledge-table-cell">Enseignant</div>
-            <div class="knowledge-table-cell">Lieu d'apprentissage</div>
-            <div class="knowledge-table-cell"></div>
-          </div>
-          <div formArrayName="fiqh">
-            <div *ngFor="let item of fiqh.controls; let i = index" [formGroupName]="i" class="knowledge-table-row">
-              <div class="knowledge-table-cell"><input class="form-input" formControlName="bookName"
-                                                       placeholder="Ex: Al-Akhdari"></div>
-              <div class="knowledge-table-cell"><input class="form-input" formControlName="teacherName"
-                                                       placeholder="Ex: Imam Konaté"></div>
-              <div class="knowledge-table-cell"><input class="form-input" formControlName="learningPlace"
-                                                       placeholder="Ex: Mosquée UCAD"></div>
-              <div class="knowledge-table-cell action-cell">
-                <button (click)="removeItem('fiqh', i)" class="btn-icon-danger" title="Supprimer" type="button">
-                  <i class="bi bi-trash"></i>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-        <button (click)="addItem('fiqh')" class="btn btn-outline-primary btn-add-row" type="button">
-          <i class="bi bi-plus-circle"></i> Ajouter un livre de Fiqh
-        </button>
-      </div>
-
-      <!-- Aqida Section -->
-      <div class="form-section">
-        <h4 class="section-title">Aqida</h4>
-        <div class="knowledge-table">
-          <div class="knowledge-table-header">
-            <div class="knowledge-table-cell">Livre</div>
-            <div class="knowledge-table-cell">Enseignant</div>
-            <div class="knowledge-table-cell">Lieu d'apprentissage</div>
-            <div class="knowledge-table-cell"></div>
-          </div>
-          <div formArrayName="aqida">
-            <div *ngFor="let item of aqida.controls; let i = index" [formGroupName]="i" class="knowledge-table-row">
-              <div class="knowledge-table-cell"><input class="form-input" formControlName="bookName"
-                                                       placeholder="Ex: Oumoul Barahim"></div>
-              <div class="knowledge-table-cell"><input class="form-input" formControlName="teacherName"
-                                                       placeholder="Ex: Imam Konaté"></div>
-              <div class="knowledge-table-cell"><input class="form-input" formControlName="learningPlace"
-                                                       placeholder="Ex: Mosquée UCAD"></div>
-              <div class="knowledge-table-cell action-cell">
-                <button (click)="removeItem('aqida', i)" class="btn-icon-danger" title="Supprimer" type="button">
-                  <i class="bi bi-trash"></i>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-        <button (click)="addItem('aqida')" class="btn btn-outline-primary btn-add-row" type="button">
-          <i class="bi bi-plus-circle"></i> Ajouter un livre de Aqida
-        </button>
-      </div>
-
-    </div>
-    <div class="modal-footer">
-      <button (click)="onClose()" class="btn btn-secondary" type="button">Annuler</button>
-      <button [disabled]="knowledgeForm.invalid" class="btn btn-success" type="submit">
-        <i class="bi bi-check-circle"></i> Enregistrer les modifications
+    <!-- Fiqh -->
+    <app-ui-section title="Livres de Fiqh" surface="plain" [divided]="true">
+      <button section-actions type="button" appUiButton variant="secondary" size="sm" (click)="addItem('fiqh')">
+        <svg lucidePlus [size]="14" />
+        <span>Ajouter un livre</span>
       </button>
-    </div>
+
+      <div formArrayName="fiqh" class="flex flex-col gap-3">
+        @for (item of fiqh.controls; track item; let i = $index) {
+          <div [formGroupName]="i" class="rounded-lg border border-line bg-subtle/40 p-3 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+            <app-ui-form-field label="Livre" [htmlFor]="'fiqh-book-' + i" [required]="true" class="sm:col-span-4">
+              <input [id]="'fiqh-book-' + i" appUiControl size="sm" formControlName="bookName" placeholder="Ex: Al-Akhdari" />
+            </app-ui-form-field>
+            <app-ui-form-field label="Enseignant" [htmlFor]="'fiqh-teacher-' + i" class="sm:col-span-4">
+              <input [id]="'fiqh-teacher-' + i" appUiControl size="sm" formControlName="teacherName" placeholder="Ex: Imam Konaté" />
+            </app-ui-form-field>
+            <app-ui-form-field label="Lieu" [htmlFor]="'fiqh-place-' + i" class="sm:col-span-3">
+              <input [id]="'fiqh-place-' + i" appUiControl size="sm" formControlName="learningPlace" placeholder="Ex: Mosquée UCAD" />
+            </app-ui-form-field>
+            <div class="sm:col-span-1 flex justify-end">
+              <button type="button" appUiButton variant="danger-soft" size="icon" aria-label="Supprimer" (click)="removeItem('fiqh', i)">
+                <svg lucideTrash2 [size]="14" />
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </app-ui-section>
+
+    <!-- Aqida -->
+    <app-ui-section title="Livres d'Aqida" surface="plain" [divided]="true">
+      <button section-actions type="button" appUiButton variant="secondary" size="sm" (click)="addItem('aqida')">
+        <svg lucidePlus [size]="14" />
+        <span>Ajouter un livre</span>
+      </button>
+
+      <div formArrayName="aqida" class="flex flex-col gap-3">
+        @for (item of aqida.controls; track item; let i = $index) {
+          <div [formGroupName]="i" class="rounded-lg border border-line bg-subtle/40 p-3 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+            <app-ui-form-field label="Livre" [htmlFor]="'aqida-book-' + i" [required]="true" class="sm:col-span-4">
+              <input [id]="'aqida-book-' + i" appUiControl size="sm" formControlName="bookName" placeholder="Ex: Oumoul Barahim" />
+            </app-ui-form-field>
+            <app-ui-form-field label="Enseignant" [htmlFor]="'aqida-teacher-' + i" class="sm:col-span-4">
+              <input [id]="'aqida-teacher-' + i" appUiControl size="sm" formControlName="teacherName" placeholder="Ex: Imam Konaté" />
+            </app-ui-form-field>
+            <app-ui-form-field label="Lieu" [htmlFor]="'aqida-place-' + i" class="sm:col-span-3">
+              <input [id]="'aqida-place-' + i" appUiControl size="sm" formControlName="learningPlace" placeholder="Ex: Mosquée UCAD" />
+            </app-ui-form-field>
+            <div class="sm:col-span-1 flex justify-end">
+              <button type="button" appUiButton variant="danger-soft" size="icon" aria-label="Supprimer" (click)="removeItem('aqida', i)">
+                <svg lucideTrash2 [size]="14" />
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </app-ui-section>
   </form>
-</div>
+
+  <ng-container modal-footer>
+    <button type="button" appUiButton variant="secondary" size="sm" (click)="onClose()">
+      Annuler
+    </button>
+    <button type="button" appUiButton variant="primary" size="sm" [disabled]="knowledgeForm.invalid" (click)="onSave()">
+      Enregistrer les modifications
+    </button>
+  </ng-container>
+</app-ui-modal>

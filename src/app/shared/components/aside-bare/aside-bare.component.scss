@@ -14,12 +14,13 @@
 // MAIN SIDEBAR CONTAINER
 // -------------------------------------------------------------
 .sidebar-container {
+  --sidebar-scope-accent: #3eb5b5;
+
   display: flex;
   flex-direction: column;
   height: 100%;
   width: $sidebar-expanded-width;
-  // Sleek deep teal ChatGPT aesthetic
-  background: linear-gradient(180deg, #103434 0%, #0c2626 50%, #081a1a 100%);
+  background: linear-gradient(180deg, #103434 0%, #0c2626 55%, #081a1a 100%);
   color: $gray-300;
   transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
@@ -27,77 +28,65 @@
   border-right: 1px solid rgba($white, 0.08);
   position: relative;
 
-  // -----------------------------------------------------------
-  // COLLAPSED STATE (Desktop Ultra-Thin ChatGPT Rail)
-  // -----------------------------------------------------------
+  &[data-scope='GLOBAL'] {
+    --sidebar-scope-accent: #eab308;
+  }
+
+  &[data-scope='FEMININE'] {
+    --sidebar-scope-accent: #e57ba0;
+  }
+
+  // Collapsed state (Desktop narrow rail)
   &.collapsed {
     width: 6.4rem;
 
     .brand-header {
-      padding: 0 $space-2;
+      padding: 0;
+      gap: 0;
       justify-content: center;
+      position: relative;
 
       .brand-text {
-        opacity: 0;
-        width: 0;
-        margin: 0;
-        pointer-events: none;
         display: none;
       }
 
       .logo-area {
+        width: 100%;
+        height: 100%;
         justify-content: center;
+        gap: 0;
         padding: 0;
+        margin: 0;
+        transition: opacity 0.16s ease;
+      }
+
+      .logo-badge {
         margin: 0;
       }
 
+      // En mode rétracté desktop : affiche uniquement le logo au repos,
+      // et bascule proprement vers l'icône de déploiement au survol/focus.
       .toggle-btn {
-        display: none !important; // Toggle is handled or hidden in narrow rail
-      }
-    }
-
-    // Centered icon-only rail items
-    .mandat-switcher-section {
-      padding: $space-2 0;
-      display: flex;
-      justify-content: center;
-
-      .mandat-pill-btn {
-        width: 4.2rem;
-        height: 4.2rem;
-        padding: 0;
-        margin: 0 auto;
-        justify-content: center;
-        border-radius: $radius-md;
-
-        .mandat-pill-left {
-          justify-content: center;
-          margin: 0;
-        }
-
-        .mandat-info,
-        .chevron-icon {
-          opacity: 0;
-          width: 0;
-          display: none;
-        }
-
-        .mandat-icon-dot {
-          margin: 0;
-          font-size: 1.8rem;
-        }
-
-        &:hover .tooltip-text {
-          opacity: 1;
-          visibility: visible;
-          transform: translateY(-50%) translateX(0);
-        }
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        opacity: 0;
+        pointer-events: none;
+        background-color: rgba($white, 0.1);
+        border-color: rgba($white, 0.18);
+        color: $white;
       }
 
-      .mandat-dropdown-menu {
-        left: calc(100% + 10px);
-        top: 0;
-        width: 240px;
+      &:hover .logo-area,
+      &:focus-within .logo-area {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      &:hover .toggle-btn,
+      &:focus-within .toggle-btn {
+        opacity: 1;
+        pointer-events: auto;
       }
     }
 
@@ -141,25 +130,21 @@
         font-size: 1.8rem;
       }
 
-      .nav-text,
-      .nav-counter-badge {
+      .nav-text {
         opacity: 0;
         width: 0;
         display: none;
       }
 
-      // Active state in collapsed mode: sleek pill highlight
       &.active {
-        background: rgba($primary-500, 0.25);
-        border: 1px solid rgba($secondary-500, 0.4);
-        box-shadow: 0 0 12px rgba($secondary-500, 0.15);
+        background: rgba($primary-500, 0.28);
+        border: 1px solid rgba($secondary-500, 0.45);
 
         i {
           color: $secondary-400;
         }
       }
 
-      // Floating Tooltips on hover
       &:hover .tooltip-text {
         opacity: 1;
         visibility: visible;
@@ -167,7 +152,6 @@
       }
     }
 
-    // User Footer in collapsed mode
     .user-footer {
       padding: $space-3 $space-2;
       justify-content: center;
@@ -201,18 +185,17 @@
   }
 }
 
-
 // -------------------------------------------------------------
-// 1. BRAND HEADER
+// 1. BRAND HEADER (Logo officiel AEMUD)
 // -------------------------------------------------------------
 .brand-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: $header-height;
+  height: 54px;
   padding: 0 $space-4;
-  background-color: rgba($black, 0.12);
-  border-bottom: 1px solid rgba($white, 0.06);
+  background-color: rgba($black, 0.14);
+  border-bottom: 1px solid rgba($white, 0.08);
   flex-shrink: 0;
   gap: $space-2;
 
@@ -226,74 +209,72 @@
     transition: opacity 0.2s ease;
 
     &:hover {
-      opacity: 0.9;
+      opacity: 0.92;
     }
 
     .logo-badge {
-      width: 3.6rem;
-      height: 3.6rem;
+      width: 3.4rem;
+      height: 3.4rem;
       border-radius: $radius-md;
-      background: linear-gradient(135deg, $primary-500 0%, $primary-700 100%);
-      border: 1px solid rgba($white, 0.15);
+      background-color: rgba($white, 0.94);
+      border: 1px solid rgba($white, 0.25);
+      padding: 3px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
 
-      .logo-icon {
-        color: $secondary-400;
-        font-size: 1.8rem;
-        filter: drop-shadow(0 0 4px rgba($secondary-500, 0.4));
+      .logo-img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
       }
     }
 
     .brand-text {
       display: flex;
-      flex-direction: column;
+      align-items: center;
       overflow: hidden;
 
       .app-name {
         font-family: $font-family-base;
-        font-size: 1.6rem;
+        font-size: 1.65rem;
         font-weight: $font-weight-bold;
         color: $white;
-        letter-spacing: 0.05em;
-        line-height: 1.2;
-      }
-
-      .app-tagline {
-        font-size: 1.1rem;
-        color: rgba($white, 0.55);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        letter-spacing: 0.06em;
+        line-height: 1.1;
       }
     }
   }
 
   .toggle-btn {
     background: transparent;
-    border: 1px solid rgba($white, 0.1);
+    border: 1px solid rgba($white, 0.12);
     color: $gray-400;
     cursor: pointer;
     width: 3.2rem;
     height: 3.2rem;
     border-radius: $radius-md;
     transition: all 0.2s ease;
-    display: flex;
+    display: none;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
 
+    @media (min-width: 992px) {
+      display: flex;
+    }
+
     i {
-      font-size: 1.6rem;
+      font-size: 1.55rem;
     }
 
     &:hover {
       color: $white;
       background-color: rgba($white, 0.08);
-      border-color: rgba($white, 0.2);
+      border-color: rgba($white, 0.22);
     }
   }
 
@@ -302,8 +283,8 @@
     border: 1px solid rgba($white, 0.15);
     color: $gray-300;
     cursor: pointer;
-    width: 3.6rem;
-    height: 3.6rem;
+    width: 3.4rem;
+    height: 3.4rem;
     border-radius: $radius-md;
     display: flex;
     align-items: center;
@@ -311,11 +292,16 @@
     flex-shrink: 0;
     transition: all 0.2s ease;
 
-    i {
-      font-size: 1.6rem;
+    @media (min-width: 992px) {
+      display: none;
     }
 
-    &:hover, &:active {
+    i {
+      font-size: 1.55rem;
+    }
+
+    &:hover,
+    &:active {
       color: $white;
       background-color: rgba($white, 0.15);
     }
@@ -323,202 +309,14 @@
 }
 
 // -------------------------------------------------------------
-// 2. MANDATE SWITCHER SECTION (Relocalisé depuis le Header)
-// -------------------------------------------------------------
-.mandat-switcher-section {
-  padding: $space-2 $space-3 $space-1 $space-3;
-  border-bottom: 1px solid rgba($white, 0.05);
-
-  .mandat-switcher-wrapper {
-    position: relative;
-  }
-
-  .mandat-pill-btn {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    padding: $space-2 $space-3;
-    border-radius: $radius-md;
-    background: rgba($white, 0.05);
-    border: 1px solid rgba($white, 0.1);
-    color: $gray-200;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    text-align: left;
-
-    &:hover, &.dropdown-opened {
-      background: rgba($white, 0.09);
-      border-color: rgba($secondary-500, 0.4);
-      color: $white;
-      box-shadow: 0 0 10px rgba($secondary-500, 0.15);
-
-      .mandat-icon-dot i {
-        color: $secondary-400;
-      }
-    }
-
-    .mandat-pill-left {
-      display: flex;
-      align-items: center;
-      gap: $space-2;
-      overflow: hidden;
-      min-width: 0;
-      flex: 1;
-
-      .mandat-icon-dot {
-        width: 2.4rem;
-        height: 2.4rem;
-        border-radius: $radius-full;
-        background: rgba($secondary-500, 0.15);
-        color: $secondary-400;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.3rem;
-        flex-shrink: 0;
-      }
-
-      .mandat-info {
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-
-        .mandat-label {
-          font-size: 0.95rem;
-          text-transform: uppercase;
-          letter-spacing: 0.06em;
-          color: rgba($white, 0.45);
-          font-weight: $font-weight-bold;
-          line-height: 1.1;
-        }
-
-        .mandat-name {
-          font-size: 1.25rem;
-          font-weight: $font-weight-bold;
-          color: $white;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          line-height: 1.3;
-        }
-      }
-    }
-
-    .chevron-icon {
-      color: rgba($white, 0.4);
-      font-size: 1.2rem;
-      flex-shrink: 0;
-      margin-left: $space-1;
-      transition: transform 0.2s ease;
-    }
-  }
-
-  .mandat-dropdown-menu {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    width: 100%;
-    min-width: 220px;
-    background: #0d2222;
-    border: 1px solid rgba($white, 0.15);
-    border-radius: $radius-md;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-    z-index: 10000;
-    padding: $space-2;
-    animation: dropdownFade 0.15s ease-out;
-
-    .dropdown-header-title {
-      font-size: 1.05rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: rgba($white, 0.5);
-      font-weight: $font-weight-bold;
-      padding: $space-1 $space-2 $space-2 $space-2;
-      border-bottom: 1px solid rgba($white, 0.08);
-      margin-bottom: $space-1;
-      display: flex;
-      align-items: center;
-    }
-
-    .dropdown-list {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      max-height: 220px;
-      overflow-y: auto;
-    }
-
-    .mandat-menu-item {
-      display: flex;
-      align-items: center;
-      gap: $space-2;
-      width: 100%;
-      padding: $space-2 $space-3;
-      border-radius: $radius-sm;
-      border: none;
-      background: transparent;
-      color: $gray-300;
-      font-size: 1.25rem;
-      text-align: left;
-      cursor: pointer;
-      transition: all 0.15s ease;
-
-      &:hover:not(:disabled) {
-        background: rgba($white, 0.08);
-        color: $white;
-      }
-
-      &.selected-mandat {
-        background: rgba($primary-500, 0.22);
-        color: $white;
-        font-weight: $font-weight-bold;
-        border-left: 2px solid $secondary-500;
-      }
-
-      &:disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
-      }
-
-      .item-name {
-        flex: 1;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-
-      .badge-active {
-        font-size: 0.95rem;
-        background: $secondary-500;
-        color: $gray-900;
-        font-weight: $font-weight-bold;
-        padding: 1px 6px;
-        border-radius: $radius-full;
-      }
-
-      .status-dot {
-        font-size: 1.3rem;
-
-        &.status-current { color: $success-500; }
-        &.status-active { color: $primary-400; }
-        &.status-passed { color: $gray-500; }
-        &.status-future { color: $gray-600; }
-      }
-    }
-  }
-}
-
-// -------------------------------------------------------------
-// 3. NAVIGATION SCROLL
+// 2. NAVIGATION SCROLL
 // -------------------------------------------------------------
 .nav-scroll {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: $space-3 0;
+  padding: $space-4 0 $space-3;
 
-  // Ultra-thin sleek scrollbar
   &::-webkit-scrollbar {
     width: 4px;
   }
@@ -538,15 +336,15 @@
 }
 
 .nav-group {
-  margin-bottom: $space-4;
+  margin-bottom: $space-5;
 
   .group-title {
     display: block;
-    padding: $space-2 $space-4 $space-1 $space-4;
-    font-size: 1.1rem;
+    padding: 0 $space-4 $space-2;
+    font-size: 1.05rem;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: rgba($white, 0.45);
+    letter-spacing: 0.09em;
+    color: rgba($white, 0.42);
     font-weight: $font-weight-bold;
     transition: opacity 0.2s ease;
   }
@@ -555,6 +353,9 @@
     list-style: none;
     padding: 0;
     margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
 
   .nav-item {
@@ -564,22 +365,22 @@
   .nav-link {
     display: flex;
     align-items: center;
-    padding: $space-2 $space-3;
-    margin: 2px $space-2;
-    color: rgba($white, 0.75);
+    padding: 0.85rem $space-3;
+    margin: 0 $space-2;
+    color: rgba($white, 0.76);
     text-decoration: none;
     border-radius: $radius-md;
-    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: background-color 0.16s ease, color 0.16s ease;
     position: relative;
     font-size: 1.35rem;
     font-weight: 500;
     border-left: 3px solid transparent;
 
     i {
-      font-size: 1.7rem;
+      font-size: 1.65rem;
       margin-right: $space-3;
-      color: rgba($white, 0.6);
-      transition: transform 0.18s ease, color 0.18s ease;
+      color: rgba($white, 0.58);
+      transition: color 0.16s ease;
       flex-shrink: 0;
       display: inline-flex;
       align-items: center;
@@ -593,116 +394,30 @@
       flex: 1;
     }
 
-    // Hover State
     &:hover {
       color: $white;
-      background-color: rgba($white, 0.07);
+      background-color: rgba($white, 0.08);
 
       i {
         color: $white;
-        transform: translateX(2px);
       }
     }
 
-    // Active State
     &.active {
-      color: $white;
-      background: linear-gradient(90deg, rgba($primary-500, 0.28) 0%, rgba($primary-500, 0.08) 100%);
+      background: rgba($primary-500, 0.26);
       border-left-color: $secondary-500;
+      color: $white;
+      font-weight: 600;
 
       i {
         color: $secondary-400;
-        filter: drop-shadow(0 0 6px rgba($secondary-500, 0.45));
-      }
-
-      .nav-text {
-        font-weight: $font-weight-bold;
-        color: $white;
       }
     }
   }
-
-  // Notification item wrapper in navigation
-  .notification-item-wrapper {
-    position: relative;
-
-    .notification-link-btn {
-      width: calc(100% - 1.6rem);
-      border: none;
-      background: transparent;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      font-family: inherit;
-      text-align: left;
-      border-left: 3px solid transparent;
-
-      &.active {
-        background: rgba($primary-500, 0.25);
-        border-left-color: $secondary-500;
-        color: $white;
-
-        i {
-          color: $secondary-400;
-        }
-      }
-    }
-
-    .nav-counter-badge {
-      background-color: $danger-500;
-      color: $white;
-      font-size: 1.05rem;
-      font-weight: $font-weight-bold;
-      padding: 1px 7px;
-      border-radius: $radius-full;
-      margin-left: auto;
-      border: 1px solid rgba($white, 0.25);
-      box-shadow: 0 2px 6px rgba($danger-500, 0.4);
-      line-height: 1.2;
-    }
-
-    .notification-sidebar-popover {
-      position: absolute;
-      left: calc(100% + 12px);
-      top: -20px;
-      width: 360px;
-      max-width: 90vw;
-      background: $color-background-panel;
-      border-radius: $radius-md;
-      border: 1px solid $color-border-default;
-      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
-      z-index: 10005;
-      overflow: hidden;
-      animation: popoverFade 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-  }
 }
-
-@keyframes dropdownFade {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes popoverFade {
-  from {
-    opacity: 0;
-    transform: translateX(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
 
 // -------------------------------------------------------------
-// FLOATING TOOLTIP (ChatGPT Style for Collapsed Mode)
+// FLOATING TOOLTIP (Collapsed Mode)
 // -------------------------------------------------------------
 .tooltip-text {
   position: absolute;
@@ -743,7 +458,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: $space-3 $space-3;
+  padding: $space-3;
   background-color: rgba($black, 0.22);
   border-top: 1px solid rgba($white, 0.08);
   flex-shrink: 0;
@@ -756,18 +471,23 @@
     overflow: hidden;
     flex: 1;
     min-width: 0;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
 
     .avatar {
-      width: 3.6rem;
-      height: 3.6rem;
+      width: 3.5rem;
+      height: 3.5rem;
       border-radius: $radius-full;
       background: linear-gradient(135deg, $secondary-500 0%, $secondary-700 100%);
-      border: 1px solid rgba($white, 0.2);
+      border: 2px solid var(--sidebar-scope-accent);
       color: $white;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.3rem;
+      font-size: 1.25rem;
       font-weight: $font-weight-bold;
       flex-shrink: 0;
       box-shadow: $shadow-sm;
@@ -791,7 +511,7 @@
       }
 
       .role {
-        color: rgba($white, 0.6);
+        color: rgba($white, 0.62);
         font-size: 1.1rem;
         white-space: nowrap;
         overflow: hidden;
@@ -805,8 +525,8 @@
     border: 1px solid transparent;
     color: rgba($white, 0.65);
     cursor: pointer;
-    width: 3.6rem;
-    height: 3.6rem;
+    width: 3.4rem;
+    height: 3.4rem;
     border-radius: $radius-md;
     transition: all 0.2s ease;
     display: flex;
@@ -816,7 +536,7 @@
     position: relative;
 
     i {
-      font-size: 1.6rem;
+      font-size: 1.55rem;
     }
 
     &:hover {
@@ -851,91 +571,48 @@
     transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
     box-shadow: none;
 
-    // When opened on mobile
     &.mobile-open {
       transform: translateX(0);
       box-shadow: 0 0 50px rgba(0, 0, 0, 0.6);
     }
 
-    // Force expanded layout on mobile even if collapsed on desktop
     &.collapsed {
       width: 280px;
 
       .brand-header {
         padding: 0 $space-4;
+        gap: $space-2;
         justify-content: space-between;
 
         .brand-text {
           opacity: 1;
           width: auto;
-          display: flex;
+          display: flex !important;
           pointer-events: auto;
         }
 
         .logo-area {
+          width: auto;
+          height: auto;
           justify-content: flex-start;
+          gap: $space-3;
+          opacity: 1 !important;
+          pointer-events: auto !important;
         }
       }
 
-      .mandat-switcher-section {
-        padding: $space-2 $space-4 $space-1 $space-4;
-        display: block;
-
-        .mandat-pill-btn {
-          width: 100%;
-          height: auto;
-          padding: $space-2 $space-3;
-          justify-content: space-between;
-
-          .mandat-info {
-            opacity: 1;
-            width: auto;
-            display: flex;
-          }
-
-          .chevron-icon {
-            opacity: 1;
-            width: auto;
-            display: inline-block;
-          }
-
-          .mandat-icon-dot {
-            font-size: 1.3rem;
-          }
-        }
-
-        .mandat-dropdown-menu {
-          left: 0;
-          top: calc(100% + 4px);
-          width: 100%;
-        }
-      }
-
-      .nav-group {
-        margin-bottom: $space-4;
-
-        .group-title {
-          opacity: 1;
-          height: auto;
-          padding: $space-2 $space-4 $space-1 $space-4;
-          display: block;
-          overflow: visible;
-        }
-      }
-
-      .nav-items {
-        align-items: stretch;
-      }
-
-      .nav-item {
-        display: block;
+      .nav-group .group-title {
+        opacity: 1;
+        height: auto;
+        padding: 0 $space-4 $space-2;
+        pointer-events: auto;
       }
 
       .nav-link {
         width: auto;
         height: auto;
-        padding: $space-3 $space-3;
-        margin: 2px $space-2;
+        padding: 0.85rem $space-3;
+        margin: 0 $space-2;
         justify-content: flex-start;
         border-left: 3px solid transparent;
 
@@ -950,19 +627,13 @@
           display: block;
         }
 
-        .nav-counter-badge {
-          opacity: 1;
-          width: auto;
-          display: inline-block;
-        }
-
         &.active {
           border-left-color: $secondary-500;
         }
       }
 
       .user-footer {
-        padding: $space-3 $space-3;
+        padding: $space-3;
         flex-direction: row;
         justify-content: space-between;
 
@@ -979,7 +650,6 @@
     }
   }
 
-  // Touch targets comfort on mobile
   .nav-group .nav-link {
     min-height: 4.4rem;
     padding: $space-3 $space-4;
@@ -990,19 +660,7 @@
     }
   }
 
-  .notification-item-wrapper .notification-sidebar-popover {
-    position: fixed;
-    top: 60px;
-    left: 10px;
-    right: 10px;
-    width: auto;
-    max-width: calc(100vw - 20px);
-  }
-
-  // Disable hover tooltips on mobile touch devices
   .tooltip-text {
     display: none !important;
   }
 }
-
-

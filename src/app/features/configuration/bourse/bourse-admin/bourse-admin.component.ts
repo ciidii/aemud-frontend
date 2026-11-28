@@ -1,90 +1,170 @@
-import {Component, OnInit} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {BehaviorSubject, Observable, switchMap} from 'rxjs';
-import {BourseModel} from '../../../../core/models/bourse.model';
-import {BourseService} from '../../services/bourse.service';
-import {NotificationService} from '../../../../core/services/notification.service';
-import {SkeletonLoaderComponent} from '../../../../shared/components/skeleton-loader/skeleton-loader.component';
-import {ModalComponent} from '../../../../shared/components/modal/modal.component';
-import {ConfirmDeleteModalComponent} from '../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component';
-import {BourseFormComponent} from '../bourse-form/bourse-form.component';
+import { CurrencyPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { LucideAward, LucidePencil, LucidePlus, LucideTrash2 } from '@lucide/angular';
+import { BourseModel } from '../../../../core/models/bourse.model';
+import { NotificationService } from '../../../../core/services/notification.service';
+import {
+  UiBadgeComponent,
+  UiButtonDirective,
+  UiDataTableComponent,
+  UiDialogShellComponent,
+  UiSectionComponent,
+  UiSortDirection,
+  UiTableCellDirective,
+  UiTableColumn,
+  UiTableMobileCardDirective,
+} from '../../../../shared/ui';
+import { BourseService } from '../../services/bourse.service';
+import { BourseFormComponent } from '../bourse-form/bourse-form.component';
 
 @Component({
   selector: 'app-bourse-admin',
-  standalone: true,
-  imports: [CommonModule, SkeletonLoaderComponent, ModalComponent, BourseFormComponent, ConfirmDeleteModalComponent],
+  imports: [
+    CurrencyPipe,
+    BourseFormComponent,
+    UiSectionComponent,
+    UiDataTableComponent,
+    UiTableCellDirective,
+    UiTableMobileCardDirective,
+    UiDialogShellComponent,
+    UiBadgeComponent,
+    UiButtonDirective,
+    LucideAward,
+    LucidePlus,
+    LucidePencil,
+    LucideTrash2,
+  ],
   templateUrl: './bourse-admin.component.html',
-  styleUrls: ['./bourse-admin.component.css']
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./bourse-admin.component.css'],
 })
 export class BourseAdminComponent implements OnInit {
-  bourses$!: Observable<BourseModel[]>;
-  private refresh$ = new BehaviorSubject<void>(undefined);
+  private readonly bourseService = inject(BourseService);
+  private readonly notificationService = inject(NotificationService);
 
-  isModalOpen = false;
-  isConfirmOpen = false;
-  isSaving = false;
-  selectedBourse: BourseModel | null = null;
+  readonly bourses = signal<BourseModel[]>([]);
+  readonly loading = signal<boolean>(true);
+  readonly errorMessage = signal<string | null>(null);
+  readonly searchTerm = signal<string>('');
+  readonly sortColumn = signal<'libelle' | 'montant'>('libelle');
+  readonly sortDirection = signal<UiSortDirection>('asc');
 
-  constructor(private bourseService: BourseService, private notificationService: NotificationService) {
-  }
+  readonly isModalOpen = signal<boolean>(false);
+  readonly isConfirmOpen = signal<boolean>(false);
+  readonly isSaving = signal<boolean>(false);
+  readonly isDeleting = signal<boolean>(false);
+  readonly selectedBourse = signal<BourseModel | null>(null);
+
+  readonly columns: UiTableColumn[] = [
+    { key: 'libelle', label: 'Type de bourse', sortable: true },
+    { key: 'montant', label: 'Montant', sortable: true },
+    { key: 'actions', label: 'Actions', align: 'right' },
+  ];
+
+  readonly filteredBourses = computed(() => {
+    const term = this.searchTerm().trim().toLowerCase();
+    const col = this.sortColumn();
+    const dir = this.sortDirection();
+
+    const base = term
+      ? this.bourses().filter(b => b.libelle.toLowerCase().includes(term))
+      : [...this.bourses()];
+
+    if (!dir) return base;
+    return [...base].sort((a, b) => {
+      const cmp =
+        col === 'montant'
+          ? (a.montant ?? 0) - (b.montant ?? 0)
+          : a.libelle.localeCompare(b.libelle, 'fr', { sensitivity: 'base' });
+      return dir === 'asc' ? cmp : -cmp;
+    });
+  });
 
   ngOnInit(): void {
     this.loadBourses();
   }
 
   loadBourses(): void {
-    this.bourses$ = this.refresh$.pipe(
-      switchMap(() => this.bourseService.getAllBourses())
-    );
+    this.loading.set(true);
+    this.errorMessage.set(null);
+    this.bourseService.getAllBourses().subscribe({
+      next: list => {
+        this.bourses.set(list ?? []);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.errorMessage.set('Impossible de charger la liste des bourses.');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  toggleSort(colKey: string): void {
+    if (colKey !== 'libelle' && colKey !== 'montant') return;
+    if (this.sortColumn() === colKey) {
+      this.sortDirection.update(d => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      this.sortColumn.set(colKey);
+      this.sortDirection.set('asc');
+    }
   }
 
   openBourseModal(bourse: BourseModel | null = null): void {
-    this.selectedBourse = bourse;
-    this.isModalOpen = true;
+    this.selectedBourse.set(bourse);
+    this.isModalOpen.set(true);
   }
 
   closeBourseModal(): void {
-    this.isModalOpen = false;
-    this.selectedBourse = null;
+    this.isModalOpen.set(false);
+    this.selectedBourse.set(null);
   }
 
   onSaveBourse(bourseData: BourseModel): void {
-    this.isSaving = true;
+    this.isSaving.set(true);
     const saveOperation = bourseData.id
       ? this.bourseService.updateBourse(bourseData)
-      : this.bourseService.createBourse({libelle: bourseData.libelle, montant: bourseData.montant,id:0});
+      : this.bourseService.createBourse({ libelle: bourseData.libelle, montant: bourseData.montant, id: 0 });
 
     saveOperation.subscribe({
       next: () => {
         this.notificationService.showSuccess(`Bourse ${bourseData.id ? 'modifiée' : 'créée'} avec succès.`);
-        this.refresh$.next();
+        this.isSaving.set(false);
         this.closeBourseModal();
+        this.loadBourses();
       },
-      error: () => this.notificationService.showError('Erreur lors de la sauvegarde de la bourse.'),
-      complete: () => this.isSaving = false
+      error: () => {
+        this.isSaving.set(false);
+        this.notificationService.showError('Erreur lors de la sauvegarde de la bourse.');
+      },
     });
   }
 
   openDeleteConfirm(bourse: BourseModel): void {
-    this.selectedBourse = bourse;
-    this.isConfirmOpen = true;
+    this.selectedBourse.set(bourse);
+    this.isConfirmOpen.set(true);
   }
 
   closeDeleteConfirm(): void {
-    this.isConfirmOpen = false;
-    this.selectedBourse = null;
+    this.isConfirmOpen.set(false);
+    this.selectedBourse.set(null);
   }
 
   onDeleteBourse(): void {
-    if (!this.selectedBourse || !this.selectedBourse.id) return;
+    const bourse = this.selectedBourse();
+    if (!bourse?.id) return;
 
-    this.bourseService.deleteBourse(this.selectedBourse.id.toString()).subscribe({
+    this.isDeleting.set(true);
+    this.bourseService.deleteBourse(bourse.id.toString()).subscribe({
       next: () => {
         this.notificationService.showSuccess('Bourse supprimée avec succès.');
-        this.refresh$.next();
+        this.isDeleting.set(false);
         this.closeDeleteConfirm();
+        this.loadBourses();
       },
-      error: () => this.notificationService.showError('Erreur lors de la suppression de la bourse.')
+      error: () => {
+        this.isDeleting.set(false);
+        this.notificationService.showError('Erreur lors de la suppression de la bourse.');
+      },
     });
   }
 }

@@ -1,43 +1,24 @@
-<div class="container d-flex align-items-center justify-content-center min-vh-100 text-center">
-  <div class="row">
-    <div class="col-12">
-      <div class="error-container p-5 rounded shadow-lg bg-white">
-        <img alt="Icône Non Autorisé" class="img-fluid mb-4" src="https://via.placeholder.com/150/FF6B6B/FFFFFF?text=🚫"
-             style="max-width: 150px;">
-        <h1 class="display-4 fw-bold text-danger mb-3">Oups ! Accès Non Autorisé</h1>
-        <h2 class="lead mb-4">Il semble que vous n'ayez pas la permission d'accéder à cette page.</h2>
-        <p class="text-muted mb-5">Pas de souci, ça arrive ! Vous pourriez avoir besoin de vous connecter ou de
-          contacter le support si vous pensez qu'il s'agit d'une erreur.</p>
-        <div class="d-grid gap-3 d-sm-flex justify-content-sm-center">
-          <a class="btn btn-primary btn-lg custom-btn-shadow" href="/">
-            <i class="bi bi-house-door-fill me-2"></i> Retour à l'accueil
+<div class="min-h-dvh bg-canvas text-ink flex items-center justify-center p-4">
+  <div class="w-full max-w-[460px]">
+    <app-ui-card padding="lg">
+      <div class="flex flex-col items-center text-center py-4">
+        <div class="h-14 w-14 rounded-full bg-danger-50 dark:bg-danger-500/15 text-danger-700 dark:text-red-300 flex items-center justify-center mb-4">
+          <svg lucideLock [size]="28" [strokeWidth]="1.75" />
+        </div>
+        <h1 class="font-display text-2xl font-bold text-ink m-0">Accès non autorisé</h1>
+        <p class="text-sm text-ink-muted leading-relaxed mt-2 mb-6">
+          Vous n'avez pas les permissions requises pour consulter cette ressource. Vérifiez votre session ou contactez un administrateur.
+        </p>
+        <div class="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
+          <a routerLink="/members/list-members" appUiButton variant="primary" class="w-full sm:w-auto">
+            <svg lucideHouse [size]="16" />
+            <span>Retour à l'accueil</span>
           </a>
-          <a class="btn btn-outline-secondary btn-lg" href="/contact">
-            <i class="bi bi-envelope-fill me-2"></i> Contacter le support
+          <a routerLink="/auth/login" appUiButton variant="secondary" class="w-full sm:w-auto">
+            Se connecter
           </a>
         </div>
       </div>
-    </div>
+    </app-ui-card>
   </div>
 </div>
-
-<style>
-  /* CSS personnalisé pour un peu plus de style */
-  body {
-    background-color: #f8f9fa; /* Arrière-plan gris clair */
-  }
-
-  .error-container {
-    border: 1px solid #dee2e6; /* Bordure légère */
-  }
-
-  .custom-btn-shadow {
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    transition: all 0.3s ease;
-  }
-
-  .custom-btn-shadow:hover {
-    box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
-    transform: translateY(-2px);
-  }
-</style>

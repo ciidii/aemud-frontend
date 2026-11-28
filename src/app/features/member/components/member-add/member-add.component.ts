@@ -1,71 +1,79 @@
-import {Component, OnInit} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {HttpClient} from '@angular/common/http';
-import {Router, RouterModule} from '@angular/router';
-import {ToastrService} from 'ngx-toastr';
-import {FormSchema} from '../../../../core/models/form-schema.model';
-import {FormSchemaService} from '../../../../core/services/form-schema.service';
-import {BourseService} from '../../../configuration/services/bourse.service';
-import {DynamicFormComponent} from '../../../../shared/components/dynamic-form/dynamic-form.component';
-import {environment} from '../../../../../environments/environment';
-import {ResponseEntityApi} from '../../../../core/models/response-entity-api';
+import { HttpClient } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { ToastrService } from 'ngx-toastr';
+import { forkJoin } from 'rxjs';
+import { environment } from '../../../../../environments/environment';
+import { FormSchema } from '../../../../core/models/form-schema.model';
+import { ResponseEntityApi } from '../../../../core/models/response-entity-api';
+import { FormReferentialsService } from '../../../../core/services/form-referentials.service';
+import { FormSchemaService } from '../../../../core/services/form-schema.service';
+import { DynamicFormComponent } from '../../../../shared/components/dynamic-form/dynamic-form.component';
+import {
+  UiBreadcrumbItem,
+  UiErrorStateComponent,
+  UiPageHeaderComponent,
+  UiPageShellComponent,
+  UiSkeletonComponent,
+} from '../../../../shared/ui';
 
 @Component({
   selector: 'app-member-add',
-  standalone: true,
-  imports: [CommonModule, RouterModule, DynamicFormComponent],
+  imports: [
+    DynamicFormComponent,
+    UiPageShellComponent,
+    UiPageHeaderComponent,
+    UiSkeletonComponent,
+    UiErrorStateComponent,
+  ],
   templateUrl: './member-add.component.html',
-  styleUrls: ['./member-add.component.scss']
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./member-add.component.scss'],
 })
 export class MemberAddComponent implements OnInit {
-  schema: FormSchema | null = null;
-  isLoading: boolean = true;
-  isSubmitting: boolean = false;
+  private readonly formSchemaService = inject(FormSchemaService);
+  private readonly formReferentialsService = inject(FormReferentialsService);
+  private readonly http = inject(HttpClient);
+  private readonly toastr = inject(ToastrService);
+  private readonly router = inject(Router);
 
-  constructor(
-    private formSchemaService: FormSchemaService,
-    private bourseService: BourseService,
-    private http: HttpClient,
-    private toastr: ToastrService,
-    private router: Router
-  ) {}
+  readonly schema = signal<FormSchema | null>(null);
+  readonly isLoading = signal<boolean>(true);
+  readonly loadError = signal<string | null>(null);
+  readonly isSubmitting = signal<boolean>(false);
+
+  readonly breadcrumbs: UiBreadcrumbItem[] = [
+    { label: 'Tableau de bord', link: '/members/dashboard' },
+    { label: 'Membres', link: '/members/list-members' },
+    { label: 'Nouveau membre' },
+  ];
 
   ngOnInit(): void {
     this.loadSchemaAndData();
   }
 
-  private loadSchemaAndData(): void {
-    this.isLoading = true;
-    this.formSchemaService.getFormSchema().subscribe({
-      next: (schema: FormSchema) => {
-        this.bourseService.getAllBourses().subscribe({
-          next: bourses => {
-            const academicGroup = schema.groups.find(g => g.code === 'ACADEMIC_INFO');
-            if (academicGroup) {
-              const bourseField = academicGroup.fields.find(f => f.key === 'bourseId');
-              if (bourseField && bourses && bourses.length > 0) {
-                bourseField.options = bourses.map(b => b.libelle);
-              }
-            }
-            this.schema = schema;
-            this.isLoading = false;
-          },
-          error: () => {
-            this.schema = schema;
-            this.isLoading = false;
-          }
-        });
+  loadSchemaAndData(): void {
+    this.isLoading.set(true);
+    this.loadError.set(null);
+    forkJoin({
+      schema: this.formSchemaService.getFormSchema(),
+      referentials: this.formReferentialsService.getFormReferentials(),
+    }).subscribe({
+      next: ({ schema, referentials }) => {
+        this.schema.set(this.formReferentialsService.applyReferentialsToSchema(schema, referentials));
+        this.isLoading.set(false);
       },
       error: () => {
-        this.toastr.error('Impossible de charger le formulaire d\'inscription.', 'Erreur');
-        this.isLoading = false;
-      }
+        this.loadError.set("Impossible de charger le formulaire d'inscription et ses référentiels.");
+        this.toastr.error("Impossible de charger le formulaire d'inscription et ses référentiels.", 'Erreur');
+        this.isLoading.set(false);
+      },
     });
   }
 
-  onFormSubmit(payload: Record<string, any>): void {
-    this.isSubmitting = true;
-    const apiUrl = `${environment.API_URL}/census/self-register`;
+  onFormSubmit(payload: Record<string, unknown>): void {
+    this.isSubmitting.set(true);
+    const apiUrl = `${environment.API_URL}/members/enroll`;
 
     const formattedPayload = {
       ...payload,
@@ -73,12 +81,12 @@ export class MemberAddComponent implements OnInit {
       lastname: payload['lastname'] || payload['name'] || '',
       phoneNumber: payload['phoneNumber'] || payload['numberPhone'] || '',
       isStudent: payload['isStudent'] !== undefined ? Boolean(payload['isStudent']) : true,
-      dynamicAttributes: payload['dynamicAttributes'] || {}
+      dynamicAttributes: payload['dynamicAttributes'] || {},
     };
 
-    this.http.post<ResponseEntityApi<any>>(apiUrl, formattedPayload).subscribe({
+    this.http.post<ResponseEntityApi<{ id?: string }>>(apiUrl, formattedPayload).subscribe({
       next: response => {
-        this.isSubmitting = false;
+        this.isSubmitting.set(false);
         this.toastr.success('Membre inscrit avec succès !', 'Inscription Réussie');
         const createdMember = response.data;
         if (createdMember?.id) {
@@ -87,11 +95,11 @@ export class MemberAddComponent implements OnInit {
           this.router.navigate(['/members/list-members']);
         }
       },
-      error: (err: any) => {
-        this.isSubmitting = false;
+      error: (err: { error?: { message?: string } }) => {
+        this.isSubmitting.set(false);
         const msg = err.error?.message || "Une erreur est survenue lors de l'enregistrement du membre.";
         this.toastr.error(msg, 'Erreur');
-      }
+      },
     });
   }
 }

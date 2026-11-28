@@ -1,76 +1,247 @@
-import {Component, inject, OnDestroy, OnInit} from '@angular/core';
-import {TableHeaderComponent} from "./table-header/table-header.component";
-import {TableBodyComponent} from "./table-body/table-body.component";
-import {TableFooterComponent} from "./table-footer/table-footer.component";
-import {MemberStateService} from "../../services/member.state.service";
-import {MemberHttpService} from "../../services/member.http.service";
-import {catchError, combineLatest, filter, firstValueFrom, forkJoin, map, Observable, of, Subject, switchMap, take, takeUntil} from "rxjs";
-import {AsyncPipe, NgIf} from "@angular/common";
-import {ExportModalComponent} from './export-modal/export-modal.component';
-import {TableFiltersComponent} from "./table-filters/table-filters.component";
-import {FilterPanelComponent} from "./filter-panel/filter-panel.component";
+import { AsyncPipe, CurrencyPipe, UpperCasePipe } from '@angular/common';
 import {
-  ConfirmDeleteModalComponent
-} from "../../../../shared/components/confirm-delete-modal/confirm-delete-modal.component";
-import {MemberDataResponse} from "../../../../core/models/member-data.model";
-import {AppStateService} from "../../../../core/services/app-state.service";
-import {PhaseStatus} from "../../../../core/models/phaseStatus.enum";
-import {ActivatedRoute, Router} from "@angular/router";
-import {PhaseHttpService} from "../../../configuration/periode-mandat/services/phase-http.service";
-import {SearchParams} from "../../../../core/models/SearchParams";
-import {SendMessageModalComponent} from "./send-message-modal/send-message-modal.component";
-import {ToastrService} from "ngx-toastr";
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  HostListener,
+  inject,
+  OnDestroy,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import {
+  LucideAward,
+  LucideBanknote,
+  LucideBriefcase,
+  LucideBuilding,
+  LucideDownload,
+  LucideEllipsisVertical,
+  LucideEye,
+  LucideGitBranch,
+  LucideGraduationCap,
+  LucideMail,
+  LucideMapPin,
+  LucideMessageCircle,
+  LucidePencil,
+  LucidePhone,
+  LucideRotateCcw,
+  LucideShieldCheck,
+  LucideTrash,
+  LucideUserPlus,
+  LucideUsers,
+  LucideUserX,
+  LucideX,
+} from '@lucide/angular';
+import { combineLatest, firstValueFrom, forkJoin, map, Observable, Subject, take, takeUntil } from 'rxjs';
+import { MemberDataResponse } from '../../../../core/models/member-data.model';
+import { RegistrationModel } from '../../../../core/models/RegistrationModel';
+import { MemberSegment, SearchParams } from '../../../../core/models/SearchParams';
+import { AemudSection } from '../../../../core/models/user.model';
+import { AppStateService } from '../../../../core/services/app-state.service';
+import { SessionService } from '../../../../core/services/session.service';
+import { ToastService } from '../../../../core/services/toast.service';
+import {
+  UiAvatarComponent,
+  UiBadgeComponent,
+  UiBadgeVariant,
+  UiBreadcrumbItem,
+  UiButtonDirective,
+  UiDataTableComponent,
+  UiModalComponent,
+  UiPageHeaderComponent,
+  UiPageShellComponent,
+  UiTabComponent,
+  UiTabIconDirective,
+  UiTableCellDirective,
+  UiTableColumn,
+  UiTableMobileCardDirective,
+  UiTabsComponent,
+} from '../../../../shared/ui';
+import { MemberHttpService, MemberSegmentsSummary } from '../../services/member.http.service';
+import { MemberStateService, PaginationInfo, SortDirection } from '../../services/member.state.service';
+import { ExportModalComponent } from './export-modal/export-modal.component';
+import { FilterPanelComponent } from './filter-panel/filter-panel.component';
+
+interface MemberFilterChip {
+  key: string;
+  label: string;
+}
+
+const TAB_PARAM_TO_SEGMENT: Record<string, MemberSegment> = {
+  all: 'ALL',
+  students: 'STUDENTS',
+  unpaid: 'UNPAID_REGISTRATIONS',
+  alumni: 'ALUMNI',
+  inactive: 'INACTIVE',
+};
+
+const SEGMENT_TO_TAB_PARAM: Record<MemberSegment, string> = {
+  ALL: 'all',
+  STUDENTS: 'students',
+  UNPAID_REGISTRATIONS: 'unpaid',
+  ALUMNI: 'alumni',
+  INACTIVE: 'inactive',
+};
+
+const SUPPORT_TYPE_LABELS: Record<string, string> = {
+  FINANCIAL_DONATION: 'Soutien financier',
+  ACADEMIC_MENTORING: 'Mentorat',
+  JOB_INTERNSHIP_SHARING: 'Emploi & Stages',
+  CONFERENCE_SPEAKER: 'Conférences',
+};
 
 @Component({
   selector: 'app-member-list',
-  standalone: true,
   imports: [
-    TableHeaderComponent,
-    TableBodyComponent,
-    TableFooterComponent,
     AsyncPipe,
-    NgIf,
+    CurrencyPipe,
+    UpperCasePipe,
     ExportModalComponent,
-    SendMessageModalComponent,
     FilterPanelComponent,
-    TableFiltersComponent,
-    ConfirmDeleteModalComponent
+    UiModalComponent,
+    UiPageShellComponent,
+    UiPageHeaderComponent,
+    UiTabsComponent,
+    UiTabComponent,
+    UiTabIconDirective,
+    UiDataTableComponent,
+    UiTableCellDirective,
+    UiTableMobileCardDirective,
+    UiAvatarComponent,
+    UiBadgeComponent,
+    UiButtonDirective,
+    LucideDownload,
+    LucideUserPlus,
+    LucideMessageCircle,
+    LucideUsers,
+    LucideGraduationCap,
+    LucideBanknote,
+    LucideBriefcase,
+    LucideUserX,
+    LucideMail,
+    LucidePhone,
+    LucideBuilding,
+    LucideMapPin,
+    LucideAward,
+    LucideShieldCheck,
+    LucideGitBranch,
+    LucideEllipsisVertical,
+    LucideEye,
+    LucidePencil,
+    LucideTrash,
+    LucideX,
+    LucideRotateCcw,
   ],
   templateUrl: './member-list.component.html',
-  styleUrl: './member-list.component.scss'
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './member-list.component.scss',
 })
 export class MemberListComponent implements OnInit, OnDestroy {
   members$: Observable<MemberDataResponse[]>;
   loading$: Observable<boolean>;
+  totalItems$: Observable<number>;
+  selectedMemberIds$: Observable<string[]>;
   selectedMembersCount$: Observable<number>;
   hasSelection$: Observable<boolean>;
-  isExportModalOpen = false;
-  isSendMessageModalOpen = false;
-  isFilterPanelOpen = false;
-  isDeleteModalOpen = false;
-  memberToDelete: MemberDataResponse | null = null;
-  recipientNumbers: string[] = [];
-  isSmsSelectMode = false;
+  sortColumn$: Observable<string>;
+  sortDirection$: Observable<SortDirection>;
+  paginationInfo$: Observable<PaginationInfo>;
   searchParamsForExport$: Observable<Partial<SearchParams>>;
+
+  readonly activeSegment = signal<MemberSegment>('ALL');
+  readonly segmentsSummary = signal<MemberSegmentsSummary | null>(null);
+  readonly searchKeyword = signal<string>('');
+  readonly activeChips = signal<MemberFilterChip[]>([]);
+  readonly activeFilterCount = computed(() => this.activeChips().length);
+  readonly filtersActive = computed(() => this.activeChips().length > 0);
+  readonly isExportModalOpen = signal(false);
+  readonly isFilterPanelOpen = signal(false);
+  readonly isDeleteModalOpen = signal(false);
+  readonly memberToDelete = signal<MemberDataResponse | null>(null);
+  readonly activeDropdownMemberId = signal<string | null>(null);
+
+  readonly breadcrumbs: UiBreadcrumbItem[] = [
+    { label: 'Tableau de bord', link: '/members/dashboard' },
+    { label: 'Gestion' },
+    { label: 'Membres' },
+  ];
+
+  readonly columns = computed<UiTableColumn[]>(() => {
+    switch (this.activeSegment()) {
+      case 'STUDENTS':
+        return [
+          { key: 'member', label: 'Étudiant', sortable: true },
+          { key: 'contact', label: 'Contact' },
+          { key: 'cursus', label: 'Cursus & Établissement' },
+          { key: 'registrationPayment', label: 'Inscription & Bourse' },
+          { key: 'engagement', label: 'Clubs & Commissions' },
+          { key: 'actions', label: 'Actions', align: 'right' },
+        ];
+      case 'UNPAID_REGISTRATIONS':
+        return [
+          { key: 'member', label: 'Étudiant', sortable: true },
+          { key: 'contact', label: 'Contact' },
+          { key: 'cursus', label: 'Cursus' },
+          { key: 'unpaidFee', label: 'Frais à encaisser' },
+          { key: 'actions', label: 'Actions', align: 'right' },
+        ];
+      case 'ALUMNI':
+        return [
+          { key: 'member', label: 'Diplômé / Alumni', sortable: true },
+          { key: 'contact', label: 'Contact' },
+          { key: 'profession', label: 'Profession & Localisation' },
+          { key: 'support', label: 'Mécénat & Promotion' },
+          { key: 'actions', label: 'Actions', align: 'right' },
+        ];
+      case 'INACTIVE':
+        return [
+          { key: 'member', label: 'Membre inactif', sortable: true },
+          { key: 'contact', label: 'Contact' },
+          { key: 'cursus', label: 'Dernier profil connu' },
+          { key: 'engagement', label: 'Engagement' },
+          { key: 'actions', label: 'Actions', align: 'right' },
+        ];
+      case 'ALL':
+      default:
+        return [
+          { key: 'member', label: 'Membre', sortable: true },
+          { key: 'contact', label: 'Contact' },
+          { key: 'status', label: 'Statut' },
+          { key: 'profile', label: 'Cursus / Métier' },
+          { key: 'engagement', label: 'Engagement' },
+          { key: 'actions', label: 'Actions', align: 'right' },
+        ];
+    }
+  });
 
   private memberStateService = inject(MemberStateService);
   private memberHttpService = inject(MemberHttpService);
   private appStateService = inject(AppStateService);
-  private phaseService = inject(PhaseHttpService);
+  private sessionService = inject(SessionService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private toastr = inject(ToastrService);
+  private toast = inject(ToastService);
   private destroy$ = new Subject<void>();
+
+  readonly isGlobalScope = this.sessionService.isGlobalScope();
+  readonly sectionScopeLabel = this.sessionService.getSectionLabel();
+  readonly activeSection = signal<AemudSection | null>(null);
 
   constructor() {
     this.members$ = this.memberStateService.paginatedMembers$;
     this.loading$ = this.memberStateService.loading$;
+    this.totalItems$ = this.memberStateService.totalItems$;
+    this.selectedMemberIds$ = this.memberStateService.selectedMemberIds$;
     this.selectedMembersCount$ = this.memberStateService.selectedMembersCount$;
     this.hasSelection$ = this.memberStateService.hasSelection$;
+    this.sortColumn$ = this.memberStateService.sortColumn$;
+    this.sortDirection$ = this.memberStateService.sortDirection$;
+    this.paginationInfo$ = this.memberStateService.paginationInfo$;
 
     this.searchParamsForExport$ = combineLatest([
       this.memberStateService.selectedMemberIds$,
-      this.memberStateService.searchMemberParamsObject$
+      this.memberStateService.searchMemberParamsObject$,
     ]).pipe(
       map(([selectedIds, currentFilters]) => {
         if (selectedIds.length > 0) {
@@ -82,50 +253,76 @@ export class MemberListComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    // 1. Initialiser l'état depuis l'URL (Deep Linking / Bookmarking)
-    this.route.queryParamMap.pipe(take(1)).subscribe(params => {
-      this.isSmsSelectMode = params.get('smsSelect') === 'true';
-      if (this.isSmsSelectMode) {
-        this.memberStateService.clearSelection();
-      }
+    this.memberStateService.segmentsSummary$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(summary => this.segmentsSummary.set(summary));
 
+    this.route.queryParamMap.pipe(take(1)).subscribe(params => {
+      const tab = params.get('tab');
       const status = params.get('status');
       const keyword = params.get('keyword');
       const paymentStatus = params.get('paymentStatus');
       const pageStr = params.get('page');
       const page = pageStr ? parseInt(pageStr, 10) : 1;
 
-      if (status || keyword || paymentStatus || pageStr) {
-        this.memberStateService.updateSearchParams({
-          status: status || null,
-          keyword: keyword || null,
-          paymentStatus: paymentStatus || '',
-          page: !isNaN(page) && page > 0 ? page : 1
+      const resolvedSegment = this.resolveInitialSegment(tab, status, paymentStatus);
+      this.activeSegment.set(resolvedSegment);
+
+      const update: Partial<SearchParams> = {
+        segment: resolvedSegment,
+        status: resolvedSegment === 'ALL' && status ? status : null,
+        keyword: keyword || null,
+        paymentStatus: resolvedSegment === 'UNPAID_REGISTRATIONS' ? '' : paymentStatus || '',
+        page: !isNaN(page) && page > 0 ? page : 1,
+      };
+      this.memberStateService.updateSearchParams(update);
+    });
+
+    this.memberStateService.searchMemberParamsObject$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(params => {
+        const segment = params.segment ?? 'ALL';
+        this.activeSegment.set(segment);
+        this.activeSection.set(params.section ?? null);
+        this.searchKeyword.set(params.keyword ?? '');
+        this.activeChips.set(this.buildActiveFilterChips(params));
+
+        const queryParams: Record<string, string | number> = {};
+        if (segment !== 'ALL') {
+          queryParams['tab'] = SEGMENT_TO_TAB_PARAM[segment];
+        }
+        if (params.keyword) queryParams['keyword'] = params.keyword;
+        if (segment === 'ALL' && params.status) queryParams['status'] = params.status;
+        if (params.paymentStatus) queryParams['paymentStatus'] = params.paymentStatus;
+        if (params.page && params.page > 1) queryParams['page'] = params.page;
+
+        this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams,
+          replaceUrl: true,
         });
-      }
-    });
-
-    // 2. Synchroniser les changements de paramètres dans l'URL du navigateur
-    this.memberStateService.searchMemberParamsObject$.pipe(
-      takeUntil(this.destroy$)
-    ).subscribe(params => {
-      const queryParams: any = {};
-      if (params.keyword) queryParams.keyword = params.keyword;
-      if (params.status) queryParams.status = params.status;
-      if (params.paymentStatus) queryParams.paymentStatus = params.paymentStatus;
-      if (params.page && params.page > 1) queryParams.page = params.page;
-      if (this.isSmsSelectMode) queryParams.smsSelect = 'true';
-
-      this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams,
-        replaceUrl: true
       });
-    });
 
-    // 3. Charger le mandat initial et déclencher la récupération des membres
     this.appStateService.loadInitialMandat().subscribe();
+    this.memberStateService.fetchSegmentsSummary().subscribe();
     this.memberStateService.fetchMembers().subscribe();
+  }
+
+  private resolveInitialSegment(
+    tab: string | null,
+    status: string | null,
+    paymentStatus: string | null
+  ): MemberSegment {
+    if (tab && TAB_PARAM_TO_SEGMENT[tab.toLowerCase()]) {
+      return TAB_PARAM_TO_SEGMENT[tab.toLowerCase()];
+    }
+    if (paymentStatus === 'PENDING') {
+      return 'UNPAID_REGISTRATIONS';
+    }
+    if (status === 'ACTIVE') return 'STUDENTS';
+    if (status === 'ALUMNI') return 'ALUMNI';
+    if (status === 'INACTIVE') return 'INACTIVE';
+    return 'ALL';
   }
 
   ngOnDestroy(): void {
@@ -133,83 +330,115 @@ export class MemberListComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  toggleExportModal(): void {
-    this.isExportModalOpen = !this.isExportModalOpen;
-  }
-
-  toggleSendMessageModal(): void {
-    if (this.isSmsSelectMode) {
-      this.useSelectionForSms();
+  onSegmentChange(tabId: string): void {
+    const nextSegment = (tabId as MemberSegment) || 'ALL';
+    if (nextSegment === this.activeSegment()) {
       return;
     }
+    this.activeSegment.set(nextSegment);
+    this.memberStateService.setSegment(nextSegment);
+  }
 
-    if (this.isSendMessageModalOpen) {
-      this.isSendMessageModalOpen = false;
+  onSectionFilterChange(section: AemudSection | null): void {
+    if (!this.isGlobalScope || section === this.activeSection()) {
       return;
     }
-
-    this.buildRecipientNumbers().then(numbers => {
-      this.recipientNumbers = numbers;
-      this.isSendMessageModalOpen = true;
-    });
+    this.activeSection.set(section);
+    this.memberStateService.setSectionFilter(section);
   }
 
-  private async buildRecipientNumbers(): Promise<string[]> {
-    return new Promise(resolve => {
-      combineLatest([this.members$, this.memberStateService.selectedMemberIds$])
-        .pipe(take(1))
-        .subscribe(([members, selectedIds]) => {
-          const safeMembers = members ?? [];
-          const numbers = safeMembers
-            .filter(member => selectedIds.includes(member.id) && !!member.contactInfo?.numberPhone)
-            .map(member => this.normalizePhoneNumber(member.contactInfo.numberPhone))
-            .filter((value, index, self) => self.indexOf(value) === index);
-          resolve(numbers);
-        });
-    });
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    this.activeDropdownMemberId.set(null);
   }
 
-  useSelectionForSms(): void {
-    this.buildRecipientNumbers().then(numbers => {
-      this.router.navigate(['/notifications/sms'], {
-        state: {recipients: numbers}
+  toggleDropdown(memberId: string, event: Event): void {
+    event.stopPropagation();
+    this.activeDropdownMemberId.update(current => (current === memberId ? null : memberId));
+  }
+
+  navigateToMember(member: MemberDataResponse): void {
+    this.router.navigate(['/members/details', member.id]);
+  }
+
+  onAddMember(): void {
+    this.router.navigateByUrl('/members/register-form');
+  }
+
+  onEditMember(memberId: string, event: Event): void {
+    event.stopPropagation();
+    this.activeDropdownMemberId.set(null);
+    this.router.navigate(['/members/details', memberId]);
+  }
+
+  onSort(columnKey: string): void {
+    const sortField = columnKey === 'member' ? 'personalInfo.firstname' : columnKey;
+    this.memberStateService.updateSort(sortField);
+  }
+
+  onToggleSelectAll(): void {
+    this.members$.pipe(take(1)).subscribe(list => {
+      if (!list || list.length === 0) return;
+      this.selectedMemberIds$.pipe(take(1)).subscribe(selectedIds => {
+        const allIds = list.map(m => m.id);
+        const allSelected = allIds.every(id => selectedIds.includes(id));
+        this.memberStateService.toggleSelectAll(allIds, allSelected);
       });
     });
   }
 
-  private normalizePhoneNumber(raw: string): string {
-    if (!raw) return '';
-    return raw.replace(/\s+/g, '').replace(/\+/g, '');
+  onToggleRowSelect(memberId: string): void {
+    this.memberStateService.toggleMemberSelection(memberId);
+  }
+
+  onClearSelection(): void {
+    this.memberStateService.clearSelection();
+  }
+
+  onPageChange(page: number): void {
+    this.memberStateService.goToPage(page);
+  }
+
+  onPageSizeChange(size: number): void {
+    this.memberStateService.setPageSize(size);
+  }
+
+  toggleExportModal(): void {
+    this.isExportModalOpen.update(v => !v);
   }
 
   toggleFilterPanel(): void {
-    this.isFilterPanelOpen = !this.isFilterPanelOpen;
+    this.isFilterPanelOpen.update(v => !v);
   }
 
   toggleDeleteModal(): void {
-    this.memberToDelete = null;
-    this.isDeleteModalOpen = !this.isDeleteModalOpen;
+    this.memberToDelete.set(null);
+    this.isDeleteModalOpen.update(v => !v);
   }
 
-  handleSingleDelete(member: MemberDataResponse): void {
-    this.memberToDelete = member;
-    this.isDeleteModalOpen = true;
+  handleSingleDelete(member: MemberDataResponse, event: Event): void {
+    event.stopPropagation();
+    this.activeDropdownMemberId.set(null);
+    this.memberToDelete.set(member);
+    this.isDeleteModalOpen.set(true);
   }
 
   async onDeleteConfirmed(): Promise<void> {
-    if (this.memberToDelete) {
-      this.memberHttpService.deleteMember(this.memberToDelete.id).subscribe({
+    const targetMember = this.memberToDelete();
+    if (targetMember) {
+      this.memberHttpService.deleteMember(targetMember.id).subscribe({
         next: () => {
-          this.toastr.success('Membre supprimé avec succès.');
-          this.memberToDelete = null;
-          this.isDeleteModalOpen = false;
+          this.toast.success('Membre supprimé avec succès.');
+          this.memberToDelete.set(null);
+          this.isDeleteModalOpen.set(false);
+          this.memberStateService.fetchSegmentsSummary().subscribe();
           this.memberStateService.fetchMembers().subscribe();
         },
         error: () => {
-          this.toastr.error('Impossible de supprimer ce membre.');
-          this.memberToDelete = null;
-          this.isDeleteModalOpen = false;
-        }
+          this.toast.error('Impossible de supprimer ce membre.');
+          this.memberToDelete.set(null);
+          this.isDeleteModalOpen.set(false);
+        },
       });
     } else {
       const selectedIds = await firstValueFrom(this.memberStateService.selectedMemberIds$);
@@ -217,16 +446,17 @@ export class MemberListComponent implements OnInit, OnDestroy {
         const deleteObservables = selectedIds.map(id => this.memberHttpService.deleteMember(id));
         forkJoin(deleteObservables).subscribe({
           next: () => {
-            this.toastr.success(`${selectedIds.length} membre(s) supprimé(s) avec succès.`);
+            this.toast.success(`${selectedIds.length} membre(s) supprimé(s) avec succès.`);
             this.memberStateService.clearSelection();
-            this.isDeleteModalOpen = false;
+            this.isDeleteModalOpen.set(false);
+            this.memberStateService.fetchSegmentsSummary().subscribe();
             this.memberStateService.fetchMembers().subscribe();
           },
           error: () => {
-            this.toastr.error('Une erreur est survenue lors de la suppression groupée.');
-            this.isDeleteModalOpen = false;
+            this.toast.error('Une erreur est survenue lors de la suppression groupée.');
+            this.isDeleteModalOpen.set(false);
             this.memberStateService.fetchMembers().subscribe();
-          }
+          },
         });
       } else {
         this.toggleDeleteModal();
@@ -234,24 +464,166 @@ export class MemberListComponent implements OnInit, OnDestroy {
     }
   }
 
-  applyFilters(filters: any): void {
-    this.memberStateService.updateSearchParams({...filters, page: 1});
+  applyFilters(filters: Partial<SearchParams>): void {
+    this.memberStateService.updateSearchParams({ ...filters, page: 1 });
+    this.memberStateService.fetchMembers().subscribe();
+  }
+
+  onSearchChange(term: string): void {
+    const keyword = term.trim() || null;
+    this.memberStateService.updateSearchParams({ keyword, page: 1 });
+    this.memberStateService.fetchMembers().subscribe();
+  }
+
+  removeChip(chip: MemberFilterChip): void {
+    if (chip.key === 'section') {
+      this.onSectionFilterChange(null);
+      return;
+    }
+    const resetPatches: Record<string, Partial<SearchParams>> = {
+      keyword: { keyword: null },
+      status: { status: null },
+      paymentStatus: { paymentStatus: '' },
+      registrationStatus: { registrationStatus: null },
+      club: { club: [] },
+      commission: { commission: [] },
+      bourse: { bourse: [] },
+      mandatIds: { mandatIds: [] },
+      phaseIds: { phaseIds: [] },
+    };
+    const patch = resetPatches[chip.key];
+    if (!patch) {
+      return;
+    }
+    this.memberStateService.updateSearchParams({ page: 1, ...patch });
     this.memberStateService.fetchMembers().subscribe();
   }
 
   resetFilters(): void {
+    this.activeSection.set(null);
     this.memberStateService.updateSearchParams({
       page: 1,
       keyword: null,
+      section: null,
       status: null,
       paymentStatus: '',
-      registrationStatus: '',
+      registrationStatus: null,
       club: [],
       commission: [],
       bourse: [],
       mandatIds: [],
-      phaseIds: []
+      phaseIds: [],
     });
+    this.memberStateService.fetchSegmentsSummary().subscribe();
     this.memberStateService.fetchMembers().subscribe();
+  }
+
+  private buildActiveFilterChips(params: Partial<SearchParams>): MemberFilterChip[] {
+    const chips: MemberFilterChip[] = [];
+
+    if (params.section) {
+      chips.push({
+        key: 'section',
+        label: params.section === 'FEMININE' ? 'Section : Féminine' : 'Section : Masculine',
+      });
+    }
+
+    if (params.keyword?.trim()) {
+      chips.push({ key: 'keyword', label: `Recherche : "${params.keyword}"` });
+    }
+
+    if (params.status && (!params.segment || params.segment === 'ALL')) {
+      const statusLabels: Record<string, string> = {
+        ACTIVE: 'Étudiants Actifs',
+        ALUMNI: 'Alumni / Diplômés',
+        INACTIVE: 'Inactifs',
+      };
+      chips.push({
+        key: 'status',
+        label: `Statut : ${statusLabels[params.status] ?? params.status}`,
+      });
+    }
+
+    if (params.paymentStatus) {
+      chips.push({
+        key: 'paymentStatus',
+        label: params.paymentStatus === 'PAID' ? "Frais d'adhésion réglés" : 'Frais en attente',
+      });
+    }
+
+    if (params.registrationStatus) {
+      const regLabels: Record<string, string> = {
+        COMPLETED: 'Dossier : Complété',
+        UNCOMPLETED: 'Dossier : Incomplet',
+        EXPIRED: 'Dossier : Expiré',
+      };
+      chips.push({
+        key: 'registrationStatus',
+        label: regLabels[params.registrationStatus] ?? `Inscription : ${params.registrationStatus}`,
+      });
+    }
+
+    const arrayChips: { key: string; label: string; values?: unknown[] | null }[] = [
+      { key: 'club', label: 'Clubs', values: params.club },
+      { key: 'commission', label: 'Commissions', values: params.commission },
+      { key: 'bourse', label: 'Bourses', values: params.bourse },
+      { key: 'mandatIds', label: 'Mandats', values: params.mandatIds },
+      { key: 'phaseIds', label: 'Phases', values: params.phaseIds },
+    ];
+    for (const entry of arrayChips) {
+      if (entry.values && entry.values.length > 0) {
+        chips.push({ key: entry.key, label: `${entry.label} (${entry.values.length})` });
+      }
+    }
+
+    return chips;
+  }
+
+  getFullName(member: MemberDataResponse): string {
+    const first = member.personalInfo?.firstname ?? '';
+    const last = member.personalInfo?.name ?? '';
+    return `${first} ${last}`.trim() || 'Membre';
+  }
+
+  getStatusBadge(member: MemberDataResponse): { label: string; variant: UiBadgeVariant } {
+    if (member.status === 'ALUMNI') {
+      return { label: 'Alumni / Diplômé', variant: 'info' };
+    }
+    if (member.status === 'INACTIVE') {
+      return { label: 'Inactif', variant: 'neutral' };
+    }
+    return { label: 'Étudiant Actif', variant: 'success' };
+  }
+
+  getLatestRegistration(member: MemberDataResponse): RegistrationModel | null {
+    const regs = member.registrations;
+    if (!regs || regs.length === 0) {
+      return null;
+    }
+    const active = regs.filter(r => r.registrationStatus !== 'CANCELLED');
+    const pool = active.length > 0 ? active : regs;
+    return pool[pool.length - 1];
+  }
+
+  getUnpaidRegistration(member: MemberDataResponse): RegistrationModel | null {
+    const regs = member.registrations;
+    if (!regs || regs.length === 0) {
+      return null;
+    }
+    const unpaid = regs.filter(r => !r.statusPayment && r.registrationStatus !== 'CANCELLED');
+    return unpaid.length > 0 ? unpaid[unpaid.length - 1] : null;
+  }
+
+  formatSupportType(raw: string): string {
+    return SUPPORT_TYPE_LABELS[raw] ?? raw;
+  }
+
+  getWhatsAppUrl(phone?: string): string {
+    if (!phone) return '#';
+    let clean = phone.replace(/[^0-9]/g, '');
+    if (clean.length === 9 && !clean.startsWith('221')) {
+      clean = '221' + clean;
+    }
+    return `https://wa.me/${clean}`;
   }
 }

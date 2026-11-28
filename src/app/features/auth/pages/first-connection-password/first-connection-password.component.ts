@@ -1,11 +1,21 @@
-import {Component, inject, OnInit} from '@angular/core';
-import {AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators} from "@angular/forms";
-import {AsyncPipe, NgIf} from "@angular/common";
-import {AuthHttpService} from "../../services/auth-http.service";
-import {finalize} from "rxjs";
-import {Router} from "@angular/router";
-import {FormErrorService} from "../../../../core/services/form-error.service";
-import {ValidationMessageComponent} from "../../../../shared/components/validation-message/validation-message.component";
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
+import { Router } from '@angular/router';
+import { finalize, switchMap } from 'rxjs';
+import { FormErrorService } from '../../../../core/services/form-error.service';
+import {
+  ValidationMessageComponent,
+} from '../../../../shared/components/validation-message/validation-message.component';
+import { UiButtonDirective, UiCardComponent, UiFormFieldComponent } from '../../../../shared/ui';
+import { AuthHttpService } from '../../services/auth-http.service';
 
 // Custom Validator
 export function passwordMatchValidator(controlName: string, matchingControlName: string): ValidatorFn {
@@ -14,7 +24,6 @@ export function passwordMatchValidator(controlName: string, matchingControlName:
     const matchingControl = formGroup.get(matchingControlName);
 
     if (matchingControl?.errors && !matchingControl.errors['passwordMismatch']) {
-      // Return if another validator has already found an error on the matchingControl
       return null;
     }
 
@@ -28,27 +37,35 @@ export function passwordMatchValidator(controlName: string, matchingControlName:
   };
 }
 
-
 @Component({
   selector: 'app-first-connection-password',
   templateUrl: './first-connection-password.component.html',
   styleUrls: ['./first-connection-password.component.scss'],
-  standalone: true,
-  imports: [ReactiveFormsModule, NgIf, AsyncPipe, ValidationMessageComponent]
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    ValidationMessageComponent,
+    UiCardComponent,
+    UiFormFieldComponent,
+    UiButtonDirective,
+  ],
 })
 export class FirstConnectionPasswordComponent implements OnInit {
   formGroup!: FormGroup;
-  isLoading = false;
+  readonly isLoading = signal(false);
   private formBuilder = inject(FormBuilder);
   private authService = inject(AuthHttpService);
   private router = inject(Router);
   private formErrorService = inject(FormErrorService);
 
   ngOnInit(): void {
-    this.formGroup = this.formBuilder.group({
-      password: ['', [Validators.required, Validators.minLength(8)]],
-      confirmPassword: ['', [Validators.required]]
-    }, { validators: passwordMatchValidator('password', 'confirmPassword') });
+    this.formGroup = this.formBuilder.group(
+      {
+        password: ['', [Validators.required, Validators.minLength(8)]],
+        confirmPassword: ['', [Validators.required]],
+      },
+      { validators: passwordMatchValidator('password', 'confirmPassword') }
+    );
   }
 
   handlePasswordChange(): void {
@@ -57,20 +74,24 @@ export class FirstConnectionPasswordComponent implements OnInit {
       return;
     }
 
-    this.isLoading = true;
+    this.isLoading.set(true);
     const { password, confirmPassword } = this.formGroup.value;
 
-    this.authService.changePassword(password, confirmPassword).pipe(
-      finalize(() => {
-        this.isLoading = false;
-      })
-    ).subscribe({
-      next: () => {
-        this.router.navigateByUrl("/members/list-members");
-      },
-      error: (err) => {
-        this.formErrorService.handleServerErrors(err, this.formGroup);
-      }
-    });
+    this.authService
+      .changePassword(password, confirmPassword)
+      .pipe(
+        switchMap(() => this.authService.getMe()),
+        finalize(() => {
+          this.isLoading.set(false);
+        })
+      )
+      .subscribe({
+        next: () => {
+          this.router.navigateByUrl('/members/list-members');
+        },
+        error: err => {
+          this.formErrorService.handleServerErrors(err, this.formGroup);
+        },
+      });
   }
 }

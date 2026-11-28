@@ -1,0 +1,165 @@
+<app-ui-section
+  title="Référentiel des clubs"
+  subtitle="Clubs culturels, sportifs et d'activités ouverts aux membres."
+  surface="plain"
+  [divided]="false"
+>
+  <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+    <svg lucideUsers [size]="16" />
+  </span>
+
+  <ng-container section-meta>
+    <app-ui-badge variant="neutral" size="sm">
+      {{ clubs().length }} club{{ clubs().length > 1 ? 's' : '' }}
+    </app-ui-badge>
+  </ng-container>
+
+  <button section-actions type="button" appUiButton variant="primary" size="sm" (click)="openClubModal()">
+    <svg lucidePlus [size]="15" />
+    <span>Ajouter un club</span>
+  </button>
+
+  <div class="flex flex-col gap-3">
+    <app-ui-data-table
+      [items]="filteredClubs()"
+      [columns]="columns"
+      [loading]="loading()"
+      [error]="errorMessage()"
+      [clickableRows]="false"
+      [searchable]="true"
+      [(searchQuery)]="searchTerm"
+      searchPlaceholder="Filtrer les clubs par nom..."
+      searchAriaLabel="Filtrer les clubs"
+      sortColumn="name"
+      [sortDirection]="sortDirection()"
+      [skeletonRows]="4"
+      itemLabel="clubs"
+      emptyTitle="Aucun club enregistré"
+      emptyDescription="Ajoutez un premier club ou ajustez votre recherche."
+      (sortChange)="toggleSort($event)"
+      (retry)="loadClubs()"
+    >
+      <ng-template appTableCell="name" let-club>
+        <span class="font-display font-semibold text-sm text-ink">{{ club.name }}</span>
+      </ng-template>
+
+      <ng-template appTableCell="actions" let-club>
+        <div class="inline-flex items-center justify-end gap-1">
+          <button
+            type="button"
+            appUiButton
+            variant="ghost"
+            size="icon"
+            title="Modifier le club"
+            aria-label="Modifier le club"
+            (click)="openClubModal(club)"
+          >
+            <svg lucidePencil [size]="15" />
+          </button>
+          <button
+            type="button"
+            appUiButton
+            variant="danger-soft"
+            size="icon"
+            title="Supprimer le club"
+            aria-label="Supprimer le club"
+            (click)="openDeleteConfirm(club)"
+          >
+            <svg lucideTrash2 [size]="15" />
+          </button>
+        </div>
+      </ng-template>
+
+      <ng-template appTableMobileCard let-club>
+        <div class="flex items-center justify-between gap-3">
+          <span class="font-display font-bold text-sm text-ink truncate">{{ club.name }}</span>
+          <div class="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              appUiButton
+              variant="ghost"
+              size="icon"
+              aria-label="Modifier le club"
+              (click)="openClubModal(club)"
+            >
+              <svg lucidePencil [size]="15" />
+            </button>
+            <button
+              type="button"
+              appUiButton
+              variant="danger-soft"
+              size="icon"
+              aria-label="Supprimer le club"
+              (click)="openDeleteConfirm(club)"
+            >
+              <svg lucideTrash2 [size]="15" />
+            </button>
+          </div>
+        </div>
+      </ng-template>
+    </app-ui-data-table>
+  </div>
+</app-ui-section>
+
+<!-- Modale Création / Édition Club -->
+@if (isModalOpen()) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
+    (click)="$event.target === $event.currentTarget && closeClubModal()"
+    (keydown.escape)="closeClubModal()"
+  >
+    <div class="w-full md:max-w-[460px]">
+      <app-ui-dialog-shell
+        [title]="selectedClub() ? 'Modifier le club' : 'Ajouter un club'"
+        subtitle="Renseignez la dénomination officielle du club."
+      >
+        <app-club-form
+          [club]="selectedClub()"
+          [isSaving]="isSaving()"
+          (save)="onSaveClub($event)"
+          (closeModal)="closeClubModal()"
+        />
+      </app-ui-dialog-shell>
+    </div>
+  </div>
+}
+
+<!-- Modale Confirmation Suppression -->
+@if (isConfirmOpen()) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
+    (click)="$event.target === $event.currentTarget && closeDeleteConfirm()"
+    (keydown.escape)="closeDeleteConfirm()"
+  >
+    <div class="w-full md:max-w-[440px]">
+      <app-ui-dialog-shell title="Supprimer le club" subtitle="Cette action est irréversible.">
+        <p class="text-sm text-ink-muted m-0 leading-relaxed">
+          Confirmez-vous la suppression du club
+          <strong class="text-ink">{{ selectedClub()?.name }}</strong> ?
+        </p>
+
+        <ng-container dialog-footer>
+          <button type="button" appUiButton variant="secondary" size="sm" (click)="closeDeleteConfirm()">
+            Annuler
+          </button>
+          <button
+            type="button"
+            appUiButton
+            variant="danger"
+            size="sm"
+            [loading]="isDeleting()"
+            (click)="onDeleteClub()"
+          >
+            Supprimer
+          </button>
+        </ng-container>
+      </app-ui-dialog-shell>
+    </div>
+  </div>
+}

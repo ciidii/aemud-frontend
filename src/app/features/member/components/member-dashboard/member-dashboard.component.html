@@ -1,1 +1,204 @@
-<p>member-dashboard works!</p>
+<app-ui-page-shell size="wide">
+  <!-- Zone 1 : En-tête unifié -->
+  <app-ui-page-header
+    page-header
+    [breadcrumbs]="breadcrumbs"
+    title="Tableau de bord Membres"
+    subtitle="Vue d'ensemble des adhérents, statuts d'inscription et structures associatives de l'AEMUD."
+  >
+    <ng-container title-meta>
+      @if (activeMandat(); as m) {
+        <app-ui-badge variant="gold" [dot]="true">{{ m.nom }}</app-ui-badge>
+      }
+    </ng-container>
+
+    <div actions class="flex items-center gap-2 w-full @md:w-auto">
+      <button
+        type="button"
+        appUiButton
+        variant="secondary"
+        size="sm"
+        [loading]="isLoading()"
+        (click)="loadDashboard()"
+      >
+        <svg lucideRefreshCw [size]="15" />
+        <span>Actualiser</span>
+      </button>
+
+      <a
+        routerLink="/members/register-form"
+        appUiButton
+        variant="primary"
+        size="sm"
+        class="flex-1 @md:flex-initial"
+      >
+        <svg lucideUserPlus [size]="15" />
+        <span>Nouveau Membre</span>
+      </a>
+    </div>
+  </app-ui-page-header>
+
+  <!-- Zone 3 : KPIs Réels -->
+  <div page-summary class="grid grid-cols-1 @sm:grid-cols-2 @xl:grid-cols-4 gap-4">
+    <app-ui-kpi-card
+      variant="highlight"
+      label="Total Membres"
+      [value]="'' + totalMembers()"
+      subtext="Base de données AEMUD"
+    >
+      <span kpi-icon class="h-9 w-9 rounded-md bg-white/15 text-gold-300 inline-flex items-center justify-center">
+        <svg lucideUsers [size]="18" />
+      </span>
+    </app-ui-kpi-card>
+
+    <app-ui-kpi-card
+      label="Étudiants Actifs"
+      [value]="'' + activeStudents()"
+      subtext="En cours de cursus"
+      trendTone="positive"
+    >
+      <span kpi-icon class="h-9 w-9 rounded-md bg-success-50 text-success-700 inline-flex items-center justify-center">
+        <svg lucideGraduationCap [size]="18" />
+      </span>
+    </app-ui-kpi-card>
+
+    <app-ui-kpi-card
+      label="Alumni & Anciens"
+      [value]="'' + alumniCount()"
+      subtext="Réseau des diplômés"
+    >
+      <span kpi-icon class="h-9 w-9 rounded-md bg-gold-50 text-gold-700 inline-flex items-center justify-center">
+        <svg lucideAward [size]="18" />
+      </span>
+    </app-ui-kpi-card>
+
+    <app-ui-kpi-card
+      label="Clubs & Commissions"
+      [value]="'' + structuresCount()"
+      subtext="Organes associatifs actifs"
+    >
+      <span kpi-icon class="h-9 w-9 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+        <svg lucideShieldCheck [size]="18" />
+      </span>
+    </app-ui-kpi-card>
+  </div>
+
+  <!-- Zone 5 : Bento Grid -->
+  <div class="grid grid-cols-1 @lg:grid-cols-12 gap-5 items-start">
+    <!-- Derniers Membres (8 colonnes) -->
+    <div class="@lg:col-span-8 flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="font-display text-lg font-bold text-ink m-0">Aperçu du Répertoire</h2>
+        <a
+          routerLink="/members/list-members"
+          class="inline-flex items-center gap-1 text-xs font-semibold text-brand no-underline hover:underline"
+        >
+          <span>Voir tous les membres</span>
+          <svg lucideArrowRight [size]="14" />
+        </a>
+      </div>
+
+      <app-ui-data-table
+        [items]="recentMembers()"
+        [columns]="columns"
+        [loading]="isLoading()"
+        [error]="errorMessage()"
+        [skeletonRows]="5"
+        emptyTitle="Aucun membre enregistré"
+        emptyDescription="Ajoutez un premier membre pour alimenter le répertoire."
+        (rowClick)="openMember($event)"
+        (retry)="loadDashboard()"
+      >
+        <ng-template appTableCell="member" let-m>
+          <div class="flex items-center gap-3 min-w-0">
+            <app-ui-avatar [name]="getFullName(m)" size="sm" />
+            <div class="min-w-0">
+              <div class="font-display font-semibold text-sm text-ink truncate">{{ getFullName(m) }}</div>
+              <div class="text-xs text-ink-muted truncate">{{ m.contactInfo?.email || m.contactInfo?.numberPhone }}</div>
+            </div>
+          </div>
+        </ng-template>
+
+        <ng-template appTableCell="status" let-m>
+          @let sb = getStatusBadge(m);
+          <app-ui-badge [variant]="sb.variant" [dot]="true" size="sm">{{ sb.label }}</app-ui-badge>
+        </ng-template>
+
+        <ng-template appTableCell="academic" let-m>
+          @if (m.status === 'ALUMNI') {
+            <span class="text-xs text-ink-muted">{{ m.alumniProfile?.currentProfession || 'Alumni' }}</span>
+          } @else {
+            <span class="text-xs text-ink-muted">
+              {{ m.academicInfo?.institutionName || 'Non spécifié' }}
+              @if (m.academicInfo?.studiesLevel) {
+                <span> · {{ m.academicInfo.studiesLevel }}</span>
+              }
+            </span>
+          }
+        </ng-template>
+
+        <ng-template appTableMobileCard let-m>
+          @let sb = getStatusBadge(m);
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <app-ui-avatar [name]="getFullName(m)" size="sm" />
+              <div class="min-w-0">
+                <div class="font-display font-bold text-sm text-ink truncate">{{ getFullName(m) }}</div>
+                <div class="text-xs text-ink-muted truncate">{{ m.academicInfo?.institutionName || m.contactInfo?.email }}</div>
+              </div>
+            </div>
+            <app-ui-badge [variant]="sb.variant" size="sm">{{ sb.label }}</app-ui-badge>
+          </div>
+        </ng-template>
+      </app-ui-data-table>
+    </div>
+
+    <!-- Gouvernance & Accès Rapides (4 colonnes) -->
+    <div class="@lg:col-span-4 flex flex-col gap-4">
+      <app-ui-card padding="lg">
+        <div class="flex items-center gap-2.5 pb-3 mb-3 border-b border-line">
+          <span class="h-9 w-9 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center shrink-0">
+            <svg lucideCalendarRange [size]="17" />
+          </span>
+          <h2 class="font-display text-base font-bold text-ink m-0">Mandat Actif</h2>
+        </div>
+
+        @if (activeMandat(); as m) {
+          <div class="font-display font-bold text-lg text-ink">{{ m.nom }}</div>
+          <p class="text-xs text-ink-muted mt-1 mb-3">
+            {{ m.phases?.length || 0 }} phase(s) configurée(s)
+          </p>
+          <a [routerLink]="['/mandats', m.id]" appUiButton variant="secondary" size="sm" [fullWidth]="true">
+            <span>Piloter ce mandat</span>
+            <svg lucideArrowRight [size]="14" />
+          </a>
+        } @else {
+          <p class="text-xs text-ink-muted mb-3">Aucun mandat actif détecté.</p>
+          <a routerLink="/mandats" appUiButton variant="secondary" size="sm" [fullWidth]="true">
+            <span>Gérer les mandats</span>
+          </a>
+        }
+      </app-ui-card>
+
+      <app-ui-card padding="lg">
+        <h2 class="font-display text-base font-bold text-ink m-0 pb-3 mb-3 border-b border-line">
+          Accès Rapides
+        </h2>
+        <div class="flex flex-col gap-2">
+          <a routerLink="/members/register-form" appUiButton variant="primary" size="sm" [fullWidth]="true">
+            <svg lucideUserPlus [size]="15" />
+            <span>Inscrire un membre</span>
+          </a>
+          <a routerLink="/members/list-members" appUiButton variant="secondary" size="sm" [fullWidth]="true">
+            <svg lucideUsers [size]="15" />
+            <span>Répertoire complet</span>
+          </a>
+          <a routerLink="/configurations" appUiButton variant="secondary" size="sm" [fullWidth]="true">
+            <svg lucideSlidersHorizontal [size]="15" />
+            <span>Paramétrage &amp; Formulaire</span>
+          </a>
+        </div>
+      </app-ui-card>
+    </div>
+  </div>
+</app-ui-page-shell>

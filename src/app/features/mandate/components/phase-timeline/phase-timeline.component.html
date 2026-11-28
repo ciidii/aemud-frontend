@@ -1,23 +1,237 @@
-<div class="phase-timeline-container">
-  <div class="timeline-header">
-    <span [class.invalid]="!isTimelineValid" [class.valid]="isTimelineValid" class="timeline-status">
-      {{ timelineMessage }}
-    </span>
-  </div>
-  <div class="timeline-bar">
-    <ng-container *ngFor="let segment of timelineSegments">
-      <div
-        [class.gap]="segment.type === 'gap'"
-        [class.invalid-phase]="segment.type === 'phase' && segment.isInvalid"
-        [class.phase]="segment.type === 'phase'"
-        [style.width.%]="segment.width"
-        class="timeline-segment">
-        <span *ngIf="segment.type === 'phase'" class="phase-name">{{ segment.name }}</span>
+@let s = state();
+
+<div class="rounded-lg border border-line bg-subtle/40 p-3.5 sm:p-4 flex flex-col gap-3 select-none">
+  <!-- En-tête statut + couverture temporelle -->
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div
+      class="inline-flex items-center gap-1.5 text-xs font-semibold"
+      [class.text-success-700]="s.isValid"
+      [class.dark:text-emerald-300]="s.isValid"
+      [class.text-danger-700]="!s.isValid"
+      [class.dark:text-red-300]="!s.isValid"
+    >
+      @if (s.isValid) {
+        <svg lucideCircleCheck [size]="14" class="shrink-0" />
+      } @else {
+        <svg lucideCircleAlert [size]="14" class="shrink-0" />
+      }
+      <span>{{ s.message }}</span>
+    </div>
+
+    @if (s.totalDays > 0) {
+      <div class="inline-flex items-center gap-2 text-[11px] font-mono text-ink-muted">
+        <span class="px-2 py-0.5 rounded-full bg-surface border border-line">
+          {{ s.totalDays }} j total
+        </span>
+        <span
+          class="px-2 py-0.5 rounded-full font-semibold border"
+          [class.bg-brand-soft]="s.coveragePct === 100 && s.isValid"
+          [class.text-brand]="s.coveragePct === 100 && s.isValid"
+          [class.border-teal-200]="s.coveragePct === 100 && s.isValid"
+          [class.bg-surface]="s.coveragePct < 100 || !s.isValid"
+          [class.text-ink-muted]="s.coveragePct < 100 || !s.isValid"
+          [class.border-line]="s.coveragePct < 100 || !s.isValid"
+        >
+          {{ s.coveragePct }} % planifié
+        </span>
       </div>
-    </ng-container>
+    }
   </div>
-  <div class="timeline-labels">
-    <span>{{ periodeMandatStartDate }}</span>
-    <span>{{ periodeMandatEndDate }}</span>
-  </div>
+
+  @if (s.totalDays > 0) {
+    <div class="relative flex flex-col gap-1">
+      <!-- Règle graduée par mois -->
+      <div class="relative h-5 w-full">
+        @for (tick of s.monthTicks; track tick.startIso) {
+          <div
+            class="absolute top-0 bottom-0 border-l border-line/80 px-1 flex items-center overflow-hidden"
+            [style.left.%]="tick.leftPct"
+            [style.width.%]="tick.widthPct"
+            [title]="tick.fullLabel"
+          >
+            @if (tick.showLabel) {
+              <span class="text-[10px] font-mono font-semibold uppercase tracking-wide text-ink-subtle truncate">
+                {{ tick.label }}
+              </span>
+            }
+          </div>
+        }
+
+        @if (s.todayPct !== null) {
+          <div
+            class="absolute -top-0.5 -translate-x-1/2 z-20 pointer-events-none"
+            [style.left.%]="s.todayPct"
+            [title]="s.todayLabel"
+          >
+            <span class="inline-block px-1.5 py-0.5 rounded bg-gold text-[9px] font-bold uppercase tracking-wide text-white shadow-xs whitespace-nowrap">
+              Auj.
+            </span>
+          </div>
+        }
+      </div>
+
+      <!-- Piste principale des phases + poignées superposées -->
+      <div #trackContainer class="relative w-full h-16">
+        <div class="relative w-full h-full rounded-md bg-surface border border-line overflow-hidden">
+          <!-- Repères verticaux mensuels en arrière-plan -->
+          @for (tick of s.monthTicks; track tick.startIso) {
+            <div
+              class="absolute top-0 bottom-0 border-l border-line/40 pointer-events-none"
+              [style.left.%]="tick.leftPct"
+            ></div>
+          }
+
+          <!-- Segments de phases et créneaux libres -->
+          @for (seg of s.segments; track $index) {
+            @if (seg.type === 'phase') {
+              <div
+                class="group absolute top-0 bottom-0 border-r border-white/25 overflow-hidden"
+                [style.left.%]="seg.leftPct"
+                [style.width.%]="seg.widthPct"
+              >
+                <button
+                  type="button"
+                  (click)="onPhaseClick(seg)"
+                  class="w-full h-full px-2 py-1.5 flex flex-col justify-between transition-colors border-0 cursor-pointer text-left"
+                  [class.bg-brand]="seg.isValid !== false"
+                  [class.hover:bg-brand-hover]="seg.isValid !== false"
+                  [class.bg-danger-500]="seg.isValid === false"
+                  [class.ring-2]="seg.isSelected"
+                  [class.ring-inset]="seg.isSelected"
+                  [class.ring-white]="seg.isSelected"
+                  [title]="seg.name + ' (' + seg.dateDebut + ' → ' + seg.dateFin + ' · ' + seg.durationDays + ' j)'"
+                >
+                  <div class="flex items-center justify-between gap-1 min-w-0 pr-5">
+                    <span class="text-xs font-semibold text-white truncate">
+                      {{ seg.name }}
+                    </span>
+                    @if (seg.widthPct >= 14) {
+                      <span class="text-[10px] font-mono text-white/85 shrink-0">
+                        {{ seg.durationDays | number: '1.0-0' }} j
+                      </span>
+                    }
+                  </div>
+
+                  <!-- Sous-ruban campagne d'inscriptions -->
+                  <div
+                    class="relative w-full h-2 rounded-full bg-black/20 overflow-hidden"
+                    [title]="seg.inscriptionBar?.label || 'Aucune fenêtre d’inscription définie'"
+                  >
+                    @if (seg.inscriptionBar) {
+                      <div
+                        class="absolute top-0 bottom-0 rounded-full bg-gold transition-all"
+                        [style.left.%]="seg.inscriptionBar.leftPct"
+                        [style.width.%]="seg.inscriptionBar.widthPct"
+                      ></div>
+                    }
+                  </div>
+                </button>
+
+                @if (interactive() && seg.durationDays >= 2 && seg.widthPct >= 16 && seg.originalIndex !== undefined) {
+                  <button
+                    type="button"
+                    (click)="onSplitPhase($event, seg.originalIndex!)"
+                    title="Scinder cette phase en 2"
+                    aria-label="Scinder cette phase en 2"
+                    class="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 focus:opacity-100 h-5 w-5 rounded inline-flex items-center justify-center bg-black/25 hover:bg-black/45 text-white border-0 cursor-pointer transition-opacity z-10"
+                  >
+                    <svg lucideScissors [size]="11" />
+                  </button>
+                }
+              </div>
+            } @else {
+              @if (interactive()) {
+                <button
+                  type="button"
+                  (click)="onGapClick(seg)"
+                  class="absolute top-0 bottom-0 px-1.5 flex items-center justify-center gap-1 bg-subtle/70 hover:bg-brand-soft/60 text-ink-muted hover:text-brand border-0 border-r border-dashed border-line-strong cursor-pointer transition-colors overflow-hidden"
+                  [style.left.%]="seg.leftPct"
+                  [style.width.%]="seg.widthPct"
+                  [title]="'Créneau libre du ' + seg.dateDebut + ' au ' + seg.dateFin + ' (' + seg.durationDays + ' j) — Cliquer pour ajouter une phase'"
+                >
+                  <svg lucidePlus [size]="13" class="shrink-0" />
+                  @if (seg.widthPct >= 12) {
+                    <span class="text-[11px] font-medium truncate">
+                      {{ seg.durationDays }} j libres
+                    </span>
+                  }
+                </button>
+              } @else {
+                <div
+                  class="absolute top-0 bottom-0 px-1.5 flex items-center justify-center bg-subtle/60 border-r border-dashed border-line text-ink-subtle overflow-hidden"
+                  [style.left.%]="seg.leftPct"
+                  [style.width.%]="seg.widthPct"
+                  [title]="'Inter-session : ' + seg.dateDebut + ' → ' + seg.dateFin + ' (' + seg.durationDays + ' j)'"
+                >
+                  @if (seg.widthPct >= 12) {
+                    <span class="text-[10px] font-medium truncate">
+                      {{ seg.durationDays }} j libres
+                    </span>
+                  }
+                </div>
+              }
+            }
+          }
+
+          <!-- Ligne verticale Aujourd'hui -->
+          @if (s.todayPct !== null) {
+            <div
+              class="absolute top-0 bottom-0 w-0.5 bg-gold pointer-events-none z-10"
+              [style.left.%]="s.todayPct"
+              [title]="s.todayLabel"
+            ></div>
+          }
+        </div>
+
+        <!-- Poignées de glissement entre phases / bornes -->
+        @if (interactive()) {
+          @for (handle of s.handles; track handle.id) {
+            <div
+              role="slider"
+              tabindex="0"
+              [attr.aria-label]="handle.ariaLabel"
+              [attr.aria-valuemin]="handle.minOffset"
+              [attr.aria-valuemax]="handle.maxOffset"
+              [attr.aria-valuenow]="handle.boundaryOffset"
+              (pointerdown)="startHandleDrag(handle, $event)"
+              (keydown)="onHandleKeydown(handle, $event)"
+              [style.left.%]="handle.leftPct"
+              [title]="handle.ariaLabel + ' (glisser ou flèches clavier)'"
+              class="group/handle absolute top-1 bottom-1 -translate-x-1/2 w-3.5 z-20 flex items-center justify-center cursor-ew-resize touch-none focus:outline-none"
+            >
+              <span
+                class="h-8 w-1.5 rounded-full border border-line-strong bg-surface shadow-sm transition-transform group-hover/handle:scale-110 group-focus/handle:ring-2 group-focus/handle:ring-brand"
+                [class.bg-brand]="activeDragHandleId() === handle.id"
+                [class.border-brand]="activeDragHandleId() === handle.id"
+              ></span>
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+    <!-- Pied : bornes dates + légende visuelle -->
+    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
+      <span class="font-mono font-medium">{{ s.startLabel }}</span>
+
+      <div class="flex flex-wrap items-center gap-3 text-[10px]">
+        <span class="inline-flex items-center gap-1">
+          <span class="h-2.5 w-2.5 rounded-xs bg-brand inline-block"></span>
+          <span>Phase</span>
+        </span>
+        <span class="inline-flex items-center gap-1">
+          <span class="h-2 w-3 rounded-full bg-gold inline-block"></span>
+          <span>Inscriptions</span>
+        </span>
+        @if (s.gapDays > 0) {
+          <span class="inline-flex items-center gap-1">
+            <span class="h-2.5 w-2.5 rounded-xs border border-dashed border-line-strong bg-subtle inline-block"></span>
+            <span>{{ interactive() ? 'Créneau libre (cliquable)' : 'Inter-session' }}</span>
+          </span>
+        }
+      </div>
+
+      <span class="font-mono font-medium">{{ s.endLabel }}</span>
+    </div>
+  }
 </div>

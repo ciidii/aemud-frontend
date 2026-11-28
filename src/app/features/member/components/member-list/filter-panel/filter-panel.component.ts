@@ -1,52 +1,78 @@
-import {Component, EventEmitter, inject, Input, OnDestroy, OnInit, Output} from '@angular/core';
-import {FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
+import { AsyncPipe } from '@angular/common';
 import {
-  CustomMultiselectComponent
-} from "../../../../../shared/components/custom-multiselect/custom-multiselect.component";
-import {MemberStateService} from "../../../services/member.state.service";
-import {filter, map, Observable, Subject, switchMap, takeUntil} from "rxjs";
-import {AsyncPipe} from "@angular/common";
-import {ClubService} from "../../../../configuration/services/club.service";
-import {CommissionService} from "../../../../configuration/services/commission.service";
-import {BourseService} from "../../../../configuration/services/bourse.service";
-import {Club, Commission} from "../../../../../core/models/member-data.model";
-import {AppStateService} from "../../../../../core/services/app-state.service";
-import {RegistrationStatus} from "../../../../../core/models/RegistrationModel";
-import {PhaseHttpService} from "../../../../configuration/periode-mandat/services/phase-http.service";
-import {PeriodeMandatHttpService} from "../../../../configuration/periode-mandat/services/periode-mandat-http.service";
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  OnDestroy,
+  OnInit,
+  Output,
+  inject,
+  signal,
+} from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { Observable, Subject, filter, map, switchMap, takeUntil } from 'rxjs';
+import { RegistrationStatus } from '../../../../../core/models/RegistrationModel';
+import { MemberSegment } from '../../../../../core/models/SearchParams';
+import { Club, Commission } from '../../../../../core/models/member-data.model';
+import { AppStateService } from '../../../../../core/services/app-state.service';
+import { CustomMultiselectComponent } from '../../../../../shared/components/custom-multiselect/custom-multiselect.component';
+import {
+  UiBadgeComponent,
+  UiButtonDirective,
+  UiControlDirective,
+  UiDrawerComponent,
+  UiFormFieldComponent,
+  UiSectionComponent,
+} from '../../../../../shared/ui';
+import { PeriodeMandatHttpService } from '../../../../configuration/periode-mandat/services/periode-mandat-http.service';
+import { PhaseHttpService } from '../../../../configuration/periode-mandat/services/phase-http.service';
+import { BourseService } from '../../../../configuration/services/bourse.service';
+import { ClubService } from '../../../../organisation/services/club.service';
+import { CommissionService } from '../../../../organisation/services/commission.service';
+import { MemberStateService } from '../../../services/member.state.service';
 
 @Component({
   selector: 'app-filter-panel',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
+    AsyncPipe,
     CustomMultiselectComponent,
-    AsyncPipe
+    UiDrawerComponent,
+    UiSectionComponent,
+    UiFormFieldComponent,
+    UiControlDirective,
+    UiBadgeComponent,
+    UiButtonDirective,
   ],
   templateUrl: './filter-panel.component.html',
-  styleUrl: './filter-panel.component.scss'
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './filter-panel.component.scss',
 })
 export class FilterPanelComponent implements OnInit, OnDestroy {
   @Input() isOpen = false;
-  @Output() close = new EventEmitter<void>();
-  @Output() applyFilters = new EventEmitter<any>();
+  @Output() closed = new EventEmitter<void>();
+  @Output() applyFilters = new EventEmitter<Record<string, unknown>>();
   @Output() resetFilters = new EventEmitter<void>();
+
   filterForm!: FormGroup;
+  readonly activeSegment = signal<MemberSegment>('ALL');
   clubs$!: Observable<Club[]>;
   commissions$!: Observable<Commission[]>;
-  bourses$!: Observable<{ id: number, name: string }[]>;
-  phases$!: Observable<{ id: string, name: string }[]>;
-  mandats$!: Observable<{ id: string, name: string }[]>;
+  bourses$!: Observable<{ id: number; name: string }[]>;
+  phases$!: Observable<{ id: string; name: string }[]>;
+  mandats$!: Observable<{ id: string; name: string }[]>;
   protected readonly RegistrationStatus = RegistrationStatus;
-  private formBuilder = inject(FormBuilder);
-  private memberStateService = inject(MemberStateService);
-  private clubService = inject(ClubService);
-  private commissionService = inject(CommissionService);
-  private bourseService = inject(BourseService);
-  private phaseService = inject(PhaseHttpService);
-  private appStateService = inject(AppStateService);
-  private mandatService = inject(PeriodeMandatHttpService);
-  private destroy$ = new Subject<void>();
+
+  private readonly formBuilder = inject(FormBuilder);
+  private readonly memberStateService = inject(MemberStateService);
+  private readonly clubService = inject(ClubService);
+  private readonly commissionService = inject(CommissionService);
+  private readonly bourseService = inject(BourseService);
+  private readonly phaseService = inject(PhaseHttpService);
+  private readonly appStateService = inject(AppStateService);
+  private readonly mandatService = inject(PeriodeMandatHttpService);
+  private readonly destroy$ = new Subject<void>();
 
   ngOnInit(): void {
     this.filterForm = this.formBuilder.group({
@@ -57,28 +83,27 @@ export class FilterPanelComponent implements OnInit, OnDestroy {
       commission: [],
       bourse: [],
       mandatIds: [],
-      phaseIds: []
+      phaseIds: [],
     });
 
-    this.memberStateService.searchMemberParamsObject$.pipe(
-      takeUntil(this.destroy$)
-    ).subscribe(currentParams => {
-      this.filterForm.patchValue(currentParams, {emitEvent: false});
+    this.memberStateService.searchMemberParamsObject$.pipe(takeUntil(this.destroy$)).subscribe(currentParams => {
+      this.activeSegment.set(currentParams.segment ?? 'ALL');
+      this.filterForm.patchValue(currentParams, { emitEvent: false });
     });
 
     this.clubs$ = this.clubService.getAllClubs();
     this.commissions$ = this.commissionService.getAllCommissions();
-    this.bourses$ = this.bourseService.getAllBourses().pipe(
-      map(bourses => bourses.map(b => ({id: b.id, name: b.libelle})))
-    );
+    this.bourses$ = this.bourseService
+      .getAllBourses()
+      .pipe(map(bourses => bourses.map(b => ({ id: b.id, name: b.libelle }))));
     this.phases$ = this.appStateService.activeMandat$.pipe(
       filter((mandat): mandat is NonNullable<typeof mandat> => mandat !== null),
       switchMap(mandat => this.phaseService.getMandatPhases(mandat.id)),
-      map(phases => phases.map(p => ({id: p.id, name: p.nom})))
+      map(phases => phases.map(p => ({ id: p.id, name: p.nom })))
     );
-    this.mandats$ = this.mandatService.getAllPeriodeMandats().pipe(
-      map(response => response.data.map(m => ({id: m.id, name: m.nom})))
-    );
+    this.mandats$ = this.mandatService
+      .getAllPeriodeMandats()
+      .pipe(map(response => response.data.map(m => ({ id: m.id, name: m.nom }))));
   }
 
   ngOnDestroy(): void {
@@ -86,32 +111,45 @@ export class FilterPanelComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  onApply(): void {
-    const formValue = this.filterForm.value;
-    const transformedFilters: any = {};
+  get segmentSubtitle(): string {
+    switch (this.activeSegment()) {
+      case 'STUDENTS':
+        return 'Segment : Étudiants Actifs';
+      case 'UNPAID_REGISTRATIONS':
+        return 'Segment : À encaisser';
+      case 'ALUMNI':
+        return 'Segment : Réseau Alumni';
+      case 'INACTIVE':
+        return 'Segment : Inactifs';
+      default:
+        return 'Segment : Répertoire complet';
+    }
+  }
 
-    for (const key in formValue) {
-      if (formValue.hasOwnProperty(key)) {
-        transformedFilters[key] = formValue[key] === '' ? null : formValue[key];
-      }
+  onApply(): void {
+    const formValue = this.filterForm.value as Record<string, unknown>;
+    const transformedFilters: Record<string, unknown> = {};
+
+    for (const [key, val] of Object.entries(formValue)) {
+      transformedFilters[key] = val === '' ? null : val;
     }
 
-    console.log('Transformed filters on apply:', transformedFilters);
     this.applyFilters.emit(transformedFilters);
-    this.close.emit();
+    this.closed.emit();
   }
 
   onReset(): void {
     this.filterForm.reset({
+      status: null,
       paymentStatus: null,
       registrationStatus: null,
       club: [],
       commission: [],
       bourse: [],
       mandatIds: [],
-      phaseIds: []
+      phaseIds: [],
     });
     this.resetFilters.emit();
-    this.close.emit();
+    this.closed.emit();
   }
 }

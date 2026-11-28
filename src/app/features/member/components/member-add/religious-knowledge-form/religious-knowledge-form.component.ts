@@ -1,6 +1,4 @@
-import {CommonModule} from "@angular/common";
-import {ArabicProficiency, CORAN_LEVEL} from "../../../../../core/models/member-data.model";
-import {Component, forwardRef, OnInit} from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, forwardRef, inject } from '@angular/core';
 import {
   AbstractControl,
   ControlValueAccessor,
@@ -12,74 +10,97 @@ import {
   ReactiveFormsModule,
   ValidationErrors,
   Validator,
-  Validators
-} from "@angular/forms";
+  Validators,
+} from '@angular/forms';
+import { LucidePlus, LucideTrash2 } from '@lucide/angular';
+import { Subscription } from 'rxjs';
+import { ArabicProficiency, CORAN_LEVEL } from '../../../../../core/models/member-data.model';
 import {
-  ValidationMessageComponent
-} from "../../../../../shared/components/validation-message/validation-message.component";
+  UiButtonDirective,
+  UiChoiceCardComponent,
+  UiControlDirective,
+  UiFormFieldComponent,
+  UiSectionComponent,
+} from '../../../../../shared/ui';
 
 @Component({
   selector: 'app-religious-knowledge-form',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ValidationMessageComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    UiSectionComponent,
+    UiFormFieldComponent,
+    UiControlDirective,
+    UiChoiceCardComponent,
+    UiButtonDirective,
+    LucidePlus,
+    LucideTrash2,
+  ],
   templateUrl: './religious-knowledge-form.component.html',
   styleUrls: ['./religious-knowledge-form.component.scss'],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => ReligiousKnowledgeFormComponent),
-      multi: true
+      multi: true,
     },
     {
       provide: NG_VALIDATORS,
       useExisting: forwardRef(() => ReligiousKnowledgeFormComponent),
-      multi: true
-    }
-  ]
+      multi: true,
+    },
+  ],
 })
-export class ReligiousKnowledgeFormComponent implements ControlValueAccessor, OnInit, Validator {
+export class ReligiousKnowledgeFormComponent implements ControlValueAccessor, OnInit, OnDestroy, Validator {
+  private readonly fb = inject(FormBuilder);
+  private sub?: Subscription;
+  private onTouched?: () => void;
 
   religiousKnowledgeForm!: FormGroup;
-  // Exposer les enums au template
-  coranLevels = Object.values(CORAN_LEVEL);
-  arabicProficiencyLevels = Object.values(ArabicProficiency);
-  // Map pour les libellés du template
-  proficiencyLabels = {
+  readonly coranLevels = Object.values(CORAN_LEVEL);
+  readonly arabicProficiencyLevels = Object.values(ArabicProficiency);
+  readonly proficiencyLabels: Record<ArabicProficiency, string> = {
     [ArabicProficiency.CANNOT_READ]: 'Ne sait pas lire',
     [ArabicProficiency.READ_ONLY]: 'Sait lire sans comprendre',
-    [ArabicProficiency.READ_AND_UNDERSTAND]: 'Sait lire et comprendre'
+    [ArabicProficiency.READ_AND_UNDERSTAND]: 'Sait lire et comprendre',
   };
 
-  constructor(private fb: FormBuilder) {
+  get aqida(): FormArray<FormGroup> {
+    return this.religiousKnowledgeForm.get('aqida') as FormArray<FormGroup>;
   }
 
-  // --- Getters pour un accès facile dans le template ---
-  get arabicProficiency() {
-    return this.religiousKnowledgeForm.get('arabicProficiency');
+  get fiqh(): FormArray<FormGroup> {
+    return this.religiousKnowledgeForm.get('fiqh') as FormArray<FormGroup>;
   }
-
-  get aqida(): FormArray {
-    return this.religiousKnowledgeForm.get('aqida') as FormArray;
-  }
-
-  get fiqh(): FormArray {
-    return this.religiousKnowledgeForm.get('fiqh') as FormArray;
-  }
-
-  onTouched: () => void = () => {
-  };
 
   ngOnInit(): void {
     this.religiousKnowledgeForm = this.fb.group({
       arabicProficiency: [null, Validators.required],
       coranLevel: [''],
       aqida: this.fb.array([]),
-      fiqh: this.fb.array([])
+      fiqh: this.fb.array([]),
     });
   }
 
-  getKnowledgeControl(formArrayName: 'aqida' | 'fiqh', index: number, controlName: string) {
-    return (this.religiousKnowledgeForm.get(formArrayName) as FormArray).at(index).get(controlName);
+  ngOnDestroy(): void {
+    this.sub?.unsubscribe();
+  }
+
+  selectArabicProficiency(level: ArabicProficiency): void {
+    const ctrl = this.religiousKnowledgeForm.get('arabicProficiency');
+    ctrl?.setValue(level);
+    ctrl?.markAsDirty();
+    ctrl?.markAsTouched();
+    this.onTouched?.();
+  }
+
+  getError(ctrl: AbstractControl | null): string | null {
+    if (!ctrl || !ctrl.invalid || (!ctrl.dirty && !ctrl.touched)) return null;
+    if (ctrl.hasError('required')) return 'Ce champ est requis.';
+    if (ctrl.hasError('minlength')) {
+      return `Minimum ${ctrl.getError('minlength')?.requiredLength ?? 3} caractères requis.`;
+    }
+    return 'Valeur invalide.';
   }
 
   addAqida(): void {
@@ -98,38 +119,39 @@ export class ReligiousKnowledgeFormComponent implements ControlValueAccessor, On
     this.fiqh.removeAt(index);
   }
 
-  // --- Implémentation de ControlValueAccessor ---
-  writeValue(val: any): void {
-    // patchValue est plus sûr que setValue car il n'exige pas que toutes les valeurs du formulaire soient présentes.
-    // Cela évite des erreurs si le composant est initialisé avec des données partielles.
-    if (val) {
-      this.religiousKnowledgeForm.patchValue(val, {emitEvent: false});
+  writeValue(val: Record<string, unknown> | null): void {
+    if (val && this.religiousKnowledgeForm) {
+      this.religiousKnowledgeForm.patchValue(val, { emitEvent: false });
     }
   }
 
-  registerOnChange(fn: any): void {
-    this.religiousKnowledgeForm.valueChanges.subscribe(fn);
+  registerOnChange(fn: (val: Record<string, unknown>) => void): void {
+    this.sub?.unsubscribe();
+    this.sub = this.religiousKnowledgeForm.valueChanges.subscribe(fn);
   }
 
-  registerOnTouched(fn: any): void {
+  registerOnTouched(fn: () => void): void {
     this.onTouched = fn;
   }
 
-  setDisabledState?(isDisabled: boolean): void {
-    isDisabled ? this.religiousKnowledgeForm.disable() : this.religiousKnowledgeForm.enable();
+  setDisabledState(isDisabled: boolean): void {
+    if (isDisabled) {
+      this.religiousKnowledgeForm.disable();
+    } else {
+      this.religiousKnowledgeForm.enable();
+    }
   }
 
-  validate(control: AbstractControl): ValidationErrors | null {
-    return this.religiousKnowledgeForm.valid ? null : {invalid: true};
+  validate(_control: AbstractControl): ValidationErrors | null {
+    return this.religiousKnowledgeForm?.valid ? null : { invalid: true };
   }
 
-  // --- Méthodes pour créer et manipuler les FormArray ---
   private newKnowledgeGroup(): FormGroup {
     return this.fb.group({
-      acquired: [true], // Par défaut à true quand on ajoute un bloc
+      acquired: [true],
       bookName: ['', [Validators.required, Validators.minLength(3)]],
       teacherName: ['', Validators.minLength(3)],
-      learningPlace: ['', Validators.minLength(3)]
+      learningPlace: ['', Validators.minLength(3)],
     });
   }
 }

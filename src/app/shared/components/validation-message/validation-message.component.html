@@ -1,3 +1,7 @@
-<div *ngIf="shouldShowErrors()" class="error-container">
-  <p *ngFor="let error of listOfErrors()" class="error-message">{{ error }}</p>
-</div>
+@if (shouldShowErrors()) {
+  <div class="error-container">
+    @for (error of listOfErrors(); track error) {
+      <p class="error-message">{{ error }}</p>
+    }
+  </div>
+}

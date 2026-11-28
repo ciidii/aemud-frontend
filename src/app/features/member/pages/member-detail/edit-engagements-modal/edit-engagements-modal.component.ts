@@ -1,13 +1,17 @@
-import {Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
-import {FormBuilder, FormGroup, ReactiveFormsModule} from "@angular/forms";
-import {CommonModule} from "@angular/common";
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
+import { Club, Commission } from '../../../../../core/models/member-data.model';
+import { AemudSection } from '../../../../../core/models/user.model';
+import { CustomMultiselectComponent } from '../../../../../shared/components/custom-multiselect/custom-multiselect.component';
 import {
-  CustomMultiselectComponent
-} from "../../../../../shared/components/custom-multiselect/custom-multiselect.component";
-import {ClubService} from "../../../../configuration/services/club.service";
-import {CommissionService} from "../../../../configuration/services/commission.service";
-import {forkJoin} from "rxjs";
-import {Club, Commission} from "../../../../../core/models/member-data.model";
+  UiButtonDirective,
+  UiFormFieldComponent,
+  UiModalComponent,
+  UiSkeletonComponent,
+} from '../../../../../shared/ui';
+import { ClubService } from '../../../../organisation/services/club.service';
+import { CommissionService } from '../../../../organisation/services/commission.service';
 
 export interface EngagementsData {
   clubIds: string[];
@@ -16,43 +20,72 @@ export interface EngagementsData {
 
 @Component({
   selector: 'app-edit-engagements-modal',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CustomMultiselectComponent],
+  imports: [
+    ReactiveFormsModule,
+    CustomMultiselectComponent,
+    UiModalComponent,
+    UiFormFieldComponent,
+    UiSkeletonComponent,
+    UiButtonDirective,
+  ],
   templateUrl: './edit-engagements-modal.component.html',
-  styleUrls: ['./edit-engagements-modal.component.scss']
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./edit-engagements-modal.component.scss'],
 })
 export class EditEngagementsModalComponent implements OnInit {
-  // Inputs from parent
+  private readonly fb = inject(FormBuilder);
+  private readonly clubService = inject(ClubService);
+  private readonly commissionService = inject(CommissionService);
+
   @Input() memberClubs: Club[] = [];
   @Input() memberCommissions: Commission[] = [];
+  @Input() memberSection?: AemudSection;
+  @Input() memberGender?: string;
 
-  @Output() close = new EventEmitter<void>();
+  @Output() closed = new EventEmitter<void>();
   @Output() save = new EventEmitter<EngagementsData>();
-  // Properties
+
   engagementsForm!: FormGroup;
-  allClubs: Club[] = [];
-  allCommissions: Commission[] = [];
-  isLoading = true;
-  // Services
-  private fb = inject(FormBuilder);
-  private clubService = inject(ClubService);
-  private commissionService = inject(CommissionService);
+  readonly allClubs = signal<Club[]>([]);
+  readonly allCommissions = signal<Commission[]>([]);
+  readonly isLoading = signal<boolean>(true);
 
   ngOnInit(): void {
+    const resolvedSection = this.resolveTargetSection();
     this.engagementsForm = this.fb.group({
       clubIds: [this.memberClubs.map(c => c.id)],
-      commissionIds: [this.memberCommissions.map(c => c.id)]
+      commissionIds: [this.memberCommissions.map(c => c.id)],
     });
 
-    this.isLoading = true;
+    this.isLoading.set(true);
     forkJoin({
       clubs: this.clubService.getAllClubs(),
-      commissions: this.commissionService.getAllCommissions()
-    }).subscribe(({clubs, commissions}) => {
-      this.allClubs = clubs;
-      this.allCommissions = commissions;
-      this.isLoading = false;
+      commissions: this.commissionService.getAllCommissions(resolvedSection),
+    }).subscribe({
+      next: ({ clubs, commissions }) => {
+        this.allClubs.set(clubs ?? []);
+        const filteredCommissions = (commissions ?? [])
+          .filter(c => !resolvedSection || !c.section || c.section === resolvedSection)
+          .map(c => ({
+            ...c,
+            name: c.accessMode === 'COOPTATION' ? `${c.name} (Sur cooptation)` : c.name,
+          }));
+        this.allCommissions.set(filteredCommissions);
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.isLoading.set(false);
+      },
     });
+  }
+
+  private resolveTargetSection(): AemudSection | null {
+    if (this.memberSection) {
+      return this.memberSection;
+    }
+    const g = (this.memberGender || '').trim().toUpperCase();
+    if (!g) return null;
+    return g === 'FEMME' || g === 'FEMALE' || g === 'F' ? 'FEMININE' : 'MASCULINE';
   }
 
   onSave(): void {
@@ -63,6 +96,6 @@ export class EditEngagementsModalComponent implements OnInit {
   }
 
   onClose(): void {
-    this.close.emit();
+    this.closed.emit();
   }
 }

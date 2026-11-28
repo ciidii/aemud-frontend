@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {Injectable, inject} from '@angular/core';
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {map} from 'rxjs/operators';
@@ -15,10 +15,8 @@ export interface BourseDto {
   providedIn: 'root'
 })
 export class BourseService {
+  private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.API_URL}/bourses`;
-
-  constructor(private http: HttpClient) {
-  }
 
   getAllBourses(): Observable<BourseModel[]> {
     return this.http.get<ResponseEntityApi<BourseModel[]>>(`${this.apiUrl}/all`).pipe(

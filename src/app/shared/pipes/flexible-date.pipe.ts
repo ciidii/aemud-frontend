@@ -1,4 +1,4 @@
-import { Pipe, PipeTransform } from '@angular/core';
+import {Pipe, PipeTransform} from '@angular/core';
 
 @Pipe({
   name: 'flexibleDate',
@@ -24,7 +24,7 @@ export class FlexibleDatePipe implements PipeTransform {
       console.warn(`FlexibleDatePipe: Invalid date string provided: "${value}"`);
       return null;
     }
-    
+
     return date;
   }
 

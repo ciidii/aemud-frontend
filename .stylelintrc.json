@@ -1,0 +1,65 @@
+{
+  "extends": "stylelint-config-standard-scss",
+  "ignoreFiles": [
+    "dist/**/*",
+    "node_modules/**/*",
+    "src/assets/fonts/font.css"
+  ],
+  "rules": {
+    "at-rule-no-unknown": [
+      true,
+      {
+        "ignoreAtRules": [
+          "theme",
+          "custom-variant",
+          "utility",
+          "variant",
+          "apply",
+          "source",
+          "plugin"
+        ]
+      }
+    ],
+    "scss/at-rule-no-unknown": [
+      true,
+      {
+        "ignoreAtRules": [
+          "theme",
+          "custom-variant",
+          "utility",
+          "variant",
+          "apply",
+          "source",
+          "plugin"
+        ]
+      }
+    ],
+    "selector-pseudo-element-no-unknown": [
+      true,
+      {
+        "ignorePseudoElements": ["ng-deep"]
+      }
+    ],
+    "selector-type-no-unknown": [
+      true,
+      {
+        "ignoreTypes": ["/^app-/", "/^ngx-/"]
+      }
+    ],
+    "no-descending-specificity": null,
+    "selector-class-pattern": null,
+    "custom-property-pattern": null,
+    "custom-property-empty-line-before": null,
+    "at-rule-empty-line-before": null,
+    "scss/dollar-variable-pattern": null,
+    "scss/load-partial-extension": null,
+    "scss/no-global-function-names": null,
+    "color-function-notation": null,
+    "color-function-alias-notation": null,
+    "color-hex-length": null,
+    "alpha-value-notation": null,
+    "media-feature-range-notation": null,
+    "property-no-vendor-prefix": null,
+    "no-empty-source": null
+  }
+}

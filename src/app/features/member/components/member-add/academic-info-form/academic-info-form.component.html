@@ -1,69 +1,54 @@
-<div [formGroup]="academicInfoForm" class="academic-form-container">
+<div [formGroup]="academicInfoForm" class="flex flex-col gap-6">
+  <app-ui-section title="Cursus Actuel" surface="plain" [divided]="true">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <app-ui-form-field label="Établissement" htmlFor="institutionName" [required]="true" [error]="getError('institutionName')">
+        <input id="institutionName" type="text" appUiControl [state]="getError('institutionName') ? 'invalid' : 'default'" formControlName="institutionName" (blur)="markTouched()" />
+      </app-ui-form-field>
+      <app-ui-form-field label="Domaine d'études" htmlFor="studiesDomain" [required]="true" [error]="getError('studiesDomain')">
+        <input id="studiesDomain" type="text" appUiControl [state]="getError('studiesDomain') ? 'invalid' : 'default'" formControlName="studiesDomain" (blur)="markTouched()" />
+      </app-ui-form-field>
+      <app-ui-form-field label="Niveau d'études" htmlFor="studiesLevel" [required]="true" [error]="getError('studiesLevel')" class="sm:col-span-2">
+        <input id="studiesLevel" type="text" appUiControl [state]="getError('studiesLevel') ? 'invalid' : 'default'" formControlName="studiesLevel" (blur)="markTouched()" />
+      </app-ui-form-field>
+    </div>
+  </app-ui-section>
 
-  <!-- Section Cursus Actuel -->
-  <h3 class="section-title">Cursus Actuel</h3>
-  <div class="form-grid">
-    <div class="form-field">
-      <label class="form-label" for="institutionName">Établissement</label>
-      <input class="form-input" formControlName="institutionName" id="institutionName" type="text">
-      <app-validation-message [control]="institutionName"></app-validation-message>
+  <app-ui-section title="Informations sur le Baccalauréat" surface="plain" [divided]="true">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <app-ui-form-field label="Année d'obtention" htmlFor="yearOfBac" [required]="true" [error]="getError('yearOfBac')">
+        <input id="yearOfBac" type="text" appUiControl [state]="getError('yearOfBac') ? 'invalid' : 'default'" formControlName="yearOfBac" (blur)="markTouched()" />
+      </app-ui-form-field>
+      <app-ui-form-field label="Série" htmlFor="bacSeries" [required]="true" [error]="getError('bacSeries')">
+        <input id="bacSeries" type="text" appUiControl [state]="getError('bacSeries') ? 'invalid' : 'default'" formControlName="bacSeries" (blur)="markTouched()" />
+      </app-ui-form-field>
+      <app-ui-form-field label="Mention" htmlFor="bacMention" [required]="true" [error]="getError('bacMention')">
+        <input id="bacMention" type="text" appUiControl [state]="getError('bacMention') ? 'invalid' : 'default'" formControlName="bacMention" (blur)="markTouched()" />
+      </app-ui-form-field>
     </div>
-    <div class="form-field">
-      <label class="form-label" for="studiesDomain">Domaine d'études</label>
-      <input class="form-input" formControlName="studiesDomain" id="studiesDomain" type="text">
-      <app-validation-message [control]="studiesDomain"></app-validation-message>
-    </div>
-    <div class="form-field">
-      <label class="form-label" for="studiesLevel">Niveau d'études</label>
-      <input class="form-input" formControlName="studiesLevel" id="studiesLevel" type="text">
-      <app-validation-message [control]="studiesLevel"></app-validation-message>
-    </div>
-  </div>
+  </app-ui-section>
 
-  <!-- Section Baccalauréat -->
-  <h3 class="section-title">Informations sur le Baccalauréat</h3>
-  <div class="form-grid">
-    <div class="form-field">
-      <label class="form-label" for="yearOfBac">Année d'obtention</label>
-      <input class="form-input" formControlName="yearOfBac" id="yearOfBac" type="text">
-      <app-validation-message [control]="yearOfBac"></app-validation-message>
+  <app-ui-section title="Historique et Implication" surface="plain" [divided]="true">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <app-ui-form-field label="Ancien établissement" htmlFor="legacyInstitution" [error]="getError('legacyInstitution')">
+        <input id="legacyInstitution" type="text" appUiControl formControlName="legacyInstitution" />
+      </app-ui-form-field>
+      <app-ui-form-field label="Cours AEMUD déjà suivis" htmlFor="aemudCourses" [error]="getError('aemudCourses')">
+        <input id="aemudCourses" type="text" appUiControl formControlName="aemudCourses" />
+      </app-ui-form-field>
+      <app-ui-form-field label="Autres formations pertinentes" htmlFor="otherCourses" [error]="getError('otherCourses')">
+        <input id="otherCourses" type="text" appUiControl formControlName="otherCourses" />
+      </app-ui-form-field>
+      <app-ui-form-field label="Activités AEMUD participées" htmlFor="participatedActivity" [error]="getError('participatedActivity')">
+        <input id="participatedActivity" type="text" appUiControl formControlName="participatedActivity" />
+      </app-ui-form-field>
+      <app-ui-form-field
+        label="Avez-vous déjà milité dans une organisation politique ?"
+        htmlFor="politicOrganisation"
+        [error]="getError('politicOrganisation')"
+        class="sm:col-span-2"
+      >
+        <input id="politicOrganisation" type="text" appUiControl formControlName="politicOrganisation" />
+      </app-ui-form-field>
     </div>
-    <div class="form-field">
-      <label class="form-label" for="bacSeries">Série</label>
-      <input class="form-input" formControlName="bacSeries" id="bacSeries" type="text">
-      <app-validation-message [control]="bacSeries"></app-validation-message>
-    </div>
-    <div class="form-field">
-      <label class="form-label" for="bacMention">Mention</label>
-      <input class="form-input" formControlName="bacMention" id="bacMention" type="text">
-      <app-validation-message [control]="bacMention"></app-validation-message>
-    </div>
-  </div>
-
-  <!-- Section Historique AEMUD et Autres -->
-  <h3 class="section-title">Historique et Implication</h3>
-  <div class="form-grid other-info-grid">
-    <div class="form-field">
-      <label class="form-label" for="legacyInstitution">Ancien établissement</label>
-      <input class="form-input" formControlName="legacyInstitution" id="legacyInstitution" type="text">
-    </div>
-    <div class="form-field">
-      <label class="form-label" for="aemudCourses">Cours AEMUD déjà suivis</label>
-      <input class="form-input" formControlName="aemudCourses" id="aemudCourses" type="text">
-    </div>
-    <div class="form-field">
-      <label class="form-label" for="otherCourses">Autres formations pertinentes</label>
-      <input class="form-input" formControlName="otherCourses" id="otherCourses" type="text">
-    </div>
-    <div class="form-field">
-      <label class="form-label" for="participatedActivity">Activités AEMUD auxquelles vous avez participé</label>
-      <input class="form-input" formControlName="participatedActivity" id="participatedActivity" type="text">
-    </div>
-    <div class="form-field full-width">
-      <label class="form-label" for="politicOrganisation">Avez-vous déjà milité dans une organisation politique
-        ?</label>
-      <input class="form-input" formControlName="politicOrganisation" id="politicOrganisation" type="text">
-    </div>
-  </div>
-
+  </app-ui-section>
 </div>

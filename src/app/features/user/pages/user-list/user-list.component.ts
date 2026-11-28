@@ -1,57 +1,112 @@
-import {Component, OnInit} from "@angular/core";
-import {CommonModule} from "@angular/common";
-import {FormBuilder, FormGroup, ReactiveFormsModule} from "@angular/forms";
-import {Router, RouterLink} from "@angular/router";
-import {UserResponseDto, UserSearchParams, UserService, UserStats} from "../../services/user.service";
-import {NotificationService} from "../../../../core/services/notification.service";
-import {SessionService} from "../../../../core/services/session.service";
-import {UserModel} from "../../../../core/models/user.model";
-
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import {
+  LucideCheck,
+  LucideEye,
+  LucideKeyRound,
+  LucideLock,
+  LucideLockOpen,
+  LucideRotateCcw,
+  LucideShieldCheck,
+  LucideUserPlus,
+  LucideUsers,
+} from '@lucide/angular';
+import { UserModel } from '../../../../core/models/user.model';
+import { SessionService } from '../../../../core/services/session.service';
+import { ToastService } from '../../../../core/services/toast.service';
+import {
+  UiAvatarComponent,
+  UiBadgeComponent,
+  UiBadgeVariant,
+  UiBreadcrumbItem,
+  UiButtonDirective,
+  UiDataTableComponent,
+  UiKpiCardComponent,
+  UiPageHeaderComponent,
+  UiPageShellComponent,
+  UiTableCellDirective,
+  UiTableColumn,
+  UiTableMobileCardDirective,
+} from '../../../../shared/ui';
+import { UserResponseDto, UserSearchParams, UserService, UserStats } from '../../services/user.service';
 
 @Component({
   selector: 'app-user-list',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    UiPageShellComponent,
+    UiPageHeaderComponent,
+    UiKpiCardComponent,
+    UiDataTableComponent,
+    UiTableCellDirective,
+    UiTableMobileCardDirective,
+    UiAvatarComponent,
+    UiBadgeComponent,
+    UiButtonDirective,
+    LucideUserPlus,
+    LucideUsers,
+    LucideShieldCheck,
+    LucideLock,
+    LucideLockOpen,
+    LucideCheck,
+    LucideRotateCcw,
+    LucideEye,
+    LucideKeyRound,
+  ],
   templateUrl: './user-list.component.html',
-  styleUrls: ['./user-list.component.scss']
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./user-list.component.scss'],
 })
 export class UserListComponent implements OnInit {
-
   filterForm!: FormGroup;
 
-  users: UserResponseDto[] = [];
-  loading = false;
-  errorMessage: string | null = null;
-  userStats: UserStats | null = null;
+  readonly users = signal<UserResponseDto[]>([]);
+  readonly loading = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+  readonly userStats = signal<UserStats | null>(null);
+  readonly searchKeyword = signal('');
 
   // Pagination
-  page = 1;
-  rpp = 10;
-  totalRecords = 0;
-  totalPages = 1;
+  readonly page = signal(1);
+  readonly rpp = signal(10);
+  readonly totalRecords = signal(0);
+  readonly totalPages = signal(1);
 
-  roleOptions = [
-    {value: 'USER', label: 'Utilisateur'},
-    {value: 'ADMIN', label: 'Administrateur'},
-    {value: 'SUPER_ADMIN', label: 'Super administrateur'},
-    {value: 'GUEST', label: 'Invité'},
+  readonly breadcrumbs: UiBreadcrumbItem[] = [
+    { label: 'Tableau de bord', link: '/members/dashboard' },
+    { label: 'Administration' },
+    { label: 'Utilisateurs' },
   ];
 
-  statusOptions = [
-    {value: 'all', label: 'Tous'},
-    {value: 'true', label: 'Oui'},
-    {value: 'false', label: 'Non'},
+  readonly columns: UiTableColumn[] = [
+    { key: 'user', label: 'Utilisateur' },
+    { key: 'roles', label: 'Rôles' },
+    { key: 'sectionScope', label: 'Périmètre' },
+    { key: 'status', label: 'Statut' },
+    { key: 'security', label: 'Sécurité' },
+    { key: 'memberId', label: 'Membre ID' },
+    { key: 'actions', label: 'Actions', align: 'right' },
+  ];
+
+  readonly roleOptions = [
+    { value: 'USER', label: 'Utilisateur' },
+    { value: 'SECRETAIRE_GENERAL', label: 'SG' },
+    { value: 'ADMIN', label: 'Amir / Admin' },
+    { value: 'SUPER_ADMIN', label: 'Super admin' },
+    { value: 'GUEST', label: 'Invité' },
   ];
 
   currentUser: UserModel | null = null;
 
-  constructor(
-    private fb: FormBuilder,
-    private userService: UserService,
-    private notificationService: NotificationService,
-    private router: Router,
-    private sessionService: SessionService,
-  ) {
+  private readonly fb = inject(FormBuilder);
+  private readonly userService = inject(UserService);
+  private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
+  private readonly sessionService = inject(SessionService);
+
+  constructor() {
     this.currentUser = this.sessionService.getCurrentUser();
   }
 
@@ -60,23 +115,22 @@ export class UserListComponent implements OnInit {
       return false;
     }
     if (user.id === this.currentUser.id) {
-      return false; // Can't lock yourself
+      return false;
     }
 
     const targetIsSuperAdmin = user.roles.includes('SUPER_ADMIN');
     if (targetIsSuperAdmin) {
-      return false; // No one can lock a SUPER_ADMIN
+      return false;
     }
 
-    const currentUserIsSuperAdmin = this.sessionService.isSuperAdmin();
-    if (currentUserIsSuperAdmin) {
-      return true; // SUPER_ADMIN can lock anyone (except other SUPER_ADMINs, handled above)
+    if (this.sessionService.isSuperAdmin()) {
+      return true;
     }
 
     const targetIsAdmin = user.roles.includes('ADMIN');
     const currentUserIsAdminOnly = this.sessionService.isAdmin() && !this.sessionService.isSuperAdmin();
     if (targetIsAdmin && currentUserIsAdminOnly) {
-      return false; // ADMIN can't lock another ADMIN
+      return false;
     }
 
     return true;
@@ -96,120 +150,143 @@ export class UserListComponent implements OnInit {
 
   loadStats(): void {
     this.userService.getUserStats().subscribe({
-      next: (response) => {
+      next: response => {
         if (response.data) {
-          this.userStats = response.data;
+          this.userStats.set(response.data);
         }
       },
-      error: (err) => {
-        console.error("Erreur lors du chargement des statistiques: ", err);
-        // On peut choisir de notifier l'utilisateur ou simplement de ne pas afficher les stats
-      }
+      error: err => {
+        console.error('Erreur lors du chargement des statistiques: ', err);
+      },
     });
   }
 
   loadUsers(): void {
-    this.loading = true;
-    this.errorMessage = null;
+    this.loading.set(true);
+    this.errorMessage.set(null);
 
     const params = this.buildSearchParams();
 
     this.userService.searchUsers(params).subscribe({
-      next: (response) => {
-        this.loading = false;
-        this.users = response.items || [];
-        this.totalRecords = response.records;
-        this.page = response.page;
-        this.totalPages = response.pages;
-        this.loadStats(); // Refresh stats when users list changes
+      next: response => {
+        this.loading.set(false);
+        this.users.set(response.items || []);
+        this.totalRecords.set(response.records);
+        this.page.set(response.page);
+        this.totalPages.set(response.pages);
+        this.loadStats();
       },
-      error: (err) => {
-        this.loading = false;
+      error: err => {
+        this.loading.set(false);
         console.error(err);
-        this.errorMessage = 'Erreur lors du chargement des utilisateurs.';
-      }
+        this.errorMessage.set('Erreur lors du chargement des utilisateurs.');
+      },
     });
   }
 
   applyFilters(): void {
-    this.page = 1;
+    this.page.set(1);
     this.loadUsers();
   }
 
   resetFilters(): void {
+    this.searchKeyword.set('');
     this.filterForm.reset({
       keyword: '',
       roles: [],
       locked: 'all',
       forcePasswordChange: 'all',
     });
-    this.page = 1;
+    this.page.set(1);
     this.loadUsers();
   }
 
   goToPage(page: number): void {
-    if (page < 1 || page > this.totalPages) {
+    if (page < 1 || page > this.totalPages()) {
       return;
     }
-    this.page = page;
+    this.page.set(page);
     this.loadUsers();
   }
 
-  goToUserDetails(user: UserResponseDto): void {
+  onPageSizeChange(newRpp: number): void {
+    this.rpp.set(newRpp);
+    this.page.set(1);
+    this.loadUsers();
+  }
+
+  goToUserDetails(user: UserResponseDto, event?: Event): void {
+    event?.stopPropagation();
     this.router.navigate(['/users/details', user.id]);
   }
 
-  toggleLock(user: UserResponseDto): void {
-    const action$ = user.locked ?
-      this.userService.unlockUser(user.id) :
-      this.userService.lockUser(user.id);
+  toggleLock(user: UserResponseDto, event?: Event): void {
+    event?.stopPropagation();
+    const action$ = user.locked
+      ? this.userService.unlockUser(user.id)
+      : this.userService.lockUser(user.id);
 
     action$.subscribe({
       next: () => {
-        this.notificationService.showSuccess(user.locked ? 'Utilisateur déverrouillé.' : 'Utilisateur verrouillé.');
+        this.toast.success(user.locked ? 'Utilisateur déverrouillé.' : 'Utilisateur verrouillé.');
         this.loadUsers();
       },
       error: () => {
-        this.notificationService.showError('Erreur lors de la mise à jour du statut de verrouillage.');
-      }
+        this.toast.error('Erreur lors de la mise à jour du statut de verrouillage.');
+      },
     });
   }
 
-  toggleForcePasswordChange(user: UserResponseDto): void {
+  toggleForcePasswordChange(user: UserResponseDto, event?: Event): void {
+    event?.stopPropagation();
     const newValue = !user.forcePasswordChange;
     this.userService.forcePasswordChange(user.id, newValue).subscribe({
       next: () => {
-        this.notificationService.showSuccess('Statut de changement de mot de passe mis à jour.');
+        this.toast.success('Statut de changement de mot de passe mis à jour.');
         this.loadUsers();
       },
       error: () => {
-        this.notificationService.showError('Erreur lors de la mise à jour du statut de changement de mot de passe.');
-      }
+        this.toast.error('Erreur lors de la mise à jour du statut de changement de mot de passe.');
+      },
     });
   }
 
-  toggleRole(role: string) {
-    const roles = this.filterForm.get('roles')?.value || [];
+  toggleRole(role: string): void {
+    const roles: string[] = this.filterForm.get('roles')?.value || [];
 
     if (roles.includes(role)) {
-      this.filterForm.get('roles')?.setValue(roles.filter((r: string) => r !== role));
+      this.filterForm.get('roles')?.setValue(roles.filter(r => r !== role));
     } else {
       this.filterForm.get('roles')?.setValue([...roles, role]);
     }
   }
 
   isRoleSelected(role: string): boolean {
-    const roles = this.filterForm.get('roles')?.value || [];
+    const roles: string[] = this.filterForm.get('roles')?.value || [];
     return roles.includes(role);
+  }
+
+  getRoleBadgeVariant(role: string): UiBadgeVariant {
+    switch (role) {
+      case 'SUPER_ADMIN':
+        return 'danger';
+      case 'ADMIN':
+        return 'gold';
+      case 'USER':
+        return 'brand';
+      default:
+        return 'neutral';
+    }
   }
 
   private buildSearchParams(): UserSearchParams {
     const formValue = this.filterForm.value;
+    const trimmedKeyword = this.searchKeyword().trim();
 
     const params: UserSearchParams = {
-      page: this.page,
-      rpp: this.rpp,
-      keyword: formValue.keyword || undefined,
+      page: this.page(),
+      rpp: this.rpp(),
+      keyword: trimmedKeyword || undefined,
       roles: formValue.roles && formValue.roles.length ? formValue.roles : undefined,
     };
 
@@ -223,5 +300,4 @@ export class UserListComponent implements OnInit {
 
     return params;
   }
-
 }

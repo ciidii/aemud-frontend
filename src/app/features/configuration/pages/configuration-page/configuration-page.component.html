@@ -1,65 +1,89 @@
-<div class="config-page-container p-4">
-  
-  <!-- Page Header -->
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-      <h2 class="fw-bold mb-1 config-title">Paramétrage de l'application</h2>
-      <p class="text-muted mb-0 config-subtitle">Gérez les configurations globales, les structures associatives et le moteur de formulaires.</p>
-    </div>
-  </div>
+<app-ui-page-shell size="default">
+  <!-- Zone 1 : En-tête unifié -->
+  <app-ui-page-header
+    page-header
+    [breadcrumbs]="breadcrumbs"
+    title="Paramétrage de l'application"
+    subtitle="Gérez les référentiels purs (bourses), le formulaire d'inscription, les paramètres système et le thème visuel."
+  />
 
-  <!-- Modern Pill Tabs -->
-  <div class="modern-tabs-wrapper mb-4">
-    <ul class="nav nav-pills custom-pill-tabs p-1 rounded-3" id="configTab" role="tablist">
-      <li class="nav-item" role="presentation">
-        <button class="nav-link active d-flex align-items-center gap-2" id="clubs-tab" data-bs-toggle="tab" data-bs-target="#clubs-tab-pane" type="button" role="tab" aria-controls="clubs-tab-pane" aria-selected="true">
-          <i class="bi bi-people-fill"></i>
-          <span>Clubs</span>
-        </button>
-      </li>
-      <li class="nav-item" role="presentation">
-        <button class="nav-link d-flex align-items-center gap-2" id="commissions-tab" data-bs-toggle="tab" data-bs-target="#commissions-tab-pane" type="button" role="tab" aria-controls="commissions-tab-pane" aria-selected="false">
-          <i class="bi bi-diagram-3-fill"></i>
-          <span>Commissions</span>
-        </button>
-      </li>
-      <li class="nav-item" role="presentation">
-        <button class="nav-link d-flex align-items-center gap-2" id="bourses-tab" data-bs-toggle="tab" data-bs-target="#bourses-tab-pane" type="button" role="tab" aria-controls="bourses-tab-pane" aria-selected="false">
-          <i class="bi bi-mortarboard-fill"></i>
-          <span>Bourses</span>
-        </button>
-      </li>
-      <li class="nav-item" role="presentation">
-        <button class="nav-link d-flex align-items-center gap-2" id="forms-tab" data-bs-toggle="tab" data-bs-target="#forms-tab-pane" type="button" role="tab" aria-controls="forms-tab-pane" aria-selected="false">
-          <i class="bi bi-ui-checks"></i>
-          <span>Formulaire & Recensement</span>
-        </button>
-      </li>
-      <li class="nav-item" role="presentation">
-        <button class="nav-link d-flex align-items-center gap-2" id="settings-tab" data-bs-toggle="tab" data-bs-target="#settings-tab-pane" type="button" role="tab" aria-controls="settings-tab-pane" aria-selected="false">
-          <i class="bi bi-gear-fill"></i>
-          <span>Frais & Paramètres SG</span>
-        </button>
-      </li>
-    </ul>
-  </div>
+  <!-- Zone 2 & 5 : Système d'Onglets Unifié -->
+  <app-ui-tabs
+    [(activeTab)]="activeTab"
+    variant="underline"
+    [keepAlive]="true"
+    ariaLabel="Sections de paramétrage"
+  >
+    <app-ui-tab id="bourses" label="Référentiels (Bourses)">
+      <ng-template appTabIcon><svg lucideAward [size]="15" /></ng-template>
+      <app-bourse-admin />
+    </app-ui-tab>
 
-  <!-- Tab Content Panes -->
-  <div class="tab-content config-tab-content bg-white rounded-4 p-4 shadow-sm border" id="configTabContent">
-    <div class="tab-pane fade show active" id="clubs-tab-pane" role="tabpanel" aria-labelledby="clubs-tab" tabindex="0">
-      <app-club-admin></app-club-admin>
-    </div>
-    <div class="tab-pane fade" id="commissions-tab-pane" role="tabpanel" aria-labelledby="commissions-tab" tabindex="0">
-      <app-commission-admin></app-commission-admin>
-    </div>
-    <div class="tab-pane fade" id="bourses-tab-pane" role="tabpanel" aria-labelledby="bourses-tab" tabindex="0">
-      <app-bourse-admin></app-bourse-admin>
-    </div>
-    <div class="tab-pane fade" id="forms-tab-pane" role="tabpanel" aria-labelledby="forms-tab" tabindex="0">
-      <app-form-schema-admin></app-form-schema-admin>
-    </div>
-    <div class="tab-pane fade" id="settings-tab-pane" role="tabpanel" aria-labelledby="settings-tab" tabindex="0">
-      <app-system-settings-admin></app-system-settings-admin>
-    </div>
-  </div>
-</div>
+    <app-ui-tab id="forms" label="Formulaire d'Inscription">
+      <ng-template appTabIcon><svg lucideClipboardList [size]="15" /></ng-template>
+      <app-form-schema-admin />
+    </app-ui-tab>
+
+    <app-ui-tab id="settings" label="Frais & Paramètres SG">
+      <ng-template appTabIcon><svg lucideSlidersHorizontal [size]="15" /></ng-template>
+      <app-system-settings-admin />
+    </app-ui-tab>
+
+    <app-ui-tab id="appearance" label="Apparence">
+      <ng-template appTabIcon><svg lucidePalette [size]="15" /></ng-template>
+      <app-ui-section
+        title="Apparence de l'interface"
+        subtitle="Choisissez le thème visuel appliqué à votre espace (préférence enregistrée sur cet appareil)."
+        surface="bordered"
+      >
+        <div class="grid grid-cols-1 @sm:grid-cols-2 gap-4 max-w-[680px]">
+          <button
+            type="button"
+            (click)="themeService.setTheme('light')"
+            class="text-left p-4 rounded-lg border-2 transition-all bg-surface cursor-pointer"
+            [class.border-brand]="themeService.theme() === 'light'"
+            [class.border-line]="themeService.theme() !== 'light'"
+          >
+            <div class="flex items-center justify-between mb-3">
+              <span class="inline-flex items-center gap-2 font-display font-bold text-base text-ink">
+                <svg lucideSun [size]="18" class="text-gold" />
+                <span>Mode Clair</span>
+              </span>
+              @if (themeService.theme() === 'light') {
+                <app-ui-badge variant="brand" size="sm">Actif</app-ui-badge>
+              }
+            </div>
+            <div class="rounded-md border border-[#dce4e4] bg-[#f6f8f8] p-3 flex flex-col gap-2">
+              <div class="h-2.5 w-20 rounded bg-[#1f7575]"></div>
+              <div class="h-2 w-full rounded bg-[#ffffff]"></div>
+              <div class="h-2 w-2/3 rounded bg-[#dce4e4]"></div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            (click)="themeService.setTheme('dark')"
+            class="text-left p-4 rounded-lg border-2 transition-all bg-surface cursor-pointer"
+            [class.border-brand]="themeService.theme() === 'dark'"
+            [class.border-line]="themeService.theme() !== 'dark'"
+          >
+            <div class="flex items-center justify-between mb-3">
+              <span class="inline-flex items-center gap-2 font-display font-bold text-base text-ink">
+                <svg lucideMoon [size]="18" class="text-teal-400" />
+                <span>Mode Sombre</span>
+              </span>
+              @if (themeService.theme() === 'dark') {
+                <app-ui-badge variant="brand" size="sm">Actif</app-ui-badge>
+              }
+            </div>
+            <div class="rounded-md border border-[#243838] bg-[#0a1111] p-3 flex flex-col gap-2">
+              <div class="h-2.5 w-20 rounded bg-[#2ba3a3]"></div>
+              <div class="h-2 w-full rounded bg-[#111c1c]"></div>
+              <div class="h-2 w-2/3 rounded bg-[#1b2b2b]"></div>
+            </div>
+          </button>
+        </div>
+      </app-ui-section>
+    </app-ui-tab>
+  </app-ui-tabs>
+</app-ui-page-shell>

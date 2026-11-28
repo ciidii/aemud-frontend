@@ -1,8 +1,7 @@
-import {Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
-import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
-import {CommonModule} from '@angular/common';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { UiButtonDirective, UiControlDirective, UiFormFieldComponent, UiModalComponent } from '../../../../../shared/ui';
 
-// Define the interface for the address data
 export interface AddressInfo {
   addressInDakar: string;
   addressToCampus: string;
@@ -10,22 +9,24 @@ export interface AddressInfo {
 
 @Component({
   selector: 'app-edit-address-info-modal',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule, UiModalComponent, UiFormFieldComponent, UiControlDirective, UiButtonDirective],
   templateUrl: './edit-address-info-modal.component.html',
-  styleUrls: ['./edit-address-info-modal.component.scss']
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: ['./edit-address-info-modal.component.scss'],
 })
 export class EditAddressInfoModalComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+
   @Input() initialData!: AddressInfo;
-  @Output() close = new EventEmitter<void>();
+  @Output() closed = new EventEmitter<void>();
   @Output() save = new EventEmitter<AddressInfo>();
+
   addressForm!: FormGroup;
-  private fb = inject(FormBuilder);
 
   ngOnInit(): void {
     this.addressForm = this.fb.group({
       addressInDakar: [this.initialData?.addressInDakar || '', Validators.required],
-      addressToCampus: [this.initialData?.addressToCampus || '', Validators.required]
+      addressToCampus: [this.initialData?.addressToCampus || '', Validators.required],
     });
   }
 
@@ -37,6 +38,6 @@ export class EditAddressInfoModalComponent implements OnInit {
   }
 
   onClose(): void {
-    this.close.emit();
+    this.closed.emit();
   }
 }

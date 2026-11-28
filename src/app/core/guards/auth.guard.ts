@@ -9,7 +9,7 @@ export const authGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
   return sessionService.isLoggedIn$.pipe(
     take(1),
-    map(isLoggedIn => isLoggedIn ? true : router.createUrlTree(["/login"])),
+    map(isLoggedIn => isLoggedIn ? true : router.createUrlTree(["/auth/login"])),
   )
 
 };

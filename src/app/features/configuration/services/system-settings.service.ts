@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {Injectable, inject} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {map} from 'rxjs/operators';
@@ -17,9 +17,8 @@ export interface SystemSettingModel {
   providedIn: 'root'
 })
 export class SystemSettingsService {
+  private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.API_URL}/settings`;
-
-  constructor(private http: HttpClient) {}
 
   getAllSettings(): Observable<SystemSettingModel[]> {
     return this.http.get<ResponseEntityApi<SystemSettingModel[]>>(this.apiUrl).pipe(

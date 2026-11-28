@@ -4,13 +4,12 @@ import {AppComponent} from './app/app.component';
 import {provideAnimations} from '@angular/platform-browser/animations';
 import {ToastrModule} from 'ngx-toastr';
 import {ReactiveFormsModule} from '@angular/forms';
-import {NgbModule} from '@ng-bootstrap/ng-bootstrap';
 import {bootstrapApplication, BrowserModule, Title} from '@angular/platform-browser';
-import {provideRouter, Router} from '@angular/router';
-import {APP_INITIALIZER, ErrorHandler, importProvidersFrom, LOCALE_ID} from '@angular/core';
+import {provideRouter, Router, withViewTransitions} from '@angular/router';
+import {APP_INITIALIZER, ErrorHandler, importProvidersFrom, LOCALE_ID, provideZoneChangeDetection} from '@angular/core';
 import {registerLocaleData} from "@angular/common";
 import localeFr from '@angular/common/locales/fr';
-import {provideHttpClient, withInterceptors} from '@angular/common/http';
+import {provideHttpClient, withInterceptors, withXhr} from '@angular/common/http';
 import {routes} from "./app/app-routing";
 import {authInterceptor} from "./app/core/interceptors/auth.interceptor";
 
@@ -32,7 +31,7 @@ Sentry.init({
 
 bootstrapApplication(AppComponent, {
   providers: [
-    importProvidersFrom(BrowserModule, NgbModule, ReactiveFormsModule, ToastrModule.forRoot()),
+    provideZoneChangeDetection(),importProvidersFrom(BrowserModule, ReactiveFormsModule, ToastrModule.forRoot()),
     {
       provide: ErrorHandler,
       useValue: Sentry.createErrorHandler({
@@ -52,8 +51,8 @@ bootstrapApplication(AppComponent, {
     {
       provide: Title
     },
-    provideHttpClient(withInterceptors([authInterceptor])),
-    provideRouter(routes),
+    provideHttpClient(withXhr(), withInterceptors([authInterceptor])),
+    provideRouter(routes, withViewTransitions()),
     provideAnimations(),
     {provide: LOCALE_ID, useValue: 'fr'}
   ]

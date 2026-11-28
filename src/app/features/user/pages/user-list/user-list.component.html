@@ -1,208 +1,352 @@
-<div class="user-list-container">
+<app-ui-page-shell size="default">
+  <!-- Zone 1 : En-tête unifié -->
+  <app-ui-page-header
+    page-header
+    [breadcrumbs]="breadcrumbs"
+    title="Gestion des Utilisateurs"
+    subtitle="Administrez les comptes, les accès et la sécurité de la plateforme."
+  >
+    <ng-container title-meta>
+      <app-ui-badge variant="brand" [dot]="true">
+        {{ totalRecords() }} utilisateur{{ totalRecords() > 1 ? 's' : '' }}
+      </app-ui-badge>
+    </ng-container>
 
-  <!-- Header Section -->
-  <div class="page-header">
-    <div class="header-content">
-      <div class="breadcrumbs">
-        <span>Tableau de bord</span>
-        <i class="bi bi-chevron-right"></i>
-        <span class="active">Utilisateurs</span>
-      </div>
-      <h1 class="page-title">Gestion des Utilisateurs</h1>
-      <p class="page-subtitle">Administrez les comptes, les accès et la sécurité de la plateforme.</p>
+    <div actions class="flex items-center gap-2 w-full @md:w-auto">
+      <a
+        routerLink="/users/add"
+        appUiButton
+        variant="primary"
+        size="sm"
+        class="w-full @md:w-auto"
+      >
+        <svg lucideUserPlus [size]="15" />
+        <span>Nouvel Utilisateur</span>
+      </a>
     </div>
+  </app-ui-page-header>
 
-    <button class="btn-create" routerLink="/users/add">
-      <i class="bi bi-plus-lg"></i>
-      <span>Nouvel Utilisateur</span>
-    </button>
+  <!-- Zone 2 : KPIs -->
+  <div page-summary class="grid grid-cols-1 @sm:grid-cols-3 gap-3">
+    @let stats = userStats();
+    <app-ui-kpi-card
+      label="Total Utilisateurs"
+      variant="highlight"
+      [value]="stats ? '' + stats.totalUsers : '--'"
+      subtext="Comptes enregistrés"
+    >
+      <span kpi-icon class="h-9 w-9 rounded-md bg-white/10 text-teal-100 inline-flex items-center justify-center">
+        <svg lucideUsers [size]="18" />
+      </span>
+    </app-ui-kpi-card>
+
+    <app-ui-kpi-card
+      label="Comptes Actifs"
+      [value]="stats ? '' + stats.activeUsers : '--'"
+      subtext="Accès autorisés"
+      trendTone="positive"
+    >
+      <span kpi-icon class="h-9 w-9 rounded-md bg-success-50 text-success-700 inline-flex items-center justify-center">
+        <svg lucideShieldCheck [size]="18" />
+      </span>
+    </app-ui-kpi-card>
+
+    <app-ui-kpi-card
+      label="Comptes Verrouillés"
+      [value]="stats ? '' + stats.lockedUsers : '--'"
+      subtext="Accès restreints"
+      trendTone="negative"
+    >
+      <span kpi-icon class="h-9 w-9 rounded-md bg-warning-50 text-warning-700 inline-flex items-center justify-center">
+        <svg lucideLock [size]="18" />
+      </span>
+    </app-ui-kpi-card>
   </div>
 
-  <!-- Quick Stats (Mocked for visual impact) -->
-  <div class="stats-grid">
-    <div class="stat-card">
-      <div class="stat-icon primary">
-        <i class="bi bi-people-fill"></i>
+  <!-- Zone 3 & 4 : Tableau / Liste Unifiée avec Recherche & Filtres Intégrés -->
+  <form [formGroup]="filterForm" (ngSubmit)="applyFilters()">
+    <app-ui-data-table
+      [items]="users()"
+      [columns]="columns"
+      [loading]="loading()"
+      [error]="errorMessage()"
+      [searchable]="true"
+      [(searchQuery)]="searchKeyword"
+      searchPlaceholder="Rechercher par email, nom..."
+      searchAriaLabel="Rechercher un utilisateur"
+      [pagination]="{
+        pageIndex: page(),
+        pageSize: rpp(),
+        totalItems: totalRecords(),
+        totalPages: totalPages()
+      }"
+      itemLabel="utilisateurs"
+      emptyTitle="Aucun utilisateur trouvé"
+      emptyDescription="Essayez de modifier vos filtres ou créez un nouvel utilisateur."
+      (searchSubmit)="applyFilters()"
+      (searchClear)="applyFilters()"
+      (rowClick)="goToUserDetails($event)"
+      (pageChange)="goToPage($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+      (retry)="loadUsers()"
+    >
+      <div table-filters class="flex flex-wrap items-center gap-1.5">
+        @for (role of roleOptions; track role.value) {
+          @let active = isRoleSelected(role.value);
+          <button
+            type="button"
+            (click)="toggleRole(role.value)"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer"
+            [class.bg-brand]="active"
+            [class.text-white]="active"
+            [class.border-brand]="active"
+            [class.bg-subtle]="!active"
+            [class.text-ink-muted]="!active"
+            [class.border-line]="!active"
+            [class.hover:text-ink]="!active"
+          >
+            @if (active) {
+              <svg lucideCheck [size]="12" />
+            }
+            <span>{{ role.label }}</span>
+          </button>
+        }
       </div>
-      <div class="stat-info">
-        <span class="stat-value">{{ userStats?.totalUsers ?? '--' }}</span>
-        <span class="stat-label">Total Utilisateurs</span>
-      </div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-icon success">
-        <i class="bi bi-shield-check"></i>
-      </div>
-      <div class="stat-info">
-        <span class="stat-value">{{ userStats?.activeUsers ?? '--' }}</span>
-        <span class="stat-label">Actifs</span>
-      </div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-icon warning">
-        <i class="bi bi-lock-fill"></i>
-      </div>
-      <div class="stat-info">
-        <span class="stat-value">{{ userStats?.lockedUsers ?? '--' }}</span>
-        <span class="stat-label">Verrouillés</span>
-      </div>
-    </div>
-  </div>
 
-  <!-- Filters Section -->
-  <div [formGroup]="filterForm" class="filters-section">
-    <div class="search-box">
-      <i class="bi bi-search search-icon"></i>
-      <input class="search-input" formControlName="keyword" placeholder="Rechercher par email, nom..." type="text"/>
-    </div>
+      <div table-toolbar-actions class="flex flex-wrap items-center gap-2">
+        <select
+          formControlName="locked"
+          aria-label="Filtrer par statut de verrouillage"
+          class="h-9 px-2.5 rounded-md border border-line-strong bg-surface text-xs font-medium text-ink focus:outline-none focus:border-brand"
+        >
+          <option value="all">Statut (Tous)</option>
+          <option value="true">Verrouillé</option>
+          <option value="false">Actif</option>
+        </select>
 
-    <div class="filters-row">
-      <div class="role-filters">
-        <span class="filter-label">Rôles :</span>
-        <div class="role-chips">
-          <div (click)="toggleRole(role.value)" *ngFor="let role of roleOptions" [class.active]="isRoleSelected(role.value)"
-               class="chip">
-            {{ role.label }}
-            <i *ngIf="isRoleSelected(role.value)" class="bi bi-check-lg"></i>
-          </div>
-        </div>
-      </div>
+        <select
+          formControlName="forcePasswordChange"
+          aria-label="Filtrer par changement de mot de passe"
+          class="h-9 px-2.5 rounded-md border border-line-strong bg-surface text-xs font-medium text-ink focus:outline-none focus:border-brand"
+        >
+          <option value="all">MDP (Tous)</option>
+          <option value="true">Doit changer</option>
+          <option value="false">À jour</option>
+        </select>
 
-      <div class="secondary-filters">
-        <div class="select-wrapper">
-          <select class="custom-select" formControlName="locked">
-            <option value="all">Statut (Tous)</option>
-            <option value="true">Verrouillé</option>
-            <option value="false">Actif</option>
-          </select>
-          <i class="bi bi-chevron-down select-icon"></i>
-        </div>
-
-        <div class="select-wrapper">
-          <select class="custom-select" formControlName="forcePasswordChange">
-            <option value="all">MDP (Tous)</option>
-            <option value="true">Doit changer</option>
-            <option value="false">À jour</option>
-          </select>
-          <i class="bi bi-chevron-down select-icon"></i>
-        </div>
-
-        <button (click)="resetFilters()" class="btn-reset" title="Réinitialiser les filtres">
-          <i class="bi bi-arrow-counterclockwise"></i>
+        <button
+          type="button"
+          appUiButton
+          variant="secondary"
+          size="icon"
+          (click)="resetFilters()"
+          title="Réinitialiser les filtres"
+          aria-label="Réinitialiser les filtres"
+        >
+          <svg lucideRotateCcw [size]="15" />
         </button>
 
-        <button (click)="applyFilters()" class="btn-filter-apply">
+        <button type="submit" appUiButton variant="primary" size="sm">
           Filtrer
         </button>
       </div>
-    </div>
-  </div>
+    <!-- Colonne Utilisateur -->
+    <ng-template appTableCell="user" let-user>
+      <div class="flex items-center gap-3 min-w-0">
+        <app-ui-avatar
+          [name]="user.username"
+          size="sm"
+          [status]="user.locked ? 'offline' : 'online'"
+        />
+        <div class="min-w-0">
+          <div class="font-display font-semibold text-sm text-ink truncate">{{ user.username }}</div>
+          <div class="text-[11px] font-mono text-ink-subtle truncate">ID: {{ user.id }}</div>
+        </div>
+      </div>
+    </ng-template>
 
-  <!-- Loading State -->
-  <div *ngIf="loading" class="loading-state">
-    <div class="spinner-border text-primary" role="status"></div>
-    <span class="loading-text">Chargement des utilisateurs...</span>
-  </div>
+    <!-- Colonne Rôles -->
+    <ng-template appTableCell="roles" let-user>
+      <div class="flex flex-wrap items-center gap-1">
+        @for (role of user.roles; track role) {
+          <app-ui-badge [variant]="getRoleBadgeVariant(role)" size="sm">
+            {{ role }}
+          </app-ui-badge>
+        }
+      </div>
+    </ng-template>
 
-  <!-- Error State -->
-  <div *ngIf="errorMessage && !loading" class="alert-box error">
-    <i class="bi bi-exclamation-triangle-fill"></i>
-    <span>{{ errorMessage }}</span>
-  </div>
+    <!-- Colonne Périmètre Section -->
+    <ng-template appTableCell="sectionScope" let-user>
+      <app-ui-badge
+        [variant]="user.sectionScope === 'GLOBAL' ? 'brand' : user.sectionScope === 'FEMININE' ? 'info' : 'neutral'"
+        size="sm"
+      >
+        {{ user.sectionScope === 'GLOBAL' ? 'Vue Globale' : user.sectionScope === 'FEMININE' ? 'Section Féminine' : 'Section Masculine' }}
+      </app-ui-badge>
+    </ng-template>
 
-  <!-- Data Table -->
-  <div *ngIf="!loading && users.length > 0" class="table-wrapper">
-    <table class="modern-table">
-      <thead>
-      <tr>
-        <th>Utilisateur</th>
-        <th>Rôles</th>
-        <th>Statut</th>
-        <th>Sécurité</th>
-        <th>Membre ID</th>
-        <th class="text-end">Actions</th>
-      </tr>
-      </thead>
-      <tbody>
-      <tr (click)="goToUserDetails(user)" *ngFor="let user of users" class="table-row">
-        <td>
-          <div class="user-profile">
-            <div class="avatar-circle">
-              {{ user.username.charAt(0).toUpperCase() }}
-              <div [class.offline]="user.locked" [class.online]="!user.locked" class="status-dot"></div>
-            </div>
-            <div class="user-details">
-              <span class="user-email">{{ user.username }}</span>
-              <span class="user-id">ID: {{ user.id }}</span>
-            </div>
-          </div>
-        </td>
-        <td>
-          <div class="roles-list">
-              <span *ngFor="let role of user.roles" [ngClass]="role" class="role-badge">
-                {{ role }}
-              </span>
-          </div>
-        </td>
-        <td>
-            <span [ngClass]="user.locked ? 'locked' : 'active'" class="status-badge">
-              <i [ngClass]="user.locked ? 'bi-lock-fill' : 'bi-check-circle-fill'" class="bi"></i>
-              {{ user.locked ? 'Verrouillé' : 'Actif' }}
-            </span>
-        </td>
-        <td>
-            <span [ngClass]="{'warning': user.forcePasswordChange, 'safe': !user.forcePasswordChange}"
-                  class="security-badge">
-              {{ user.forcePasswordChange ? 'Changement Requis' : 'Sécurisé' }}
-            </span>
-        </td>
-        <td class="text-muted">{{ user.memberId || '-' }}</td>
-        <td>
-          <div (click)="$event.stopPropagation()" class="actions-cell">
-            <button (click)="goToUserDetails(user)" class="btn-icon" title="Voir détails">
-              <i class="bi bi-eye"></i>
-            </button>
-            <button (click)="toggleLock(user)" [disabled]="!canLockOrUnlock(user)" [ngClass]="user.locked ? 'unlock' : 'lock'"
-                    [title]="user.locked ? 'Déverrouiller' : 'Verrouiller'"
-                    class="btn-icon">
-              <i [ngClass]="user.locked ? 'bi-unlock-fill' : 'bi-lock-fill'" class="bi"></i>
-            </button>
-            <button (click)="toggleForcePasswordChange(user)" class="btn-icon warning" title="Forcer changement MDP">
-              <i class="bi bi-key-fill"></i>
-            </button>
-          </div>
-        </td>
-      </tr>
-      </tbody>
-    </table>
+    <!-- Colonne Statut -->
+    <ng-template appTableCell="status" let-user>
+      <app-ui-badge [variant]="user.locked ? 'danger' : 'success'" [dot]="true">
+        {{ user.locked ? 'Verrouillé' : 'Actif' }}
+      </app-ui-badge>
+    </ng-template>
 
-    <!-- Pagination -->
-    <div class="pagination-bar">
-      <span class="pagination-info">
-        Affichage de <strong>{{ users.length }}</strong> sur <strong>{{ totalRecords }}</strong> utilisateurs
-      </span>
-      <div class="pagination-controls">
-        <button (click)="goToPage(page - 1)" [disabled]="page === 1" class="btn-page">
-          <i class="bi bi-chevron-left"></i>
+    <!-- Colonne Sécurité -->
+    <ng-template appTableCell="security" let-user>
+      <app-ui-badge [variant]="user.forcePasswordChange ? 'warning' : 'neutral'" size="sm">
+        {{ user.forcePasswordChange ? 'Changement requis' : 'Sécurisé' }}
+      </app-ui-badge>
+    </ng-template>
+
+    <!-- Colonne Membre ID -->
+    <ng-template appTableCell="memberId" let-user>
+      @if (user.memberId) {
+        <a
+          [routerLink]="['/members/details', user.memberId]"
+          (click)="$event.stopPropagation()"
+          class="text-xs font-mono font-medium text-brand hover:underline"
+          title="Ouvrir la fiche membre"
+        >
+          {{ user.memberId }}
+        </a>
+      } @else {
+        <span class="text-xs font-mono text-ink-subtle">—</span>
+      }
+    </ng-template>
+
+    <!-- Colonne Actions -->
+    <ng-template appTableCell="actions" let-user>
+      <div class="inline-flex items-center justify-end gap-1">
+        <button
+          type="button"
+          appUiButton
+          variant="ghost"
+          size="icon"
+          (click)="goToUserDetails(user, $event)"
+          title="Voir détails"
+          aria-label="Voir détails"
+        >
+          <svg lucideEye [size]="15" />
         </button>
-        <span class="page-indicator">Page {{ page }} / {{ totalPages }}</span>
-        <button (click)="goToPage(page + 1)" [disabled]="page === totalPages" class="btn-page">
-          <i class="bi bi-chevron-right"></i>
+
+        <button
+          type="button"
+          appUiButton
+          [variant]="user.locked ? 'accent' : 'ghost'"
+          size="icon"
+          [disabled]="!canLockOrUnlock(user)"
+          (click)="toggleLock(user, $event)"
+          [title]="user.locked ? 'Déverrouiller' : 'Verrouiller'"
+          [attr.aria-label]="user.locked ? 'Déverrouiller' : 'Verrouiller'"
+        >
+          @if (user.locked) {
+            <svg lucideLockOpen [size]="15" />
+          } @else {
+            <svg lucideLock [size]="15" />
+          }
+        </button>
+
+        <button
+          type="button"
+          appUiButton
+          variant="ghost"
+          size="icon"
+          (click)="toggleForcePasswordChange(user, $event)"
+          title="Forcer changement MDP"
+          aria-label="Forcer changement MDP"
+        >
+          <svg lucideKeyRound [size]="15" />
         </button>
       </div>
-    </div>
-  </div>
+    </ng-template>
 
-  <!-- Empty State -->
-  <div *ngIf="!loading && users.length === 0 && !errorMessage" class="empty-state">
-    <div class="empty-illustration">
-      <i class="bi bi-people"></i>
-    </div>
-    <h3>Aucun utilisateur trouvé</h3>
-    <p>Essayez de modifier vos filtres ou créez un nouvel utilisateur.</p>
-    <button class="btn-create-sm" routerLink="/users/add">
-      Ajouter un utilisateur
-    </button>
-  </div>
+    <!-- Vue Carte Mobile (< 768px) -->
+    <ng-template appTableMobileCard let-user>
+      <div class="flex flex-col gap-3">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <app-ui-avatar
+              [name]="user.username"
+              size="md"
+              [status]="user.locked ? 'offline' : 'online'"
+            />
+            <div class="min-w-0">
+              <div class="font-display font-bold text-sm text-ink truncate">{{ user.username }}</div>
+              <div class="text-[11px] font-mono text-ink-subtle truncate">ID: {{ user.id }}</div>
+            </div>
+          </div>
 
-</div>
+          <app-ui-badge [variant]="user.locked ? 'danger' : 'success'" [dot]="true" size="sm">
+            {{ user.locked ? 'Verrouillé' : 'Actif' }}
+          </app-ui-badge>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          @for (role of user.roles; track role) {
+            <app-ui-badge [variant]="getRoleBadgeVariant(role)" size="sm">
+              {{ role }}
+            </app-ui-badge>
+          }
+          <app-ui-badge [variant]="user.forcePasswordChange ? 'warning' : 'neutral'" size="sm">
+            {{ user.forcePasswordChange ? 'MDP à changer' : 'Sécurisé' }}
+          </app-ui-badge>
+        </div>
+
+        <div
+          class="pt-2 border-t border-line flex flex-wrap items-center justify-end gap-1.5"
+        >
+          <button
+            type="button"
+            appUiButton
+            variant="secondary"
+            size="sm"
+            (click)="goToUserDetails(user, $event)"
+          >
+            <svg lucideEye [size]="14" />
+            <span>Détails</span>
+          </button>
+
+          <button
+            type="button"
+            appUiButton
+            [variant]="user.locked ? 'accent' : 'ghost'"
+            size="icon"
+            [disabled]="!canLockOrUnlock(user)"
+            (click)="toggleLock(user, $event)"
+            [title]="user.locked ? 'Déverrouiller' : 'Verrouiller'"
+            [attr.aria-label]="user.locked ? 'Déverrouiller' : 'Verrouiller'"
+          >
+            @if (user.locked) {
+              <svg lucideLockOpen [size]="15" />
+            } @else {
+              <svg lucideLock [size]="15" />
+            }
+          </button>
+
+          <button
+            type="button"
+            appUiButton
+            variant="ghost"
+            size="icon"
+            (click)="toggleForcePasswordChange(user, $event)"
+            title="Forcer changement MDP"
+            aria-label="Forcer changement MDP"
+          >
+            <svg lucideKeyRound [size]="15" />
+          </button>
+        </div>
+      </div>
+    </ng-template>
+
+    <!-- Actions Empty State -->
+    <div empty-actions>
+      <a routerLink="/users/add" appUiButton variant="primary" size="sm">
+        <svg lucideUserPlus [size]="15" />
+        <span>Ajouter un utilisateur</span>
+      </a>
+    </div>
+  </app-ui-data-table>
+  </form>
+</app-ui-page-shell>

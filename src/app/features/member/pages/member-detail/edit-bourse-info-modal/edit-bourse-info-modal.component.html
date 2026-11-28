@@ -1,29 +1,48 @@
-<div (click)="onClose()" class="modal-backdrop"></div>
-<div class="modal-content">
-  <div class="modal-header">
-    <h3 class="modal-title">Modifier la Bourse</h3>
-    <button (click)="onClose()" aria-label="Close" class="btn-close">
-      <i class="bi bi-x-lg"></i>
-    </button>
-  </div>
-  <form (ngSubmit)="onSave()" [formGroup]="bourseForm">
-    <div class="modal-body">
-      <div class="form-grid">
-        <div class="form-field">
-          <label for="lebelle">Libellé de la bourse</label>
-          <input class="form-input" formControlName="lebelle" id="lebelle" placeholder="Ex: Bourse d'excellence...">
-        </div>
-        <div class="form-field">
-          <label for="montant">Montant (XOF)</label>
-          <input class="form-input" formControlName="montant" id="montant" placeholder="Ex: 50000" type="number">
-        </div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button (click)="onClose()" class="btn btn-secondary" type="button">Annuler</button>
-      <button [disabled]="!bourseForm.valid" class="btn btn-primary" type="submit">
-        <i class="bi bi-check-circle"></i> Enregistrer les modifications
-      </button>
-    </div>
+<app-ui-modal
+  [open]="true"
+  title="Modifier la Bourse"
+  subtitle="Ajustez le libellé et le montant alloué."
+  size="md"
+  (closed)="onClose()"
+>
+  <form [formGroup]="bourseForm" (ngSubmit)="onSave()" class="flex flex-col gap-4">
+    <app-ui-form-field
+      label="Libellé de la bourse"
+      htmlFor="lebelle"
+      [required]="true"
+      [error]="bourseForm.get('lebelle')?.invalid && bourseForm.get('lebelle')?.touched ? 'Le libellé est requis.' : null"
+    >
+      <input
+        id="lebelle"
+        appUiControl
+        formControlName="lebelle"
+        placeholder="Ex: Bourse d'excellence..."
+      />
+    </app-ui-form-field>
+
+    <app-ui-form-field
+      label="Montant (XOF)"
+      htmlFor="montant"
+      [required]="true"
+      [error]="bourseForm.get('montant')?.invalid && bourseForm.get('montant')?.touched ? 'Montant invalide.' : null"
+    >
+      <input
+        id="montant"
+        type="number"
+        appUiControl
+        formControlName="montant"
+        placeholder="Ex: 50000"
+        class="font-mono"
+      />
+    </app-ui-form-field>
   </form>
-</div>
+
+  <ng-container modal-footer>
+    <button type="button" appUiButton variant="secondary" size="sm" (click)="onClose()">
+      Annuler
+    </button>
+    <button type="button" appUiButton variant="primary" size="sm" [disabled]="bourseForm.invalid" (click)="onSave()">
+      Enregistrer les modifications
+    </button>
+  </ng-container>
+</app-ui-modal>

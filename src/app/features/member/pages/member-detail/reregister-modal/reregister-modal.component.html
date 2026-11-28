@@ -1,51 +1,59 @@
-<div (click)="close.emit()" class="modal-overlay">
-  <div (click)="$event.stopPropagation()" class="modal-container">
-    <div class="modal-header">
-      <h5 class="modal-title">Réinscrire le Membre</h5>
-      <button (click)="close.emit()" aria-label="Close" class="btn-close" type="button">
-        <i class="bi bi-x-lg"></i>
-      </button>
-    </div>
-    <div class="modal-body">
-      <form [formGroup]="reregisterForm">
-        <!-- Phase Selector -->
-        <div class="form-group">
-          <label for="phase">Phase d'inscription</label>
-          <select class="form-select" formControlName="phaseId" id="phase">
-            <option [ngValue]="null" disabled>Sélectionner une phase</option>
-                                <ng-container *ngFor="let mandat of availableMandats">
-                                  <optgroup [label]="mandat.nom + ' (' + getPeriodeStatus(mandat) + ')'">
-                                    <option *ngFor="let phase of mandat.phases"
-                                            [value]="phase.id"
-                                            [disabled]="getPeriodeStatus(mandat) === 'FUTURE' || phase.status === 'FUTURE'">
-                                      {{ phase.nom }}
-                                    </option>
-                                  </optgroup>
-                                </ng-container>          </select>
-        </div>
+<app-ui-modal
+  [open]="true"
+  title="Réinscrire le Membre"
+  subtitle="Sélectionnez la phase cible et l'état du règlement."
+  size="md"
+  (closed)="onClose()"
+>
+  <form [formGroup]="reregisterForm" (ngSubmit)="onSave()" class="flex flex-col gap-4">
+    <app-ui-form-field label="Phase d'inscription" htmlFor="phase" [required]="true">
+      <select id="phase" appUiControl formControlName="phaseId">
+        <option [ngValue]="null" disabled>Sélectionner une phase</option>
+        @for (mandat of availableMandats; track mandat.id) {
+          <optgroup [label]="mandat.nom + ' (' + getPeriodeStatus(mandat) + ')'">
+            @for (phase of mandat.phases; track phase.id) {
+              <option
+                [value]="phase.id"
+                [disabled]="getPeriodeStatus(mandat) === 'FUTURE' || phase.status === 'FUTURE'"
+              >
+                {{ phase.nom }}
+              </option>
+            }
+          </optgroup>
+        }
+      </select>
+    </app-ui-form-field>
 
-        <!-- Registration Type -->
-        <div class="form-group">
-          <label for="registrationType">Type d'inscription</label>
-          <select class="form-select" formControlName="registrationType" id="registrationType">
-            <option *ngFor="let type of registrationTypes" [value]="type">{{ type }}</option>
-          </select>
-        </div>
+    <app-ui-form-field label="Type d'inscription" htmlFor="registrationType" [required]="true">
+      <select id="registrationType" appUiControl formControlName="registrationType">
+        @for (type of registrationTypes; track type) {
+          <option [value]="type">{{ type }}</option>
+        }
+      </select>
+    </app-ui-form-field>
 
-        <!-- Payment Status -->
-        <div class="form-check">
-          <input class="form-check-input" formControlName="statusPayment" id="statusPayment" type="checkbox">
-          <label class="form-check-label" for="statusPayment">
-            Paiement de la cotisation effectué
-          </label>
-        </div>
-      </form>
-    </div>
-    <div class="modal-footer">
-      <button (click)="close.emit()" class="btn btn-secondary" type="button">Annuler</button>
-      <button (click)="onSave()" [disabled]="reregisterForm.invalid" class="btn btn-primary" type="button">
-        Enregistrer
-      </button>
-    </div>
-  </div>
-</div>
+    <app-ui-switch
+      inputId="statusPayment"
+      formControlName="statusPayment"
+      surface="bordered"
+      label="Frais d'inscription déjà réglés"
+      description="Activez si le paiement a déjà été encaissé."
+    />
+  </form>
+
+  <ng-container modal-footer>
+    <button type="button" appUiButton variant="secondary" size="sm" (click)="onClose()">
+      Annuler
+    </button>
+    <button
+      type="button"
+      appUiButton
+      variant="primary"
+      size="sm"
+      [disabled]="reregisterForm.invalid"
+      (click)="onSave()"
+    >
+      Enregistrer
+    </button>
+  </ng-container>
+</app-ui-modal>

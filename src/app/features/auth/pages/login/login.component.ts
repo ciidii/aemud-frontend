@@ -1,34 +1,57 @@
-import {Component, inject, OnInit} from '@angular/core';
-import {FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators} from "@angular/forms";
-import {Router, RouterLink} from "@angular/router";
-import {AuthHttpService} from "../../services/auth-http.service";
-import {AsyncPipe, NgIf} from "@angular/common";
-import {BehaviorSubject, finalize, switchMap} from "rxjs";
-import {UserModel} from "../../../../core/models/user.model";
-import {FormErrorService} from "../../../../core/services/form-error.service";
-import {ValidationMessageComponent} from "../../../../shared/components/validation-message/validation-message.component";
+import { AsyncPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { LucideEye, LucideEyeOff } from '@lucide/angular';
+import { BehaviorSubject, finalize, switchMap } from 'rxjs';
+import { FormErrorService } from '../../../../core/services/form-error.service';
+import { SessionService } from '../../../../core/services/session.service';
+import { ToastService } from '../../../../core/services/toast.service';
+import {
+  ValidationMessageComponent,
+} from '../../../../shared/components/validation-message/validation-message.component';
+import { UiButtonDirective, UiCardComponent, UiFormFieldComponent } from '../../../../shared/ui';
+import { AuthHttpService } from '../../services/auth-http.service';
 
 @Component({
   selector: 'app-login',
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss'],
-  standalone: true,
-  imports: [FormsModule, ReactiveFormsModule, NgIf, RouterLink, AsyncPipe, ValidationMessageComponent]
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    FormsModule,
+    ReactiveFormsModule,
+    RouterLink,
+    AsyncPipe,
+    ValidationMessageComponent,
+    UiCardComponent,
+    UiFormFieldComponent,
+    UiButtonDirective,
+    LucideEye,
+    LucideEyeOff,
+  ],
 })
 export class LoginComponent implements OnInit {
   formGroup!: FormGroup;
   private formBuilder = inject(FormBuilder);
   private authService = inject(AuthHttpService);
+  private sessionService = inject(SessionService);
+  private toast = inject(ToastService);
   private router = inject(Router);
   private formErrorService = inject(FormErrorService);
   private _loading = new BehaviorSubject<boolean>(false);
   loading$ = this._loading.asObservable();
+  readonly showPassword = signal(false);
 
   ngOnInit(): void {
     this.formGroup = this.formBuilder.group({
       username: ['', [Validators.required]],
-      password: ['', [Validators.required]]
+      password: ['', [Validators.required]],
     });
+  }
+
+  togglePasswordVisibility(): void {
+    this.showPassword.update(v => !v);
   }
 
   handleLogin(): void {
@@ -37,26 +60,35 @@ export class LoginComponent implements OnInit {
       return;
     }
     this._loading.next(true);
-    this.authService.login(this.formGroup.value).pipe(
-      switchMap(() => this.authService.getMe()),
-      finalize(() => this._loading.next(false))
-    ).subscribe({
-      next: (user) => {
-        if (user.forcePasswordChange) {
-          this.router.navigateByUrl('auth/first-connection-password');
-        } else if (user.locked) {
-          // This case should ideally be handled by a 4xx error on login,
-          // but we keep it as a safeguard.
-          this.formErrorService.handleServerErrors({
-            error: {message: "Votre compte est verrouillé."}
-          } as any, this.formGroup);
-        } else {
-          this.router.navigateByUrl('members/list-members');
-        }
-      },
-      error: (err) => {
-        this.formErrorService.handleServerErrors(err, this.formGroup);
-      }
-    });
+    this.authService
+      .login(this.formGroup.value)
+      .pipe(
+        switchMap(() => this.authService.getMe()),
+        finalize(() => this._loading.next(false))
+      )
+      .subscribe({
+        next: user => {
+          if (user.forcePasswordChange) {
+            this.router.navigateByUrl('auth/first-connection-password');
+          } else if (user.locked) {
+            this.formErrorService.handleServerErrors(
+              {
+                error: { message: 'Votre compte est verrouillé.' },
+              } as any,
+              this.formGroup
+            );
+          } else {
+            const roleLabel = this.sessionService.getRoleLabel(user.roles);
+            const scopeLabel = this.sessionService.getSectionLabel();
+            this.toast.success(
+              `Bienvenue ${user.username} — ${roleLabel} (${scopeLabel})`
+            );
+            this.router.navigateByUrl('members/list-members');
+          }
+        },
+        error: err => {
+          this.formErrorService.handleServerErrors(err, this.formGroup);
+        },
+      });
   }
 }

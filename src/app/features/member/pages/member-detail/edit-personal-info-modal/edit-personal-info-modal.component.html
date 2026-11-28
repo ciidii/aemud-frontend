@@ -1,14 +1,20 @@
-<div (click)="onClose()" class="modal-backdrop"></div>
-<div class="modal-content">
-  <div class="modal-header">
-    <h3>Modifier les Informations Personnelles</h3>
-    <button (click)="onClose()" class="btn-close">&times;</button>
-  </div>
-  <div [formGroup]="editForm" class="modal-body">
-    <app-personal-info-form formControlName="personalInfo"></app-personal-info-form>
-  </div>
-  <div class="modal-footer">
-    <button (click)="onClose()" class="btn btn-secondary">Annuler</button>
-    <button (click)="onSave()" [disabled]="editForm.invalid" class="btn btn-primary">Enregistrer</button>
-  </div>
-</div>
+<app-ui-modal
+  [open]="true"
+  title="Modifier les Informations Personnelles"
+  subtitle="Mettez à jour l'état civil du membre."
+  size="lg"
+  (closed)="onClose()"
+>
+  <form [formGroup]="editForm" (ngSubmit)="onSave()">
+    <app-personal-info-form formControlName="personalInfo" />
+  </form>
+
+  <ng-container modal-footer>
+    <button type="button" appUiButton variant="secondary" size="sm" (click)="onClose()">
+      Annuler
+    </button>
+    <button type="button" appUiButton variant="primary" size="sm" [disabled]="editForm.invalid" (click)="onSave()">
+      Enregistrer
+    </button>
+  </ng-container>
+</app-ui-modal>

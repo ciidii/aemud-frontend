@@ -19,8 +19,9 @@ export const routes: Routes = [
       {
         path: 'mandats',
         loadChildren: () => import('./features/mandate/mandate.routes').then(m => m.MANDATE_ROUTES),
-        canActivate: [authGuard],
+        canActivate: [authGuard, roleGuard],
         title: 'Gouvernance & Mandats',
+        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.SECRETAIRE_GENERAL, Role.USER]}
       },
       {
         path: 'periode-mandats',
@@ -30,43 +31,37 @@ export const routes: Routes = [
       {
         path: 'phases',
         loadChildren: () => import('./features/configuration/phase/phase.routes').then(m => m.PHASE_ROUTES),
-        canActivate: [authGuard],
-        title: 'Gestion des Phases'
+        canActivate: [authGuard, roleGuard],
+        title: 'Gestion des Phases',
+        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.SECRETAIRE_GENERAL, Role.USER]}
       },
       {
         path: 'shared',
         loadChildren: () => import('./shared/shared.routes').then(m => m.SHARED_ROUTES),
-        canActivate: [authGuard],
+        canActivate: [authGuard, roleGuard],
         title: 'Accueil',
-        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.USER]}
+        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.SECRETAIRE_GENERAL, Role.USER]}
       },
       {
         path: 'members',
         loadChildren: () => import('./features/member/member.routes').then(m => m.MEMBER_ROUTES),
         title: 'Membres',
-        canActivate: [authGuard],
-        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.USER]}
+        canActivate: [authGuard, roleGuard],
+        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.SECRETAIRE_GENERAL, Role.USER]}
       },
       {
         path: 'configurations',
         loadChildren: () => import('./features/configuration/config.routes').then(m => m.CONFIG_ROUTES),
-        canActivate: [authGuard],
-        title: 'engagements',
-        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.USER]}
+        canActivate: [authGuard, roleGuard],
+        title: 'Paramétrage',
+        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.SECRETAIRE_GENERAL, Role.USER]}
       },
       {
-        path: 'contributions',
-        loadChildren: () => import('./features/contribution/contribution.route').then(m => m.CONTRIBUTION_ROUTES),
-        canActivate: [authGuard],
-        title: 'Contributions',
-        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.USER]}
-      },
-      {
-        path: 'notifications',
-        loadChildren: () => import('./features/notification/notification.route').then(m => m.NOTIFICATIONS_ROUTES),
-        canActivate: [authGuard],
-        title: 'Notifications',
-        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.USER]}
+        path: 'organisation',
+        loadChildren: () => import('./features/organisation/organisation.routes').then(m => m.ORGANISATION_ROUTES),
+        canActivate: [authGuard, roleGuard],
+        title: 'Organisation associative',
+        data: {roles: [Role.SUPER_ADMIN, Role.ADMIN, Role.SECRETAIRE_GENERAL, Role.USER]}
       },
       {
         path: 'users',
@@ -78,9 +73,12 @@ export const routes: Routes = [
     ]
   },
   {
-    path: 'census',
-    loadComponent: () => import('./features/census/pages/census-page/census-page.component').then(m => m.CensusPageComponent),
-    title: 'Grand Recensement & Alumni AEMUD',
+    path: 'design-system',
+    loadComponent: () =>
+      import('./shared/pages/design-system-showcase/design-system-showcase.component').then(
+        m => m.DesignSystemShowcaseComponent
+      ),
+    title: 'Design System Lab — AEMUD',
   },
   {
     path: 'auth',

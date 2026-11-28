@@ -1,207 +1,366 @@
-<div *ngIf="user; else loadingOrError" class="user-details-container">
-
-  <!-- Header -->
-  <div class="page-header">
-    <button class="btn-back" routerLink="/users">
-      <i class="bi bi-arrow-left"></i>
-    </button>
-    <div class="header-content">
-      <h1 class="page-title">Détails de l'utilisateur</h1>
-      <p class="page-subtitle">Gérez les informations et les accès de {{ user.username }}</p>
-    </div>
-  </div>
-
-  <div class="details-layout">
-    <!-- Left Sidebar: Profile Card -->
-    <aside class="sidebar">
-      <div class="profile-card">
-        <div class="profile-header">
-          <div class="avatar-large">
-            {{ user.username.charAt(0).toUpperCase() }}
-          </div>
-          <h2 class="profile-name">{{ user.username }}</h2>
-          <span class="profile-id">ID: {{ user.id }}</span>
-        </div>
-
-        <div class="profile-status">
-          <div [class.active]="!user.locked" [class.locked]="user.locked" class="status-item">
-            <i [class.bi-check-circle-fill]="!user.locked" [class.bi-lock-fill]="user.locked"
-               class="bi"></i>
-            {{ user.locked ? 'Compte Verrouillé' : 'Compte Actif' }}
-          </div>
-          <div *ngIf="user.forcePasswordChange" class="status-item warning">
-            <i class="bi bi-exclamation-triangle-fill"></i>
-            Changement MDP requis
-          </div>
-        </div>
-
-        <div class="profile-actions">
-          <button (click)="toggleLock()" [class.btn-lock]="!user.locked" [class.btn-unlock]="user.locked"
-                  [disabled]="!canLockOrUnlockOrChangePassword()" class="btn-action">
-            <i [class.bi-lock-fill]="!user.locked" [class.bi-unlock-fill]="user.locked" class="bi"></i>
-            {{ user.locked ? 'Déverrouiller le compte' : 'Verrouiller le compte' }}
-          </button>
-          <button [class.btn-lock]="!user.locked" [class.btn-unlock]="user.locked"
-                  [disabled]="canLockOrUnlockOrChangePassword()"  (click)="openPasswordModal()" class="btn-action btn-password">
-            <i class="bi bi-key-fill"></i>
-            Changer le mot de passe
-          </button>
-          <button *ngIf="isSuperAdmin" (click)="openDeleteModal()" class="btn-action btn-danger">
-            <i class="bi bi-trash-fill"></i>
-            Supprimer l'utilisateur
-          </button>
-        </div>
+<app-ui-page-shell size="default">
+  @if (loading()) {
+    <div class="flex flex-col gap-5">
+      <div class="rounded-lg border border-line bg-surface p-4">
+        <app-ui-skeleton variant="text" [lines]="2" />
       </div>
-    </aside>
-
-    <!-- Main Content -->
-    <main class="main-content">
-
-      <!-- Member Link Section -->
-      <section class="info-section">
-        <div class="section-title">
-          <i class="bi bi-person-badge"></i>
-          Membre Associé
-        </div>
-
-        <div class="member-link-card">
-          <div class="card-header">Fiche Membre Liée</div>
-          <div class="member-preview">
-            <div class="member-info">
-              <span class="member-name">Membre #{{ user.username }}</span>
-              <span class="member-email">ID: {{ user.memberId }}</span>
-            </div>
-            <!-- Link to member details if available -->
-            <a (click)="redirectToMemberDetail(user.memberId)" class="btn-icon-link" title="Voir la fiche membre">
-              <i class="bi bi-box-arrow-up-right"></i>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <!-- Roles Section -->
-      <section class="info-section">
-
-        <!-- Header section -->
-        <div class="section-title d-flex align-items-center justify-content-between mb-3">
-          <div class="d-flex align-items-center gap-2">
-            <i class="bi bi-shield-check"></i>
-            <span>Rôles & Permissions</span>
-          </div>
-
-          <button class="btn btn-sm btn-secondary d-flex align-items-center gap-1" (click)="onRoleModify(user.id)">
-            <i class="bi bi-pencil-fill"></i>
-            Modifier
-          </button>
-        </div>
-
-        <!-- Content -->
-        <div class="roles-list">
-          <div *ngFor="let role of user.roles" [ngClass]="role" class="role-card">
-            <div class="role-icon">
-              <i [ngClass]="getRoleIcon(role)" class="bi"></i>
-            </div>
-            <div class="role-details">
-              <span class="role-name">{{ getRoleLabel(role) }}</span>
-              <span class="role-desc">{{ getRoleDescription(role) }}</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-
-      <!-- System Info Section -->
-      <section class="info-section">
-        <div class="section-title">
-          <i class="bi bi-cpu"></i>
-          Informations Système
-        </div>
-
-        <div class="info-grid">
-          <div class="info-item">
-            <label>Dernière Connexion</label>
-            <span>{{ formatLoginTime(user.userLoginHistoryDTO?.loginTime) }}</span>
-          </div>
-          <div class="info-item">
-            <label>IP Enregistrée</label>
-            <span>{{ user.userLoginHistoryDTO?.ipAddress ?? '--' }}</span>
-          </div>
-          <div class="info-item">
-            <label>User Agent</label>
-            <span>{{ simplifyUserAgent(user.userLoginHistoryDTO?.userAgent) }}</span>
-          </div>
-        </div>
-      </section>
-
-    </main>
-  </div>
-
-</div>
-
-<!-- Loading & Error States -->
-<ng-template #loadingOrError>
-  <div *ngIf="loading" class="loading-container">
-    <div class="spinner"></div>
-    <p>Chargement du profil...</p>
-  </div>
-
-  <div *ngIf="error && !loading" class="error-container">
-    <i class="bi bi-emoji-frown"></i>
-    <p>{{ error }}</p>
-    <button class="btn-retry" routerLink="/users">Retour à la liste</button>
-  </div>
-</ng-template>
-
-<!-- Password Change Modal -->
-<div (click)="closePasswordModal()" *ngIf="showPasswordModal" class="modal-overlay">
-  <div (click)="$event.stopPropagation()" class="modal-container">
-    <div class="modal-header">
-      <h3>Changer le mot de passe</h3>
-      <button (click)="closePasswordModal()" class="btn-close"><i class="bi bi-x-lg"></i></button>
-    </div>
-
-    <div [formGroup]="passwordForm" class="modal-body">
-      <div class="form-group">
-        <label>Ancien mot de passe</label>
-        <input [class.has-error]="passwordForm.get('oldPassword')?.invalid && passwordForm.get('oldPassword')?.touched" class="form-input" formControlName="oldPassword"
-               type="password">
-        <span *ngIf="passwordForm.get('oldPassword')?.hasError('minlength')" class="error-text">
-                    6 caractères minimum requis.
-                </span>
-      </div><div class="form-group">
-        <label>Nouveau mot de passe</label>
-        <input [class.has-error]="passwordForm.get('password')?.invalid && passwordForm.get('password')?.touched" class="form-input" formControlName="password"
-               type="password">
-        <span *ngIf="passwordForm.get('password')?.hasError('minlength')" class="error-text">
-                    6 caractères minimum requis.
-                </span>
-      </div>
-
-      <div class="form-group">
-        <label>Confirmer le mot de passe</label>
-        <input [class.has-error]="passwordForm.hasError('mismatch') && passwordForm.get('confirmPassword')?.touched" class="form-input" formControlName="confirmPassword"
-               type="password">
-        <span *ngIf="passwordForm.hasError('mismatch')" class="error-text">
-                    Les mots de passe ne correspondent pas.
-                </span>
+      <div class="rounded-lg border border-line bg-surface p-4">
+        <app-ui-skeleton variant="text" [lines]="5" />
       </div>
     </div>
+  } @else if (error()) {
+    <app-ui-error-state
+      title="Utilisateur introuvable"
+      [message]="error()!"
+      (retry)="retryLoad()"
+    />
+    <div class="flex justify-center">
+      <a routerLink="/users" appUiButton variant="secondary" size="sm">
+        <svg lucideArrowLeft [size]="15" />
+        <span>Retour à la liste</span>
+      </a>
+    </div>
+  } @else if (user(); as u) {
+    <!-- Zone 1 : En-tête unifié avec avatar & actions compte -->
+    <app-ui-page-header
+      page-header
+      eyebrow="Retour aux utilisateurs"
+      backLink="/users"
+      [breadcrumbs]="breadcrumbs()"
+      [title]="u.username"
+      subtitle="Gérez les informations, rôles et accès de ce compte utilisateur."
+    >
+      <ng-container title-meta>
+        <app-ui-avatar [name]="u.username" size="sm" [status]="u.locked ? 'offline' : 'online'" />
+        <app-ui-badge [variant]="u.locked ? 'danger' : 'success'" [dot]="true">
+          {{ u.locked ? 'Compte Verrouillé' : 'Compte Actif' }}
+        </app-ui-badge>
+        <app-ui-badge [variant]="u.sectionScope === 'GLOBAL' ? 'brand' : u.sectionScope === 'FEMININE' ? 'info' : 'neutral'" size="sm">
+          {{ u.sectionScope === 'GLOBAL' ? 'Vue Globale' : u.sectionScope === 'FEMININE' ? 'Section Féminine' : 'Section Masculine' }}
+        </app-ui-badge>
+        @if (u.forcePasswordChange) {
+          <app-ui-badge variant="warning">Changement MDP requis</app-ui-badge>
+        }
+      </ng-container>
 
-    <div class="modal-footer">
-      <button (click)="closePasswordModal()" class="btn-cancel">Annuler</button>
-      <button (click)="submitPasswordChange()" [disabled]="passwordForm.invalid || passwordLoading"
-              class="btn-submit">
-        <span *ngIf="passwordLoading" class="spin"></span>
-        {{ passwordLoading ? 'Enregistrement...' : 'Enregistrer' }}
-      </button>
+      <div actions class="flex flex-wrap items-center gap-2 w-full @md:w-auto">
+        <button
+          type="button"
+          appUiButton
+          [variant]="u.locked ? 'accent' : 'secondary'"
+          size="sm"
+          [disabled]="!canLockOrUnlockOrChangePassword()"
+          (click)="toggleLock()"
+        >
+          @if (u.locked) {
+            <svg lucideLockOpen [size]="14" />
+            <span>Déverrouiller</span>
+          } @else {
+            <svg lucideLock [size]="14" />
+            <span>Verrouiller</span>
+          }
+        </button>
+
+        @if (canChangePassword()) {
+          <button
+            type="button"
+            appUiButton
+            variant="secondary"
+            size="sm"
+            (click)="openPasswordModal()"
+          >
+            <svg lucideKeyRound [size]="14" />
+            <span>Mot de passe</span>
+          </button>
+        }
+
+        @if (isSuperAdmin()) {
+          <button
+            type="button"
+            appUiButton
+            variant="danger-soft"
+            size="icon"
+            (click)="openDeleteModal()"
+            title="Supprimer l'utilisateur"
+            aria-label="Supprimer l'utilisateur"
+          >
+            <svg lucideTrash [size]="14" />
+          </button>
+        }
+      </div>
+    </app-ui-page-header>
+
+    <!-- Bandeau d'alerte sécurité si applicable -->
+    <div class="flex flex-col gap-4">
+      @if (u.locked) {
+        <app-ui-callout tone="danger" title="Compte actuellement verrouillé">
+          <span>Cet utilisateur ne peut plus se connecter tant que son accès n'est pas rétabli.</span>
+        </app-ui-callout>
+      } @else if (u.forcePasswordChange) {
+        <app-ui-callout tone="warning" title="Réinitialisation du mot de passe requise">
+          <span>L'utilisateur devra définir un nouveau mot de passe lors de sa prochaine connexion.</span>
+        </app-ui-callout>
+      }
+
+      <!-- Dossier Épuré en Onglets -->
+      <app-ui-tabs
+        [(activeTab)]="activeTab"
+        variant="underline"
+        ariaLabel="Détails du compte utilisateur"
+      >
+        <!-- Onglet 1 : Compte, Membre & Rôles -->
+        <app-ui-tab id="compte" label="Compte & Rôles">
+          <ng-template appTabIcon><svg lucideUserCheck [size]="15" /></ng-template>
+
+          <div class="rounded-lg border border-line bg-surface p-4 @md:p-6 flex flex-col gap-6">
+            <app-ui-section title="Informations du Compte" surface="plain">
+              <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+                <svg lucideUserCheck [size]="16" />
+              </span>
+
+              <app-ui-description-list layout="rows">
+                <app-ui-description-item label="Nom d'utilisateur" [value]="u.username" />
+                <app-ui-description-item label="Identifiant compte" [value]="u.id" [mono]="true" [copyable]="true" />
+                <app-ui-description-item label="Membre associé">
+                  @if (u.memberId) {
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-mono text-xs text-ink">{{ u.memberId }}</span>
+                      <button
+                        type="button"
+                        appUiButton
+                        variant="secondary"
+                        size="sm"
+                        (click)="redirectToMemberDetail(u.memberId)"
+                        title="Voir la fiche membre"
+                      >
+                        <span>Voir la fiche membre</span>
+                        <svg lucideExternalLink [size]="13" />
+                      </button>
+                    </div>
+                  } @else {
+                    <span class="text-ink-subtle italic">Aucun membre rattaché</span>
+                  }
+                </app-ui-description-item>
+              </app-ui-description-list>
+            </app-ui-section>
+
+            <app-ui-section title="Rôles & Permissions" surface="plain">
+              <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+                <svg lucideShieldCheck [size]="16" />
+              </span>
+
+              @if (isSuperAdmin()) {
+                <button
+                  section-actions
+                  type="button"
+                  appUiButton
+                  variant="secondary"
+                  size="sm"
+                  (click)="onRoleModify(u.id)"
+                >
+                  <svg lucidePencil [size]="14" />
+                  <span>Modifier</span>
+                </button>
+              }
+
+              <app-ui-list variant="divided" [bordered]="false">
+                @for (role of u.roles; track role) {
+                  <app-ui-list-row [title]="getRoleLabel(role)" [subtitle]="getRoleDescription(role)">
+                    <span
+                      row-leading
+                      class="h-8 w-8 rounded-md bg-subtle border border-line text-brand inline-flex items-center justify-center"
+                    >
+                      @switch (role) {
+                        @case ('ADMIN') {
+                          <svg lucideShieldLock [size]="15" />
+                        }
+                        @case ('SUPER_ADMIN') {
+                          <svg lucideShield [size]="15" />
+                        }
+                        @case ('GUEST') {
+                          <svg lucideEye [size]="15" />
+                        }
+                        @default {
+                          <svg lucideUser [size]="15" />
+                        }
+                      }
+                    </span>
+
+                    <app-ui-badge row-meta variant="brand" size="sm">{{ role }}</app-ui-badge>
+                  </app-ui-list-row>
+                }
+              </app-ui-list>
+            </app-ui-section>
+          </div>
+        </app-ui-tab>
+
+        <!-- Onglet 2 : Activité & Sécurité Système -->
+        <app-ui-tab id="systeme" label="Activité & Sécurité">
+          <ng-template appTabIcon><svg lucideCpu [size]="15" /></ng-template>
+
+          <div class="rounded-lg border border-line bg-surface p-4 @md:p-6 flex flex-col gap-6">
+            <app-ui-section
+              title="Dernière Activité Enregistrée"
+              subtitle="Télémétrie issue du dernier accès authentifié."
+              surface="plain"
+            >
+              <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+                <svg lucideCpu [size]="16" />
+              </span>
+
+              <app-ui-description-list layout="rows">
+                <app-ui-description-item
+                  label="Dernière connexion"
+                  [value]="formatLoginTime(u.userLoginHistoryDTO?.loginTime)"
+                />
+                <app-ui-description-item
+                  label="Adresse IP"
+                  [value]="u.userLoginHistoryDTO?.ipAddress || null"
+                  emptyText="--"
+                  [mono]="true"
+                />
+                <app-ui-description-item
+                  label="Appareil / Navigateur"
+                  [value]="simplifyUserAgent(u.userLoginHistoryDTO?.userAgent)"
+                />
+              </app-ui-description-list>
+            </app-ui-section>
+
+            <app-ui-section title="Contrôles de Sécurité" surface="plain">
+              <app-ui-description-list layout="rows">
+                <app-ui-description-item label="Verrouillage">
+                  <app-ui-badge [variant]="u.locked ? 'danger' : 'success'" size="sm">
+                    {{ u.locked ? 'Verrouillé' : 'Actif' }}
+                  </app-ui-badge>
+                </app-ui-description-item>
+                <app-ui-description-item label="Politique mot de passe">
+                  <app-ui-badge [variant]="u.forcePasswordChange ? 'warning' : 'neutral'" size="sm">
+                    {{ u.forcePasswordChange ? 'Changement obligatoire au prochain login' : 'Standard' }}
+                  </app-ui-badge>
+                </app-ui-description-item>
+              </app-ui-description-list>
+            </app-ui-section>
+          </div>
+        </app-ui-tab>
+      </app-ui-tabs>
+    </div>
+  }
+</app-ui-page-shell>
+
+<!-- Modale / Bottom Sheet : Changement de mot de passe -->
+@if (showPasswordModal()) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
+    (click)="$event.target === $event.currentTarget && closePasswordModal()"
+    (keydown.escape)="closePasswordModal()"
+  >
+    <div class="w-full md:max-w-[460px]">
+      <app-ui-dialog-shell
+        title="Changer le mot de passe"
+        subtitle="Sécurisez ce compte avec un nouveau mot de passe."
+      >
+        <form [formGroup]="passwordForm" (ngSubmit)="submitPasswordChange()" class="flex flex-col gap-4">
+          <app-ui-form-field
+            label="Ancien mot de passe"
+            htmlFor="oldPassword"
+            [required]="true"
+            [error]="passwordForm.get('oldPassword')?.hasError('minlength') ? '6 caractères minimum requis.' : null"
+          >
+            <input
+              id="oldPassword"
+              type="password"
+              formControlName="oldPassword"
+              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
+            />
+          </app-ui-form-field>
+
+          <app-ui-form-field
+            label="Nouveau mot de passe"
+            htmlFor="password"
+            [required]="true"
+            [error]="passwordForm.get('password')?.hasError('minlength') ? '6 caractères minimum requis.' : null"
+          >
+            <input
+              id="password"
+              type="password"
+              formControlName="password"
+              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
+            />
+          </app-ui-form-field>
+
+          <app-ui-form-field
+            label="Confirmer le mot de passe"
+            htmlFor="confirmPassword"
+            [required]="true"
+            [error]="passwordForm.hasError('mismatch') && passwordForm.get('confirmPassword')?.touched ? 'Les mots de passe ne correspondent pas.' : null"
+          >
+            <input
+              id="confirmPassword"
+              type="password"
+              formControlName="confirmPassword"
+              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
+            />
+          </app-ui-form-field>
+        </form>
+
+        <ng-container dialog-footer>
+          <button type="button" appUiButton variant="secondary" size="sm" (click)="closePasswordModal()">
+            Annuler
+          </button>
+          <button
+            type="button"
+            appUiButton
+            variant="primary"
+            size="sm"
+            [loading]="passwordLoading()"
+            [disabled]="passwordForm.invalid"
+            (click)="submitPasswordChange()"
+          >
+            <svg lucideCheck [size]="14" />
+            <span>Enregistrer</span>
+          </button>
+        </ng-container>
+      </app-ui-dialog-shell>
     </div>
   </div>
-</div>
+}
 
-<!-- Delete Confirmation Modal -->
-<app-confirm-delete-modal
-  *ngIf="showDeleteModal"
-  (close)="closeDeleteModal()"
-  (confirm)="confirmDelete()"
-  [itemCount]="1">
-</app-confirm-delete-modal>
+<!-- Modale Confirmation Suppression Utilisateur -->
+@if (showDeleteModal()) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
+    (click)="$event.target === $event.currentTarget && closeDeleteModal()"
+    (keydown.escape)="closeDeleteModal()"
+  >
+    <div class="w-full md:max-w-[440px]">
+      <app-ui-dialog-shell title="Supprimer l'utilisateur" subtitle="Cette action est irréversible.">
+        <p class="text-sm text-ink-muted m-0 leading-relaxed">
+          Confirmez-vous la suppression définitive du compte
+          <strong class="text-ink">{{ user()?.username }}</strong> ?
+        </p>
+
+        <ng-container dialog-footer>
+          <button type="button" appUiButton variant="secondary" size="sm" (click)="closeDeleteModal()">
+            Annuler
+          </button>
+          <button
+            type="button"
+            appUiButton
+            variant="danger"
+            size="sm"
+            [loading]="isDeleting()"
+            (click)="confirmDelete()"
+          >
+            Supprimer
+          </button>
+        </ng-container>
+      </app-ui-dialog-shell>
+    </div>
+  </div>
+}

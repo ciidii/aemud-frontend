@@ -1,13 +1,13 @@
-import {Component, Input} from '@angular/core';
-import {CommonModule} from "@angular/common";
+import {ChangeDetectionStrategy, Component, Input} from '@angular/core';
+
 import {AbstractControl} from "@angular/forms";
 
 @Component({
-  selector: 'app-validation-message',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './validation-message.component.html',
-  styleUrls: ['./validation-message.component.scss']
+    selector: 'app-validation-message',
+    imports: [],
+    templateUrl: './validation-message.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrls: ['./validation-message.component.scss']
 })
 export class ValidationMessageComponent {
 

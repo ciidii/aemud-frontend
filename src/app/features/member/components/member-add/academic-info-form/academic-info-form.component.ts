@@ -1,4 +1,4 @@
-import {Component, forwardRef, OnInit} from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, forwardRef, inject } from '@angular/core';
 import {
   AbstractControl,
   ControlValueAccessor,
@@ -9,121 +9,95 @@ import {
   ReactiveFormsModule,
   ValidationErrors,
   Validator,
-  Validators
-} from "@angular/forms";
-import {CommonModule} from "@angular/common";
-import {
-  ValidationMessageComponent
-} from "../../../../../shared/components/validation-message/validation-message.component";
+  Validators,
+} from '@angular/forms';
+import { Subscription } from 'rxjs';
+import { UiControlDirective, UiFormFieldComponent, UiSectionComponent } from '../../../../../shared/ui';
 
 @Component({
   selector: 'app-academic-info-form',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ValidationMessageComponent],
+  imports: [ReactiveFormsModule, UiSectionComponent, UiFormFieldComponent, UiControlDirective],
   templateUrl: './academic-info-form.component.html',
   styleUrls: ['./academic-info-form.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => AcademicInfoFormComponent),
-      multi: true
+      multi: true,
     },
     {
       provide: NG_VALIDATORS,
       useExisting: forwardRef(() => AcademicInfoFormComponent),
-      multi: true
-    }
-  ]
+      multi: true,
+    },
+  ],
 })
-export class AcademicInfoFormComponent implements ControlValueAccessor, OnInit, Validator {
+export class AcademicInfoFormComponent implements ControlValueAccessor, OnInit, OnDestroy, Validator {
+  private readonly fb = inject(FormBuilder);
+  private sub?: Subscription;
+
   academicInfoForm!: FormGroup;
-
-  constructor(private fb: FormBuilder) {
-  }
-
-  get institutionName() {
-    return this.academicInfoForm.get('institutionName');
-  }
-
-  get studiesDomain() {
-    return this.academicInfoForm.get('studiesDomain');
-  }
-
-  get studiesLevel() {
-    return this.academicInfoForm.get('studiesLevel');
-  }
-
-  get bacSeries() {
-    return this.academicInfoForm.get('bacSeries');
-  }
-
-  get bacMention() {
-    return this.academicInfoForm.get('bacMention');
-  }
-
-  get yearOfBac() {
-    return this.academicInfoForm.get('yearOfBac');
-  }
-
-  get legacyInstitution() {
-    return this.academicInfoForm.get('legacyInstitution');
-  }
-
-  get aemudCourses() {
-    return this.academicInfoForm.get('aemudCourses');
-  }
-
-  get otherCourses() {
-    return this.academicInfoForm.get('otherCourses');
-  }
-
-  get participatedActivity() {
-    return this.academicInfoForm.get('participatedActivity');
-  }
-
-  get politicOrganisation() {
-    return this.academicInfoForm.get('politicOrganisation');
-  }
-
-  onTouched: () => void = () => {
-  };
+  private onTouched?: () => void;
 
   ngOnInit(): void {
     this.academicInfoForm = this.fb.group({
-      // Infos Académiques Actuelles
       institutionName: ['', [Validators.required, Validators.minLength(3)]],
       studiesDomain: ['', [Validators.required, Validators.minLength(3)]],
       studiesLevel: ['', [Validators.required, Validators.minLength(3)]],
-      // Infos BAC
       bacSeries: ['', [Validators.required, Validators.minLength(3)]],
       bacMention: ['', [Validators.required, Validators.minLength(3)]],
       yearOfBac: ['', Validators.required],
-      // Infos AEMUD et autres
       legacyInstitution: ['', Validators.minLength(3)],
       aemudCourses: ['', Validators.minLength(3)],
       otherCourses: ['', Validators.minLength(3)],
       participatedActivity: ['', Validators.minLength(3)],
-      politicOrganisation: ['', Validators.minLength(3)]
+      politicOrganisation: ['', Validators.minLength(3)],
     });
   }
 
-  writeValue(val: any): void {
-    val && this.academicInfoForm.patchValue(val, {emitEvent: false});
+  ngOnDestroy(): void {
+    this.sub?.unsubscribe();
   }
 
-  registerOnChange(fn: any): void {
-    this.academicInfoForm.valueChanges.subscribe(fn);
+  getError(controlName: string): string | null {
+    const ctrl = this.academicInfoForm?.get(controlName);
+    if (!ctrl || !ctrl.invalid || (!ctrl.dirty && !ctrl.touched)) return null;
+    if (ctrl.hasError('required')) return 'Ce champ est requis.';
+    if (ctrl.hasError('minlength')) {
+      return `Minimum ${ctrl.getError('minlength')?.requiredLength ?? 3} caractères requis.`;
+    }
+    return 'Valeur invalide.';
   }
 
-  registerOnTouched(fn: any): void {
+  writeValue(val: Record<string, unknown> | null): void {
+    if (val && this.academicInfoForm) {
+      this.academicInfoForm.patchValue(val, { emitEvent: false });
+    }
+  }
+
+  registerOnChange(fn: (val: Record<string, unknown>) => void): void {
+    this.sub?.unsubscribe();
+    this.sub = this.academicInfoForm.valueChanges.subscribe(fn);
+  }
+
+  registerOnTouched(fn: () => void): void {
     this.onTouched = fn;
   }
 
-  setDisabledState?(isDisabled: boolean): void {
-    isDisabled ? this.academicInfoForm.disable() : this.academicInfoForm.enable();
+  markTouched(): void {
+    this.onTouched?.();
   }
 
-  validate(control: AbstractControl): ValidationErrors | null {
-    return this.academicInfoForm.valid ? null : {invalid: true};
+  setDisabledState(isDisabled: boolean): void {
+    if (isDisabled) {
+      this.academicInfoForm.disable();
+    } else {
+      this.academicInfoForm.enable();
+    }
+  }
+
+  validate(_control: AbstractControl): ValidationErrors | null {
+    return this.academicInfoForm?.valid ? null : { invalid: true };
   }
 }

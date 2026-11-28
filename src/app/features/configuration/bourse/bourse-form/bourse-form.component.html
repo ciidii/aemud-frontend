@@ -1,23 +1,55 @@
-<form [formGroup]="bourseForm" (ngSubmit)="onSubmit()">
-  <div class="modal-body">
-    <p class="text-muted fst-italic">Les champs marqués d'un <span class="required-asterisk">*</span> sont obligatoires.</p>
-    <div class="form-floating mb-3">
-      <input type="text" class="form-control" id="libelle" placeholder="Type de bourse" formControlName="libelle">
-      <label for="libelle">Type de bourse <span class="required-asterisk">*</span></label>
-      <app-validation-message [control]="bourseForm.get('libelle')!"></app-validation-message>
-    </div>
-    <div class="form-floating">
-      <input type="number" class="form-control" id="montant" placeholder="Montant" formControlName="montant">
-      <label for="montant">Montant (XAF) <span class="required-asterisk">*</span></label>
-      <app-validation-message [control]="bourseForm.get('montant')!"></app-validation-message>
-    </div>
-  </div>
-  <div class="modal-footer">
-    <button type="button" class="btn btn-secondary" (click)="closeModal.emit()">Annuler</button>
-    <button type="submit" class="btn btn-primary" [disabled]="bourseForm.invalid">
-      <span *ngIf="isSaving" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-      <span role="status" *ngIf="isSaving"> Enregistrement...</span>
-      <span *ngIf="!isSaving">Enregistrer</span>
+<form [formGroup]="bourseForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
+  <p class="text-xs text-ink-muted m-0">
+    Les champs marqués d'un <span class="text-danger-500 font-semibold">*</span> sont obligatoires.
+  </p>
+
+  <app-ui-form-field
+    label="Type de bourse"
+    htmlFor="bourseLibelleInput"
+    [required]="true"
+    [error]="getError('libelle')"
+  >
+    <input
+      id="bourseLibelleInput"
+      appUiControl
+      [state]="getError('libelle') ? 'invalid' : 'default'"
+      type="text"
+      formControlName="libelle"
+      placeholder="Ex: Bourse entière, Demi-bourse..."
+    />
+  </app-ui-form-field>
+
+  <app-ui-form-field
+    label="Montant (XAF)"
+    htmlFor="bourseMontantInput"
+    [required]="true"
+    [error]="getError('montant')"
+  >
+    <input
+      id="bourseMontantInput"
+      appUiControl
+      [state]="getError('montant') ? 'invalid' : 'default'"
+      type="number"
+      min="1"
+      formControlName="montant"
+      placeholder="Ex: 40000"
+      class="font-mono font-semibold"
+    />
+  </app-ui-form-field>
+
+  <div class="pt-3 border-t border-line flex flex-wrap items-center justify-end gap-2">
+    <button type="button" appUiButton variant="secondary" size="sm" (click)="closeModal.emit()">
+      Annuler
+    </button>
+    <button
+      type="submit"
+      appUiButton
+      variant="primary"
+      size="sm"
+      [loading]="isSaving"
+      [disabled]="bourseForm.invalid"
+    >
+      <span>{{ isSaving ? 'Enregistrement...' : 'Enregistrer' }}</span>
     </button>
   </div>
 </form>
