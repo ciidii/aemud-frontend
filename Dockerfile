@@ -21,7 +21,7 @@ FROM nginx:1.27-alpine AS runtime
 COPY default.conf /etc/nginx/conf.d/default.conf
 
 # Copy compiled static assets from build stage
-COPY --from=build /app/dist/amued-frontend /usr/share/nginx/html
+COPY --from=build /app/dist/amued-frontend/browser /usr/share/nginx/html
 
 EXPOSE 80
 
