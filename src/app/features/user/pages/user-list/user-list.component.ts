@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import {ChangeDetectionStrategy, Component, inject, OnInit, signal} from '@angular/core';
+import {FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
+import {Router, RouterLink} from '@angular/router';
 import {
   LucideCheck,
   LucideEye,
@@ -12,9 +12,9 @@ import {
   LucideUserPlus,
   LucideUsers,
 } from '@lucide/angular';
-import { UserModel } from '../../../../core/models/user.model';
-import { SessionService } from '../../../../core/services/session.service';
-import { ToastService } from '../../../../core/services/toast.service';
+import {UserModel} from '../../../../core/models/user.model';
+import {SessionService} from '../../../../core/services/session.service';
+import {ToastService} from '../../../../core/services/toast.service';
 import {
   UiAvatarComponent,
   UiBadgeComponent,
@@ -29,7 +29,8 @@ import {
   UiTableColumn,
   UiTableMobileCardDirective,
 } from '../../../../shared/ui';
-import { UserResponseDto, UserSearchParams, UserService, UserStats } from '../../services/user.service';
+import {RoleHttpService} from '../../services/role.service';
+import {UserResponseDto, UserSearchParams, UserService, UserStats} from '../../services/user.service';
 
 @Component({
   selector: 'app-user-list',
@@ -75,7 +76,6 @@ export class UserListComponent implements OnInit {
   readonly totalPages = signal(1);
 
   readonly breadcrumbs: UiBreadcrumbItem[] = [
-    { label: 'Tableau de bord', link: '/members/dashboard' },
     { label: 'Administration' },
     { label: 'Utilisateurs' },
   ];
@@ -90,11 +90,12 @@ export class UserListComponent implements OnInit {
     { key: 'actions', label: 'Actions', align: 'right' },
   ];
 
-  readonly roleOptions = [
+  roleOptions = [
     { value: 'USER', label: 'Utilisateur' },
     { value: 'SECRETAIRE_GENERAL', label: 'SG' },
     { value: 'ADMIN', label: 'Amir / Admin' },
-    { value: 'SUPER_ADMIN', label: 'Super admin' },
+    { value: 'OPERATEUR_SAISIE', label: 'Opérateur saisie' },
+    { value: 'RESPONSABLE_STRUCTURE', label: 'Responsable' },
     { value: 'GUEST', label: 'Invité' },
   ];
 
@@ -102,6 +103,7 @@ export class UserListComponent implements OnInit {
 
   private readonly fb = inject(FormBuilder);
   private readonly userService = inject(UserService);
+  private readonly roleHttp = inject(RoleHttpService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly sessionService = inject(SessionService);
@@ -110,8 +112,12 @@ export class UserListComponent implements OnInit {
     this.currentUser = this.sessionService.getCurrentUser();
   }
 
+  canCreateUser(): boolean {
+    return this.sessionService.canCreateUser();
+  }
+
   canLockOrUnlock(user: UserResponseDto): boolean {
-    if (!this.currentUser) {
+    if (!this.currentUser || !this.sessionService.hasPermission('USER_MANAGE')) {
       return false;
     }
     if (user.id === this.currentUser.id) {
@@ -144,8 +150,25 @@ export class UserListComponent implements OnInit {
       forcePasswordChange: ['all'],
     });
 
+    this.loadRolesFilter();
     this.loadUsers();
     this.loadStats();
+  }
+
+  private loadRolesFilter(): void {
+    this.roleHttp.getRoles().subscribe({
+      next: res => {
+        if (res.data && res.data.length > 0) {
+          this.roleOptions = res.data.map(r => ({
+            value: r.name,
+            label: r.name === 'SECRETAIRE_GENERAL' ? 'SG' : r.name,
+          }));
+        }
+      },
+      error: () => {
+        // Fallback conservé sur roleOptions par défaut
+      },
+    });
   }
 
   loadStats(): void {
@@ -231,8 +254,8 @@ export class UserListComponent implements OnInit {
         this.toast.success(user.locked ? 'Utilisateur déverrouillé.' : 'Utilisateur verrouillé.');
         this.loadUsers();
       },
-      error: () => {
-        this.toast.error('Erreur lors de la mise à jour du statut de verrouillage.');
+      error: (err: unknown) => {
+        this.toast.fromApiError(err, 'Erreur lors de la mise à jour du statut de verrouillage.');
       },
     });
   }
@@ -245,8 +268,8 @@ export class UserListComponent implements OnInit {
         this.toast.success('Statut de changement de mot de passe mis à jour.');
         this.loadUsers();
       },
-      error: () => {
-        this.toast.error('Erreur lors de la mise à jour du statut de changement de mot de passe.');
+      error: (err: unknown) => {
+        this.toast.fromApiError(err, 'Erreur lors de la mise à jour du statut de changement de mot de passe.');
       },
     });
   }

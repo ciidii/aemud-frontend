@@ -1,7 +1,17 @@
-import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {DatePipe} from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal
+} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
+import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {
   LucideArrowLeft,
   LucideCheck,
@@ -11,7 +21,10 @@ import {
   LucideKeyRound,
   LucideLock,
   LucideLockOpen,
+  LucideMinus,
   LucidePencil,
+  LucidePlus,
+  LucideRotateCcw,
   LucideShield,
   LucideShieldCheck,
   LucideShieldLock,
@@ -19,10 +32,17 @@ import {
   LucideUser,
   LucideUserCheck,
 } from '@lucide/angular';
-import { UAParser } from 'ua-parser-js';
-import { UserModel } from '../../../../core/models/user.model';
-import { SessionService } from '../../../../core/services/session.service';
-import { ToastService } from '../../../../core/services/toast.service';
+import {UAParser} from 'ua-parser-js';
+import {
+  PermissionDto,
+  PermissionOverrideEffect,
+  UserModel,
+  UserPermissionOverrideDto,
+} from '../../../../core/models/user.model';
+import {FormErrorService} from '../../../../core/services/form-error.service';
+import {SessionService} from '../../../../core/services/session.service';
+import {ToastService} from '../../../../core/services/toast.service';
+import {getControlError, hasControlError, passwordMatchValidator,} from '../../../../core/utils/form-error.utils';
 import {
   UiAvatarComponent,
   UiBadgeComponent,
@@ -44,7 +64,8 @@ import {
   UiTabIconDirective,
   UiTabsComponent,
 } from '../../../../shared/ui';
-import { UserResponseDto, UserService } from '../../services/user.service';
+import {RoleHttpService} from '../../services/role.service';
+import {UserResponseDto, UserService} from '../../services/user.service';
 
 @Component({
   selector: 'app-user-details',
@@ -84,6 +105,9 @@ import { UserResponseDto, UserService } from '../../services/user.service';
     LucideShield,
     LucideEye,
     LucideCheck,
+    LucidePlus,
+    LucideMinus,
+    LucideRotateCcw,
   ],
   templateUrl: './user-details.component.html',
   styleUrls: ['./user-details.component.scss'],
@@ -100,13 +124,68 @@ export class UserDetailsComponent implements OnInit {
   readonly passwordLoading = signal(false);
   readonly isDeleting = signal(false);
   readonly isSuperAdmin = signal(false);
+  readonly canManageUsers = signal(false);
+  readonly canManageStatus = signal(false);
+  readonly canAssignRoles = signal(false);
+  readonly canDeleteUsers = signal(false);
+  readonly canManageUserPermissions = signal(false);
+  readonly canAccessMembers = signal(false);
+  readonly isSelfProfile = signal(false);
   readonly activeTab = signal<string>('compte');
 
-  readonly breadcrumbs = computed<UiBreadcrumbItem[]>(() => [
-    { label: 'Tableau de bord', link: '/members/dashboard' },
-    { label: 'Utilisateurs', link: '/users' },
-    { label: this.user()?.username ?? 'Détails' },
-  ]);
+  readonly permissionsCatalog = signal<PermissionDto[]>([]);
+  readonly isLoadingPermissions = signal(false);
+  readonly isSavingOverrides = signal(false);
+  readonly overrideDraft = signal<Record<string, PermissionOverrideEffect>>({});
+
+  readonly groupedPermissions = computed<{ module: string; permissions: PermissionDto[] }[]>(() => {
+    const groups = new Map<string, PermissionDto[]>();
+    for (const perm of this.permissionsCatalog()) {
+      const existing = groups.get(perm.module);
+      if (existing) {
+        existing.push(perm);
+      } else {
+        groups.set(perm.module, [perm]);
+      }
+    }
+    return Array.from(groups.entries()).map(([module, permissions]) => ({ module, permissions }));
+  });
+
+  readonly overrideCount = computed(() => Object.keys(this.overrideDraft()).length);
+
+  readonly hasUnsavedOverrides = computed(() => {
+    const current = this.user()?.permissionOverrides ?? [];
+    const currentMap: Record<string, PermissionOverrideEffect> = {};
+    for (const item of current) {
+      currentMap[item.permissionCode] = item.effect;
+    }
+    const draft = this.overrideDraft();
+    const currentKeys = Object.keys(currentMap).sort();
+    const draftKeys = Object.keys(draft).sort();
+    if (currentKeys.length !== draftKeys.length) {
+      return true;
+    }
+    return currentKeys.some((key, index) => key !== draftKeys[index] || currentMap[key] !== draft[key]);
+  });
+
+  readonly breadcrumbs = computed<UiBreadcrumbItem[]>(() => {
+    if (!this.canManageUsers()) {
+      return [{ label: 'Mon profil' }];
+    }
+    return [
+      { label: 'Administration' },
+      { label: 'Utilisateurs', link: '/users' },
+      { label: this.user()?.username ?? 'Détails' },
+    ];
+  });
+
+  readonly backRoute = computed<string>(() =>
+    this.canManageUsers() ? '/users' : this.sessionService.getDefaultLandingRoute()
+  );
+
+  readonly backEyebrow = computed<string>(() =>
+    this.canManageUsers() ? 'Retour aux utilisateurs' : 'Retour'
+  );
 
   passwordForm!: FormGroup;
   currentUser: UserModel | null = null;
@@ -114,8 +193,12 @@ export class UserDetailsComponent implements OnInit {
 
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly userService = inject(UserService);
+  private readonly roleHttpService = inject(RoleHttpService);
   private readonly toast = inject(ToastService);
+  private readonly formErrorService = inject(FormErrorService);
   private readonly fb = inject(FormBuilder);
   private readonly sessionService = inject(SessionService);
   private readonly datePipe = inject(DatePipe);
@@ -124,15 +207,69 @@ export class UserDetailsComponent implements OnInit {
     this.initPasswordForm();
     this.currentUser = this.sessionService.getCurrentUser();
     this.isSuperAdmin.set(this.sessionService.isSuperAdmin());
+    this.canManageUsers.set(this.sessionService.canManageUsers());
+    this.canManageStatus.set(this.sessionService.hasPermission('USER_MANAGE'));
+    this.canAssignRoles.set(this.sessionService.hasPermission('USER_ASSIGN_ROLES'));
+    this.canDeleteUsers.set(this.sessionService.hasPermission('USER_DELETE'));
+    this.canManageUserPermissions.set(this.sessionService.canManageUserPermissions());
+    this.canAccessMembers.set(this.sessionService.canAccessMembers());
   }
 
   ngOnInit(): void {
     this.userIdParam = this.route.snapshot.paramMap.get('id');
-    if (this.userIdParam) {
+    const selfMode = Boolean(this.route.snapshot.data['selfProfile']) || !this.userIdParam;
+    this.isSelfProfile.set(selfMode);
+
+    if (selfMode) {
+      this.loadCurrentProfile();
+    } else if (this.userIdParam) {
       this.loadUser(this.userIdParam);
     } else {
       this.error.set('Identifiant utilisateur manquant.');
     }
+
+    this.loadPermissionsCatalog();
+  }
+
+  private loadPermissionsCatalog(): void {
+    this.isLoadingPermissions.set(true);
+    this.roleHttpService
+      .getPermissions()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: resp => {
+          this.permissionsCatalog.set(resp.data ?? []);
+          this.isLoadingPermissions.set(false);
+        },
+        error: () => {
+          this.isLoadingPermissions.set(false);
+        },
+      });
+  }
+
+  private syncOverrideDraft(userDto: UserResponseDto): void {
+    const map: Record<string, PermissionOverrideEffect> = {};
+    for (const override of userDto.permissionOverrides ?? []) {
+      map[override.permissionCode] = override.effect;
+    }
+    this.overrideDraft.set(map);
+  }
+
+  loadCurrentProfile(): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.userService.getCurrentUserProfile().subscribe({
+      next: response => {
+        this.user.set(response.data);
+        this.syncOverrideDraft(response.data);
+        this.loading.set(false);
+      },
+      error: (err: unknown) => {
+        this.error.set('Impossible de charger votre profil utilisateur.');
+        this.toast.fromApiError(err, 'Impossible de charger votre profil utilisateur.');
+        this.loading.set(false);
+      },
+    });
   }
 
   loadUser(id: string): void {
@@ -141,18 +278,21 @@ export class UserDetailsComponent implements OnInit {
     this.userService.getUserById(id).subscribe({
       next: response => {
         this.user.set(response.data);
+        this.syncOverrideDraft(response.data);
         this.loading.set(false);
       },
-      error: err => {
-        console.error(err);
+      error: (err: unknown) => {
         this.error.set("Impossible de charger les détails de l'utilisateur.");
+        this.toast.fromApiError(err, "Impossible de charger les détails de l'utilisateur.");
         this.loading.set(false);
       },
     });
   }
 
   retryLoad(): void {
-    if (this.userIdParam) {
+    if (this.isSelfProfile()) {
+      this.loadCurrentProfile();
+    } else if (this.userIdParam) {
       this.loadUser(this.userIdParam);
     }
   }
@@ -170,8 +310,8 @@ export class UserDetailsComponent implements OnInit {
         this.toast.success(u.locked ? 'Utilisateur déverrouillé.' : 'Utilisateur verrouillé.');
         this.loadUser(u.id);
       },
-      error: () => {
-        this.toast.error('Erreur lors de la mise à jour du statut.');
+      error: (err: unknown) => {
+        this.toast.fromApiError(err, 'Erreur lors de la mise à jour du statut.');
       },
     });
   }
@@ -210,16 +350,25 @@ export class UserDetailsComponent implements OnInit {
   initPasswordForm(): void {
     this.passwordForm = this.fb.group(
       {
-        oldPassword: ['', [Validators.required, Validators.minLength(6)]],
-        password: ['', [Validators.required, Validators.minLength(6)]],
+        oldPassword: ['', [Validators.required]],
+        password: ['', [Validators.required, Validators.minLength(8)]],
         confirmPassword: ['', Validators.required],
       },
-      { validators: this.passwordMatchValidator }
+      { validators: passwordMatchValidator('password', 'confirmPassword') }
     );
+
+    this.passwordForm.events
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.cdr.markForCheck());
   }
 
-  passwordMatchValidator(g: FormGroup) {
-    return g.get('password')?.value === g.get('confirmPassword')?.value ? null : { mismatch: true };
+  getPasswordFieldError(
+    field: 'oldPassword' | 'password' | 'confirmPassword',
+    label: string
+  ): string | null {
+    const ctrl = this.passwordForm?.get(field);
+    if (!hasControlError(ctrl)) return null;
+    return getControlError(ctrl, { label });
   }
 
   openPasswordModal(): void {
@@ -233,7 +382,13 @@ export class UserDetailsComponent implements OnInit {
 
   submitPasswordChange(): void {
     const u = this.user();
-    if (this.passwordForm.invalid || !u) return;
+    this.formErrorService.clearServerErrors(this.passwordForm);
+    if (this.passwordForm.invalid || !u) {
+      this.passwordForm.markAllAsTouched();
+      this.cdr.markForCheck();
+      this.toast.validationWarning();
+      return;
+    }
 
     this.passwordLoading.set(true);
     const changedPassword = {
@@ -248,10 +403,13 @@ export class UserDetailsComponent implements OnInit {
         this.closePasswordModal();
         this.toast.success('Mot de passe mis à jour avec succès.');
       },
-      error: err => {
+      error: (err: unknown) => {
         this.passwordLoading.set(false);
-        console.error(err);
-        this.toast.error('Erreur lors du changement de mot de passe.');
+        this.formErrorService.handleServerErrors(err, this.passwordForm, {
+          fallbackMessage: 'Erreur lors du changement de mot de passe.',
+          fieldAliases: { newPassword: 'password' },
+        });
+        this.cdr.markForCheck();
       },
     });
   }
@@ -276,10 +434,9 @@ export class UserDetailsComponent implements OnInit {
         this.closeDeleteModal();
         this.router.navigate(['/users']);
       },
-      error: err => {
+      error: (err: unknown) => {
         this.isDeleting.set(false);
-        console.error(err);
-        this.toast.error("Erreur lors de la suppression de l'utilisateur.");
+        this.toast.fromApiError(err, "Erreur lors de la suppression de l'utilisateur.");
         this.closeDeleteModal();
       },
     });
@@ -337,6 +494,8 @@ export class UserDetailsComponent implements OnInit {
   getRoleLabel(role: string): string {
     const roles: Record<string, string> = {
       USER: 'Utilisateur',
+      OPERATEUR_SAISIE: 'Opérateur de saisie',
+      RESPONSABLE_STRUCTURE: 'Responsable de structure',
       SECRETAIRE_GENERAL: 'Secrétaire Général',
       ADMIN: 'Amir / Administrateur',
       SUPER_ADMIN: 'Super Admin',
@@ -348,12 +507,84 @@ export class UserDetailsComponent implements OnInit {
   getRoleDescription(role: string): string {
     const descs: Record<string, string> = {
       USER: 'Accès standard',
+      OPERATEUR_SAISIE: 'Enrôlement et saisie des inscriptions / règlements',
+      RESPONSABLE_STRUCTURE: 'Gestion des clubs et commissions',
       SECRETAIRE_GENERAL: 'Gestion des membres et inscriptions',
       ADMIN: 'Supervision et gestion administrative',
       SUPER_ADMIN: 'Accès total système et gouvernance globale',
       GUEST: 'Lecture seule',
     };
-    return descs[role] || '';
+    return descs[role] || 'Rôle personnalisé';
+  }
+
+  canEditOverrides(u: UserResponseDto): boolean {
+    return this.canManageUserPermissions() && !this.isSelfProfile() && !u.roles.includes('SUPER_ADMIN');
+  }
+
+  canTogglePermissionOverride(perm: PermissionDto): boolean {
+    return this.sessionService.isSuperAdmin() || (!perm.superAdminOnly && this.sessionService.hasPermission(perm.code));
+  }
+
+  getOverrideEffect(code: string): PermissionOverrideEffect | null {
+    return this.overrideDraft()[code] ?? null;
+  }
+
+  setOverrideEffect(code: string, effect: PermissionOverrideEffect | null): void {
+    const next = { ...this.overrideDraft() };
+    if (effect === null) {
+      delete next[code];
+    } else {
+      next[code] = effect;
+    }
+    this.overrideDraft.set(next);
+  }
+
+  resetOverrideDraft(): void {
+    const u = this.user();
+    if (u) {
+      this.syncOverrideDraft(u);
+    }
+  }
+
+  isInheritedPermission(u: UserResponseDto, code: string): boolean {
+    return u.roles.includes('SUPER_ADMIN') || (u.inheritedPermissions ?? u.permissions ?? []).includes(code);
+  }
+
+  getEffectiveStatus(u: UserResponseDto, code: string): 'GRANTED' | 'DENIED' | 'INHERITED' | 'NONE' {
+    if (u.roles.includes('SUPER_ADMIN')) {
+      return 'INHERITED';
+    }
+    const override = this.overrideDraft()[code];
+    if (override === 'GRANT') {
+      return 'GRANTED';
+    }
+    if (override === 'DENY') {
+      return 'DENIED';
+    }
+    return this.isInheritedPermission(u, code) ? 'INHERITED' : 'NONE';
+  }
+
+  savePermissionOverrides(): void {
+    const u = this.user();
+    if (!u || this.isSavingOverrides()) return;
+
+    const overrides: UserPermissionOverrideDto[] = Object.entries(this.overrideDraft())
+      .map(([permissionCode, effect]) => ({ permissionCode, effect }))
+      .sort((a, b) => a.permissionCode.localeCompare(b.permissionCode));
+
+    this.isSavingOverrides.set(true);
+    this.userService.updatePermissionOverrides(u.id, overrides).subscribe({
+      next: response => {
+        this.user.set(response.data);
+        this.syncOverrideDraft(response.data);
+        this.isSavingOverrides.set(false);
+        this.toast.success('Permissions individuelles enregistrées avec succès.');
+      },
+      error: (err: unknown) => {
+        this.isSavingOverrides.set(false);
+        this.toast.fromApiError(err, 'Erreur lors de la mise à jour des permissions individuelles.');
+      },
+    });
   }
 
   redirectToMemberDetail(memberId: string): void {

@@ -1,5 +1,5 @@
-import { Routes } from '@angular/router';
-import { OrganisationPageComponent } from './pages/organisation-page/organisation-page.component';
+import {Routes} from '@angular/router';
+import {OrganisationPageComponent} from './pages/organisation-page/organisation-page.component';
 
 export const ORGANISATION_ROUTES: Routes = [
   {
