@@ -1,3 +1,4 @@
+import {DatePipe} from '@angular/common';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -12,7 +13,14 @@ import {
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
-import {LucideCalendarRange, LucideCheck, LucideMegaphone, LucideTag,} from '@lucide/angular';
+import {
+  LucideCalendarRange,
+  LucideCheck,
+  LucideFlagTriangleLeft,
+  LucideFlagTriangleRight,
+  LucideMegaphone,
+  LucideTag,
+} from '@lucide/angular';
 import {catchError, finalize, forkJoin, of, startWith, Subscription, switchMap} from 'rxjs';
 import {FormErrorService} from '../../../../core/services/form-error.service';
 import {ToastService} from '../../../../core/services/toast.service';
@@ -44,6 +52,7 @@ import {addDaysIso, addMonthsEndIso} from '../../utils/mandate-date.utils';
 @Component({
   selector: 'app-phase-edit',
   imports: [
+    DatePipe,
     ReactiveFormsModule,
     UiPageShellComponent,
     UiPageHeaderComponent,
@@ -57,6 +66,8 @@ import {addDaysIso, addMonthsEndIso} from '../../utils/mandate-date.utils';
     TimelineRangePickerComponent,
     LucideTag,
     LucideCalendarRange,
+    LucideFlagTriangleRight,
+    LucideFlagTriangleLeft,
     LucideMegaphone,
     LucideCheck,
   ],
@@ -406,9 +417,11 @@ export class PhaseEditComponent implements OnInit, OnDestroy {
     }
   }
 
-  dateArrayToString(dateArray: [number, number, number] | null | undefined): string {
-    if (!dateArray) return '';
-    const [year, month, day] = dateArray;
+  dateArrayToString(dateValue: [number, number, number] | number[] | string | null | undefined): string {
+    if (!dateValue) return '';
+    if (typeof dateValue === 'string') return dateValue.slice(0, 10);
+    if (!Array.isArray(dateValue) || dateValue.length < 3) return '';
+    const [year, month, day] = dateValue;
     const pad = (num: number) => (num < 10 ? '0' + num : '' + num);
     return `${year}-${pad(month)}-${pad(day)}`;
   }

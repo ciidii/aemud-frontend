@@ -1,13 +1,25 @@
 <app-ui-page-shell size="default">
-  <!-- Zone 1 : En-tête unifié -->
+  <!-- Zone 1 : En-tête compact -->
   <app-ui-page-header
     page-header
+    variant="compact"
     eyebrow="Retour aux mandats"
     backLink="/mandats/list"
     [breadcrumbs]="breadcrumbs()"
     [title]="periodeMandatId() ? 'Modifier le Mandat' : 'Créer un Mandat'"
-    subtitle="Définissez l'enveloppe temporelle du mandat puis découpez directement vos phases sur la frise."
+    subtitle="Renseignez les informations du mandat et configurez ses phases."
   >
+    <ng-container title-meta>
+      @if (mandateBounds().valid) {
+        <app-ui-badge variant="brand" size="sm">
+          {{ mandateBounds().totalDays }} j (~{{ mandateBounds().approxMonths }} mois)
+        </app-ui-badge>
+      }
+      <app-ui-badge variant="neutral" size="sm">
+        {{ phaseSummaries().length }} phase{{ phaseSummaries().length > 1 ? 's' : '' }}
+      </app-ui-badge>
+    </ng-container>
+
     <div actions class="hidden @md:flex items-center gap-2">
       <button type="button" appUiButton variant="secondary" size="sm" (click)="goBack()">
         Annuler
@@ -33,188 +45,321 @@
         <span>{{ apiErr }}</span>
       </app-ui-callout>
     }
-    <div class="rounded-lg border border-line bg-surface p-4 @md:p-6 flex flex-col gap-6 shadow-ds-sm">
-      <!-- Section 1 : Enveloppe temporelle & identité -->
-      <app-ui-section
-        title="Horizon & Identité du Mandat"
-        subtitle="Fixez d'abord les bornes du calendrier ; la frise ci-dessous s'adaptera immédiatement."
-        surface="plain"
-      >
-        <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
-          <svg lucideInfo [size]="16" />
-        </span>
 
-        @if (mandateBounds().valid) {
-          <ng-container section-meta>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-soft text-brand text-xs font-mono font-semibold">
-              <svg lucideClock [size]="13" />
-              <span>{{ mandateBounds().totalDays }} j (~{{ mandateBounds().approxMonths }} mois)</span>
-            </span>
-          </ng-container>
-        }
+    <!-- Section 1 : Identité & Dates du Mandat -->
+    <app-ui-section
+      title="1. Informations &amp; Période du Mandat"
+      subtitle="Nom, statut et dates de début et de fin du cycle."
+      surface="bordered"
+    >
+      <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+        <svg lucideInfo [size]="16" />
+      </span>
 
-        <div class="flex flex-col gap-4">
-          <div class="grid grid-cols-1 @md:grid-cols-2 gap-4">
-            @let nomErr = getNomError();
-            <app-ui-form-field
-              label="Nom du mandat"
-              htmlFor="nom"
-              [required]="true"
-              [error]="nomErr"
+      <div class="flex flex-col gap-4">
+        <div class="grid grid-cols-1 @md:grid-cols-2 gap-4">
+          @let nomErr = getNomError();
+          <app-ui-form-field
+            label="Nom du mandat"
+            htmlFor="nom"
+            [required]="true"
+            [error]="nomErr"
+          >
+            <input
+              id="nom"
+              appUiControl
+              [state]="nomErr ? 'invalid' : 'default'"
+              formControlName="nom"
+              type="text"
+              placeholder="Ex: Mandat 2025-2026"
+            />
+          </app-ui-form-field>
+
+          <app-ui-form-field
+            label="Statut du mandat"
+            htmlFor="status"
+          >
+            <select id="status" appUiControl formControlName="status">
+              <option value="DRAFT">Brouillon</option>
+              <option value="UPCOMING">À venir</option>
+              <option value="ACTIVE">Actif</option>
+              <option value="CLOSED_ARCHIVED">Archivé</option>
+            </select>
+          </app-ui-form-field>
+
+          @let startErr = getStartDateError();
+          <app-ui-form-field
+            label="Date de début"
+            htmlFor="dateDebut"
+            [required]="true"
+            [error]="startErr"
+          >
+            <input
+              id="dateDebut"
+              appUiControl
+              [state]="startErr ? 'invalid' : 'default'"
+              formControlName="dateDebut"
+              type="date"
+            />
+          </app-ui-form-field>
+
+          @let endErr = getEndDateError();
+          <app-ui-form-field
+            label="Date de fin"
+            htmlFor="dateFin"
+            [required]="true"
+            [error]="endErr"
+          >
+            <input
+              id="dateFin"
+              appUiControl
+              [state]="endErr ? 'invalid' : 'default'"
+              formControlName="dateFin"
+              type="date"
+              [min]="mandateBounds().start || null"
+            />
+          </app-ui-form-field>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
+          <span class="text-ink-muted font-medium">Raccourcis :</span>
+          @if (previousMandatRef(); as prev) {
+            <button
+              type="button"
+              appUiButton
+              variant="secondary"
+              size="sm"
+              (click)="applyFromPreviousMandate(1)"
+              [title]="'Démarre le ' + (prev.nextDayIso | date: 'dd MMM yyyy' : '' : 'fr') + ' (lendemain de ' + prev.nom + ')'"
             >
-              <input
-                id="nom"
-                appUiControl
-                [state]="nomErr ? 'invalid' : 'default'"
-                formControlName="nom"
-                type="text"
-                placeholder="Ex: Mandat 2025-2026"
-              />
-            </app-ui-form-field>
-
-            <app-ui-form-field
-              label="Statut du Mandat"
-              htmlFor="status"
-              hint="Le passage à Actif fait immédiatement basculer le mandat courant."
+              Après {{ prev.nom }} (+1 an)
+            </button>
+            <button
+              type="button"
+              appUiButton
+              variant="secondary"
+              size="sm"
+              (click)="applyFromPreviousMandate(2)"
+              [title]="'Démarre le ' + (prev.nextDayIso | date: 'dd MMM yyyy' : '' : 'fr') + ' sur 2 ans'"
             >
-              <select id="status" appUiControl formControlName="status">
-                <option value="DRAFT">Brouillon (En préparation)</option>
-                <option value="UPCOMING">À venir (Planifié)</option>
-                <option value="ACTIVE">Actif (Mandat courant officiel)</option>
-                <option value="CLOSED_ARCHIVED">Archivé (Historique)</option>
-              </select>
-            </app-ui-form-field>
-          </div>
-
-          <app-timeline-range-picker
-            title="Enveloppe temporelle du mandat"
-            emptyLabel="Aucune période définie"
-            startInputId="dateDebut"
-            endInputId="dateFin"
-            [minDate]="horizonConfig().minDate"
-            [maxDate]="horizonConfig().maxDate"
-            [startDate]="mandateBounds().start"
-            [endDate]="mandateBounds().end"
-            [occupiedRanges]="horizonConfig().occupiedRanges"
-            [presets]="horizonConfig().presets"
-            (rangeChange)="onMandateHorizonChange($event)"
-          />
-          @if (getMandateDatesError(); as mDateErr) {
-            <p class="text-xs font-medium text-danger-700 m-0">{{ mDateErr }}</p>
+              Après {{ prev.nom }} (+2 ans)
+            </button>
+          }
+          <button
+            type="button"
+            appUiButton
+            variant="secondary"
+            size="sm"
+            (click)="applyAcademicYearPreset(currentYear)"
+          >
+            Année {{ currentYear }}-{{ currentYear + 1 }}
+          </button>
+          <button
+            type="button"
+            appUiButton
+            variant="secondary"
+            size="sm"
+            (click)="applyAcademicYearPreset(currentYear + 1)"
+          >
+            Année {{ currentYear + 1 }}-{{ currentYear + 2 }}
+          </button>
+          @if (periodeMandatForm.controls.dateDebut.value) {
+            <button
+              type="button"
+              appUiButton
+              variant="secondary"
+              size="sm"
+              (click)="applyYearsFromStart(1)"
+            >
+              +1 an depuis le début
+            </button>
+            <button
+              type="button"
+              appUiButton
+              variant="secondary"
+              size="sm"
+              (click)="applyYearsFromStart(2)"
+            >
+              +2 ans depuis le début
+            </button>
           }
         </div>
-      </app-ui-section>
+      </div>
+    </app-ui-section>
 
-      <!-- Section 2 : Planificateur temporel interactif -->
-      <app-ui-section
-        title="Planification Temporelle des Phases"
-        subtitle="Prévisualisez, découpez et ajustez les bornes directement dans le temps."
-        surface="plain"
-      >
-        <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
-          <svg lucideLayers [size]="16" />
-        </span>
+    <!-- Section 2 : Phases du Mandat -->
+    <app-ui-section
+      title="2. Phases du Mandat"
+      subtitle="Générez automatiquement vos phases ou sélectionnez-en une pour modifier ses dates."
+      surface="bordered"
+    >
+      <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+        <svg lucideLayers [size]="16" />
+      </span>
 
-        <div class="flex flex-col gap-4">
-          @let bounds = mandateBounds();
+      <div class="flex flex-col gap-4">
+        @let bounds = mandateBounds();
 
-          @if (!bounds.valid) {
-            <app-ui-callout tone="info">
-              <span>Renseignez d'abord une date de début et une date de fin valides ci-dessus pour débloquer la frise interactive et les modèles rapides.</span>
-            </app-ui-callout>
-          } @else {
-            <!-- Presets temporels instantanés -->
-            <div class="rounded-lg border border-line bg-subtle/40 p-3 flex flex-wrap items-center justify-between gap-2.5">
-              <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
-                <svg lucideSparkles [size]="14" class="text-brand" />
-                <span>Découpage rapide :</span>
-              </div>
-
-              <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" appUiButton variant="secondary" size="sm" (click)="applyPreset(1)">
-                  1 Phase unique
-                </button>
-                <button type="button" appUiButton variant="secondary" size="sm" (click)="applyPreset(2)">
-                  2 Semestres
-                </button>
-                <button type="button" appUiButton variant="secondary" size="sm" (click)="applyPreset(3)">
-                  3 Trimestres
-                </button>
-                <button type="button" appUiButton variant="secondary" size="sm" (click)="applyFirstPhasePreset(6)">
-                  Phase 1 (6 mois) + libre
-                </button>
-                @if (phasesFormArray.length > 0) {
-                  <button
-                    type="button"
-                    appUiButton
-                    variant="ghost"
-                    size="sm"
-                    (click)="clearAllPhases()"
-                    title="Vider les phases pour repartir de zéro"
-                  >
-                    <svg lucideRotateCcw [size]="13" />
-                    <span>Vider</span>
-                  </button>
-                }
-              </div>
+        @if (!bounds.valid) {
+          <app-ui-callout tone="info">
+            <span>Renseignez d'abord les dates de début et de fin du mandat ci-dessus pour configurer les phases.</span>
+          </app-ui-callout>
+        } @else {
+          <!-- Découpage rapide simple -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-medium text-ink-muted mr-1">Découpage rapide :</span>
+              <button type="button" appUiButton variant="secondary" size="sm" (click)="applyPreset(1)">
+                1 Phase
+              </button>
+              <button type="button" appUiButton variant="secondary" size="sm" (click)="applyPreset(2)">
+                2 Semestres
+              </button>
+              <button type="button" appUiButton variant="secondary" size="sm" (click)="applyPreset(3)">
+                3 Trimestres
+              </button>
             </div>
 
-            <!-- Frise interactive graduée -->
-            <app-phase-timeline
-              [periodeMandatStartDate]="bounds.start"
-              [periodeMandatEndDate]="bounds.end"
-              [phases]="timelinePhases()"
-              [interactive]="true"
-              [selectedPhaseIndex]="selectedPhaseIndex()"
-              (phaseSelect)="selectedPhaseIndex.set($event)"
-              (gapClick)="addPhaseFromGap($event)"
-              (phaseSplit)="splitPhase($event)"
-              (phaseRangeChange)="onTimelineBoundaryChange($event)"
-            />
-
-            @if (formErrorMessage()) {
-              <app-ui-callout tone="danger" title="Validation calendrier">
-                <span>{{ formErrorMessage() }}</span>
-              </app-ui-callout>
-            }
-
-            <!-- Liste des phases synchronisée -->
-            <div formArrayName="phases" class="flex flex-col gap-3">
-              @for (phaseControl of phasesFormArray.controls; track phaseControl; let i = $index) {
-                <app-phase-form-item
-                  [index]="i"
-                  [phaseForm]="phaseControl"
-                  [selected]="selectedPhaseIndex() === i"
-                  [mandateStartDate]="bounds.start"
-                  [mandateEndDate]="bounds.end"
-                  [maxSlotEndDate]="getMaxSlotEndDate(i)"
-                  [siblingOccupiedRanges]="getSiblingOccupiedRanges(i)"
-                  (selectPhase)="selectedPhaseIndex.set($event)"
-                  (split)="splitPhase($event)"
-                  (delete)="removePhase(i)"
-                />
-              }
-            </div>
-
-            @if (freeSlots().length > 0) {
+            @if (phasesFormArray.length > 0) {
               <button
                 type="button"
                 appUiButton
-                variant="secondary"
-                size="md"
-                [fullWidth]="true"
-                (click)="addNextAvailablePhase()"
+                variant="ghost"
+                size="sm"
+                (click)="clearAllPhases()"
               >
-                <svg lucidePlus [size]="16" />
-                <span>
-                  Planifier le créneau libre suivant ({{ freeSlots()[0].durationDays }} j disponibles)
-                </span>
+                <svg lucideRotateCcw [size]="13" />
+                <span>Tout effacer</span>
               </button>
             }
+          </div>
+
+          @if (formErrorMessage()) {
+            <app-ui-callout tone="danger" title="Validation calendrier">
+              <span>{{ formErrorMessage() }}</span>
+            </app-ui-callout>
           }
-        </div>
-      </app-ui-section>
-    </div>
+
+          <!-- Liste simple à gauche · Éditeur direct à droite -->
+          <div formArrayName="phases" class="grid grid-cols-1 @lg:grid-cols-12 gap-4 items-start">
+            <div class="@lg:col-span-5 flex flex-col gap-2">
+              @if (phaseSummaries().length === 0) {
+                <div class="rounded-lg border border-dashed border-line-strong bg-subtle/40 p-4 text-center flex flex-col items-center gap-2.5">
+                  <p class="text-xs text-ink-muted m-0">
+                    Aucune phase configurée.
+                  </p>
+                  <button
+                    type="button"
+                    appUiButton
+                    variant="secondary"
+                    size="sm"
+                    (click)="addNextAvailablePhase()"
+                  >
+                    <svg lucidePlus [size]="14" />
+                    <span>Ajouter une phase</span>
+                  </button>
+                </div>
+              } @else {
+                @for (item of phaseSummaries(); track item.control) {
+                  @let isSel = effectiveSelectedPhaseIndex() === item.index;
+                  <div
+                    role="button"
+                    tabindex="0"
+                    (click)="selectedPhaseIndex.set(item.index)"
+                    (keydown.enter)="selectedPhaseIndex.set(item.index)"
+                    class="rounded-lg border p-3 transition-all cursor-pointer flex items-center justify-between gap-2"
+                    [class.border-brand]="isSel && !item.hasIssue"
+                    [class.bg-brand-soft]="isSel && !item.hasIssue"
+                    [class.border-danger-500]="item.hasIssue"
+                    [class.border-line]="!isSel && !item.hasIssue"
+                    [class.bg-surface]="!isSel"
+                  >
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-2">
+                        <span
+                          class="h-5 w-5 rounded-full text-[11px] font-mono font-bold inline-flex items-center justify-center shrink-0"
+                          [class.bg-brand]="isSel && !item.hasIssue"
+                          [class.text-white]="isSel || item.hasIssue"
+                          [class.bg-danger-500]="item.hasIssue"
+                          [class.bg-subtle]="!isSel && !item.hasIssue"
+                          [class.text-ink-muted]="!isSel && !item.hasIssue"
+                        >
+                          {{ item.index + 1 }}
+                        </span>
+                        <span class="font-display font-semibold text-sm text-ink truncate">
+                          {{ item.title }}
+                        </span>
+                        @if (item.hasIssue) {
+                          <app-ui-badge variant="danger" size="sm">Erreur</app-ui-badge>
+                        }
+                      </div>
+
+                      <div class="pl-7 mt-1 flex items-center gap-2 text-xs font-mono text-ink-muted tabular-nums">
+                        @if (item.dateDebut && item.dateFin) {
+                          <span>{{ item.dateDebut | date: 'dd MMM yyyy' : '' : 'fr' }}</span>
+                          <span class="opacity-60">○──○</span>
+                          <span>{{ item.dateFin | date: 'dd MMM yyyy' : '' : 'fr' }}</span>
+                        } @else {
+                          <span class="italic">Dates à définir</span>
+                        }
+                        @if (item.durationDays > 0) {
+                          <span class="inline-flex items-center gap-1 text-[11px] text-ink-subtle">
+                            <svg lucideClock [size]="11" />
+                            {{ item.durationDays }} j
+                          </span>
+                        }
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      appUiButton
+                      variant="danger-soft"
+                      size="icon"
+                      (click)="onRemovePhaseClick(item.index, $event)"
+                      title="Supprimer cette phase"
+                      aria-label="Supprimer cette phase"
+                    >
+                      <svg lucideTrash [size]="13" />
+                    </button>
+                  </div>
+                }
+
+                @if (freeSlots().length > 0) {
+                  <button
+                    type="button"
+                    appUiButton
+                    variant="secondary"
+                    size="sm"
+                    [fullWidth]="true"
+                    (click)="addNextAvailablePhase()"
+                  >
+                    <svg lucidePlus [size]="14" />
+                    <span>Ajouter une phase ({{ freeSlots()[0].durationDays }} j disponibles)</span>
+                  </button>
+                }
+              }
+            </div>
+
+            <div class="@lg:col-span-7 @lg:sticky @lg:top-20">
+              @if (selectedPhaseControl(); as sel) {
+                <app-phase-form-item
+                  [index]="sel.index"
+                  [phaseForm]="sel.control"
+                  [mandateStartDate]="bounds.start"
+                  [mandateEndDate]="bounds.end"
+                  (delete)="removePhase(sel.index)"
+                />
+              } @else {
+                <div class="rounded-lg border border-dashed border-line bg-subtle/30 p-6 text-center text-xs text-ink-muted">
+                  Sélectionnez une phase à gauche ou cliquez sur un découpage rapide.
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </app-ui-section>
 
     <!-- Zone 5 : Barre de validation collante -->
     <div

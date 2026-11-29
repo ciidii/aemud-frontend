@@ -5,22 +5,24 @@ import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {
   LucideArchive,
   LucideArrowLeft,
+  LucideArrowRight,
   LucideCalendarPlus,
   LucideCalendarRange,
   LucideCheck,
   LucideCheckCircle2,
   LucideClock,
+  LucideFlagTriangleLeft,
+  LucideFlagTriangleRight,
   LucideInfo,
-  LucideLayers,
   LucideLock,
   LucideMegaphone,
   LucidePencil,
   LucidePlus,
   LucideTrash,
+  LucideUsers,
   LucideZap,
 } from '@lucide/angular';
 import {catchError, finalize, map, of} from 'rxjs';
-import {ArrayDatePipe} from '../../../../core/pipes/array-data.pipe';
 import {AppStateService} from '../../../../core/services/app-state.service';
 import {SessionService} from '../../../../core/services/session.service';
 import {ToastService} from '../../../../core/services/toast.service';
@@ -30,8 +32,6 @@ import {
   UiBreadcrumbItem,
   UiButtonDirective,
   UiCalloutComponent,
-  UiDescriptionItemComponent,
-  UiDescriptionListComponent,
   UiDialogShellComponent,
   UiEmptyStateComponent,
   UiErrorStateComponent,
@@ -50,6 +50,10 @@ import {MandateModel, MandateStatus, PeriodeMandatDto} from '../../models/mandat
 import {PhaseModel} from '../../models/phase.model';
 import {MandateHttpService} from '../../services/mandate-http.service';
 import {ClosePhaseRequest, PhaseHttpService} from '../../services/phase-http.service';
+import {
+  MemberHttpService,
+  MemberSegmentsSummary,
+} from '../../../member/services/member.http.service';
 import {
   addDaysIso,
   addMonthsEndIso,
@@ -91,12 +95,9 @@ export type MandatJourneyItem =
     DatePipe,
     PhaseTimelineComponent,
     TimelineRangePickerComponent,
-    ArrayDatePipe,
     UiPageShellComponent,
     UiPageHeaderComponent,
     UiSectionComponent,
-    UiDescriptionListComponent,
-    UiDescriptionItemComponent,
     UiCalloutComponent,
     UiBadgeComponent,
     UiButtonDirective,
@@ -106,15 +107,18 @@ export type MandatJourneyItem =
     UiDialogShellComponent,
     UiFormFieldComponent,
     LucideArrowLeft,
+    LucideArrowRight,
     LucideCalendarRange,
     LucideCalendarPlus,
     LucideClock,
-    LucideLayers,
+    LucideFlagTriangleRight,
+    LucideFlagTriangleLeft,
     LucideZap,
     LucideArchive,
     LucidePencil,
     LucidePlus,
     LucideTrash,
+    LucideUsers,
     LucideMegaphone,
     LucideLock,
     LucideInfo,
@@ -130,7 +134,10 @@ export class PeriodeMandatDetailComponent implements OnInit {
   readonly isGlobalScope = this.sessionService.isGlobalScope();
   readonly canManageMandates = this.sessionService.canManageMandates();
   readonly canManageMandateLifecycle = this.sessionService.canManageMandateLifecycle();
+  readonly canReadMembers = this.sessionService.hasPermission('MEMBER_READ');
   readonly periodeMandat = signal<MandateModel | null>(null);
+  readonly memberSummary = signal<MemberSegmentsSummary | null>(null);
+  readonly isArchivedMandat = computed(() => this.periodeMandat()?.status === 'CLOSED_ARCHIVED');
   readonly isLoading = signal(true);
   readonly hasError = signal(false);
   readonly mandatId = signal<string | null>(null);
@@ -461,6 +468,47 @@ export class PeriodeMandatDetailComponent implements OnInit {
     };
   });
 
+  readonly phaseJourneyItems = computed(() =>
+    this.journeyItems().filter(
+      (i): i is Extract<MandatJourneyItem, { kind: 'phase' }> => i.kind === 'phase'
+    )
+  );
+
+  readonly activePhaseItem = computed<Extract<MandatJourneyItem, { kind: 'phase' }> | null>(() => {
+    const items = this.phaseJourneyItems();
+    return (
+      items.find(
+        i =>
+          i.temporalState === 'current' ||
+          i.phase.status === 'CURRENT' ||
+          i.phase.status === 'ACTIVE' ||
+          i.phase.status === 'EXTENDED'
+      ) ?? null
+    );
+  });
+
+  readonly effectiveSelectedPhaseIndex = computed<number | null>(() => {
+    const items = this.phaseJourneyItems();
+    if (items.length === 0) return null;
+
+    const explicit = this.selectedPhaseIndex();
+    if (explicit !== null && items.some(i => i.phaseIndex === explicit)) {
+      return explicit;
+    }
+
+    const active = this.activePhaseItem();
+    if (active) return active.phaseIndex;
+
+    const upcoming = items.find(i => i.temporalState === 'upcoming');
+    return upcoming ? upcoming.phaseIndex : items[0].phaseIndex;
+  });
+
+  readonly selectedPhaseItem = computed<Extract<MandatJourneyItem, { kind: 'phase' }> | null>(() => {
+    const idx = this.effectiveSelectedPhaseIndex();
+    if (idx === null) return null;
+    return this.phaseJourneyItems().find(i => i.phaseIndex === idx) ?? null;
+  });
+
   readonly campaignError = signal<string | null>(null);
   readonly prolongMotifError = signal<string | null>(null);
   readonly prolongDateError = signal<string | null>(null);
@@ -470,6 +518,7 @@ export class PeriodeMandatDetailComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly mandateHttpService = inject(MandateHttpService);
   private readonly phaseHttpService = inject(PhaseHttpService);
+  private readonly memberHttpService = inject(MemberHttpService);
   private readonly appStateService = inject(AppStateService);
   private readonly toast = inject(ToastService);
 
@@ -502,7 +551,47 @@ export class PeriodeMandatDetailComponent implements OnInit {
       )
       .subscribe(mandat => {
         this.periodeMandat.set(mandat);
+        if (mandat && this.canReadMembers) {
+          this.loadMandatMemberSummary(mandat.id);
+        }
       });
+  }
+
+  private loadMandatMemberSummary(mandatId: string): void {
+    const restrictedSection = this.isGlobalScope
+      ? this.appStateService.restrictedSection()
+      : this.sessionService.getRestrictedSection();
+    this.memberHttpService
+      .getSegmentsSummary(restrictedSection, mandatId)
+      .pipe(catchError(() => of(null)))
+      .subscribe(summary => {
+        this.memberSummary.set(summary);
+      });
+  }
+
+  openMandatMembers(tab: 'registered' | 'not-registered' | 'unpaid' | 'all' = 'registered'): void {
+    const mandat = this.periodeMandat();
+    if (!mandat) return;
+    this.appStateService.setSelectedMandat(mandat);
+    this.router.navigate(['/members/list-members'], {
+      queryParams: {
+        tab: tab === 'all' ? undefined : tab,
+        mandatId: mandat.id,
+      },
+    });
+  }
+
+  openPhaseMembers(phaseId: string): void {
+    const mandat = this.periodeMandat();
+    if (mandat) {
+      this.appStateService.setSelectedMandat(mandat);
+    }
+    this.router.navigate(['/members/list-members'], {
+      queryParams: {
+        tab: 'registered',
+        phaseId,
+      },
+    });
   }
 
   getMandatStatusBadge(mandat: PeriodeMandatDto): { label: string; variant: UiBadgeVariant } {
@@ -544,7 +633,7 @@ export class PeriodeMandatDetailComponent implements OnInit {
 
   onTimelinePhaseSelect(index: number): void {
     this.selectedPhaseIndex.set(index);
-    const el = document.getElementById(`journey-phase-${index}`);
+    const el = document.getElementById('phase-inspector-panel');
     el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
@@ -876,9 +965,11 @@ export class PeriodeMandatDetailComponent implements OnInit {
     return now >= start && now <= end;
   }
 
-  dateArrayToString(dateArray: [number, number, number] | number[] | null | undefined): string {
-    if (!dateArray || !Array.isArray(dateArray) || dateArray.length < 3) return '';
-    const [year, month, day] = dateArray;
+  dateArrayToString(dateValue: [number, number, number] | number[] | string | null | undefined): string {
+    if (!dateValue) return '';
+    if (typeof dateValue === 'string') return dateValue.slice(0, 10);
+    if (!Array.isArray(dateValue) || dateValue.length < 3) return '';
+    const [year, month, day] = dateValue;
     const pad = (num: number) => (num < 10 ? '0' + num : '' + num);
     return `${year}-${pad(month)}-${pad(day)}`;
   }

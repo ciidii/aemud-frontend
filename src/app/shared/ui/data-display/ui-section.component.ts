@@ -13,7 +13,7 @@ export type UiSectionSurface = 'plain' | 'subtle' | 'bordered';
     <section [class]="containerClasses()">
       @if (title() || subtitle()) {
         <header [class]="headerClasses()">
-          <div class="flex items-start gap-2.5 min-w-0">
+          <div class="flex items-start gap-2.5 min-w-0 flex-1">
             <div class="shrink-0 empty:hidden">
               <ng-content select="[section-icon]" />
             </div>

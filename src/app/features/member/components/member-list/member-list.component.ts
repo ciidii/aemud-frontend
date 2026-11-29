@@ -303,6 +303,8 @@ export class MemberListComponent implements OnInit, OnDestroy {
       const status = params.get('status');
       const keyword = params.get('keyword');
       const paymentStatus = params.get('paymentStatus');
+      const mandatId = params.get('mandatId');
+      const phaseId = params.get('phaseId');
       const pageStr = params.get('page');
       const page = pageStr ? parseInt(pageStr, 10) : 1;
 
@@ -315,6 +317,8 @@ export class MemberListComponent implements OnInit, OnDestroy {
         status: resolvedSegment === 'ALL' && status ? status : null,
         keyword: keyword || null,
         paymentStatus: resolvedSegment === 'UNPAID_REGISTRATIONS' ? '' : paymentStatus || '',
+        mandatIds: mandatId ? [mandatId] : [],
+        phaseIds: phaseId ? [phaseId] : [],
         page: !isNaN(page) && page > 0 ? page : 1,
       };
       this.memberStateService.updateSearchParams(update);
@@ -336,6 +340,8 @@ export class MemberListComponent implements OnInit, OnDestroy {
         if (params.keyword) queryParams['keyword'] = params.keyword;
         if (segment === 'ALL' && params.status) queryParams['status'] = params.status;
         if (params.paymentStatus) queryParams['paymentStatus'] = params.paymentStatus;
+        if (params.mandatIds && params.mandatIds.length === 1) queryParams['mandatId'] = params.mandatIds[0];
+        if (params.phaseIds && params.phaseIds.length === 1) queryParams['phaseId'] = params.phaseIds[0];
         if (params.page && params.page > 1) queryParams['page'] = params.page;
 
         this.router.navigate([], {

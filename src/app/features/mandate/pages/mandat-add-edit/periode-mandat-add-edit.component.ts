@@ -1,3 +1,4 @@
+import {DatePipe} from '@angular/common';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -28,7 +29,7 @@ import {
   LucideLayers,
   LucidePlus,
   LucideRotateCcw,
-  LucideSparkles,
+  LucideTrash,
 } from '@lucide/angular';
 import {catchError, finalize, of, startWith} from 'rxjs';
 import {AppStateService} from '../../../../core/services/app-state.service';
@@ -41,6 +42,7 @@ import {
   hasControlError,
 } from '../../../../core/utils/form-error.utils';
 import {
+  UiBadgeComponent,
   UiBreadcrumbItem,
   UiButtonDirective,
   UiCalloutComponent,
@@ -51,16 +53,6 @@ import {
   UiSectionComponent,
 } from '../../../../shared/ui';
 import {PhaseFormItemComponent} from '../../components/phase-form-item/phase-form-item.component';
-import {
-  PhaseTimelineComponent,
-  TimelineBoundaryUpdate,
-  TimelinePhase,
-} from '../../components/phase-timeline/phase-timeline.component';
-import {
-  TimelineOccupiedRange,
-  TimelineRangePickerComponent,
-  TimelineRangePreset,
-} from '../../components/timeline-range-picker/timeline-range-picker.component';
 import {CreatePeriodeMandatModel, MandatStatus} from '../../models/mandate.model';
 import {CreatePhaseModel, UpdatePhaseModel} from '../../models/phase.model';
 import {PeriodeMandatHttpService} from '../../services/mandate-http.service';
@@ -69,7 +61,6 @@ import {
   addMonthsEndIso,
   diffDaysInclusive,
   findGapSlots,
-  formatIsoDateUtc,
   generateEqualPhasesDraft,
   parseIsoDateUtc,
 } from '../../utils/mandate-date.utils';
@@ -173,24 +164,24 @@ const phasesValidator: ValidatorFn = (control: AbstractControl): ValidationError
   styleUrl: './periode-mandat-add-edit.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DatePipe,
     ReactiveFormsModule,
-    PhaseTimelineComponent,
     PhaseFormItemComponent,
-    TimelineRangePickerComponent,
     UiPageShellComponent,
     UiPageHeaderComponent,
     UiSectionComponent,
     UiCalloutComponent,
+    UiBadgeComponent,
     UiFormFieldComponent,
     UiControlDirective,
     UiButtonDirective,
     LucideInfo,
     LucideLayers,
-    LucideSparkles,
     LucideClock,
     LucideRotateCcw,
     LucidePlus,
     LucideCheck,
+    LucideTrash,
   ],
 })
 export class PeriodeMandatAddEditComponent implements OnInit {
@@ -214,6 +205,27 @@ export class PeriodeMandatAddEditComponent implements OnInit {
   private readonly formErrorService = inject(FormErrorService);
 
   private readonly allMandates = toSignal(this.appStateService.mandats$, { initialValue: [] });
+  readonly currentYear = new Date().getUTCFullYear();
+
+  readonly previousMandatRef = computed(() => {
+    const currentId = this.periodeMandatId();
+    const candidates = this.allMandates()
+      .filter(m => m.id !== currentId && Boolean(m.dateFin))
+      .map(m => ({
+        nom: m.nom,
+        endIso: this.dateArrayToString(m.dateFin),
+      }))
+      .filter(m => Boolean(m.endIso))
+      .sort((a, b) => b.endIso.localeCompare(a.endIso));
+
+    if (candidates.length === 0) return null;
+    const latest = candidates[0];
+    return {
+      nom: latest.nom,
+      endIso: latest.endIso,
+      nextDayIso: addDaysIso(latest.endIso, 1),
+    };
+  });
 
   readonly breadcrumbs = computed<UiBreadcrumbItem[]>(() => [
     { label: 'Gouvernance' },
@@ -231,133 +243,6 @@ export class PeriodeMandatAddEditComponent implements OnInit {
     return { start, end, valid, totalDays, approxMonths };
   });
 
-  readonly horizonConfig = computed(() => {
-    const currentId = this.periodeMandatId();
-    const bounds = this.mandateBounds();
-    const now = new Date();
-    const todayIso = formatIsoDateUtc(
-      new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
-    );
-
-    const occupiedRanges: TimelineOccupiedRange[] = this.allMandates()
-      .filter(m => m.id !== currentId && m.dateDebut && m.dateFin)
-      .map(m => ({
-        id: m.id,
-        label: m.nom,
-        startDate: this.dateArrayToString(m.dateDebut),
-        endDate: this.dateArrayToString(m.dateFin),
-      }))
-      .filter(r => Boolean(r.startDate && r.endDate))
-      .sort((a, b) => a.startDate.localeCompare(b.startDate));
-
-    let minDate = addDaysIso(todayIso, -180);
-    let maxDate = addDaysIso(todayIso, 550);
-
-    if (occupiedRanges.length > 0) {
-      const earliestOcc = addDaysIso(occupiedRanges[0].startDate, -30);
-      const latestEnd = occupiedRanges[occupiedRanges.length - 1].endDate;
-      const latestMargin = addDaysIso(latestEnd, 420);
-      if (earliestOcc < minDate) minDate = earliestOcc;
-      if (latestMargin > maxDate) maxDate = latestMargin;
-    }
-
-    if (bounds.start && addDaysIso(bounds.start, -30) < minDate) {
-      minDate = addDaysIso(bounds.start, -30);
-    }
-    if (bounds.end && addDaysIso(bounds.end, 60) > maxDate) {
-      maxDate = addDaysIso(bounds.end, 60);
-    }
-
-    const presets: TimelineRangePreset[] = [];
-    if (occupiedRanges.length > 0) {
-      const afterLatest = addDaysIso(occupiedRanges[occupiedRanges.length - 1].endDate, 1);
-      presets.push({
-        id: 'after-latest',
-        label: 'Après dernier mandat (1 an)',
-        startDate: afterLatest,
-        endDate: addMonthsEndIso(afterLatest, 12),
-      });
-    }
-
-    const year = now.getUTCFullYear();
-    const acadStart1 = `${year}-10-01`;
-    const acadStart2 = `${year + 1}-10-01`;
-    presets.push(
-      {
-        id: 'acad-current',
-        label: `Année univ. ${year}-${year + 1}`,
-        startDate: acadStart1,
-        endDate: addMonthsEndIso(acadStart1, 12),
-      },
-      {
-        id: 'acad-next',
-        label: `Année univ. ${year + 1}-${year + 2}`,
-        startDate: acadStart2,
-        endDate: addMonthsEndIso(acadStart2, 12),
-      }
-    );
-
-    if (bounds.start) {
-      presets.push(
-        {
-          id: 'dur-6m',
-          label: '6 mois',
-          startDate: bounds.start,
-          endDate: addMonthsEndIso(bounds.start, 6),
-        },
-        {
-          id: 'dur-12m',
-          label: '1 an',
-          startDate: bounds.start,
-          endDate: addMonthsEndIso(bounds.start, 12),
-        }
-      );
-    }
-
-    return { minDate, maxDate, occupiedRanges, presets };
-  });
-
-  readonly timelinePhases = computed<TimelinePhase[]>(() => {
-    this.formTick();
-    const bounds = this.mandateBounds();
-    const mStart = bounds.start;
-    const mEnd = bounds.end;
-
-    const raw = this.phasesFormArray.controls.map((c, i) => ({
-      id: c.value.id ?? undefined,
-      nom: c.value.nom ?? `Phase ${i + 1}`,
-      dateDebut: c.value.dateDebut ?? '',
-      dateFin: c.value.dateFin ?? '',
-      dateDebutInscription: c.value.dateDebutInscription ?? undefined,
-      dateFinInscription: c.value.dateFinInscription ?? undefined,
-      isValid: c.valid,
-    }));
-
-    return raw.map((item, idx) => {
-      const start = item.dateDebut;
-      const end = item.dateFin;
-      const isDateOrderInvalid = Boolean(start && end && start > end);
-      const isOutsideMandate = Boolean(
-        bounds.valid && ((start && start < mStart) || (end && end > mEnd))
-      );
-      const isOverlapping = Boolean(
-        start &&
-          end &&
-          raw.some((other, oIdx) => {
-            if (oIdx === idx || !other.dateDebut || !other.dateFin) return false;
-            return start <= other.dateFin && other.dateDebut <= end;
-          })
-      );
-
-      return {
-        ...item,
-        isDateOrderInvalid,
-        isOutsideMandate,
-        isOverlapping,
-      };
-    });
-  });
-
   readonly freeSlots = computed(() => {
     this.formTick();
     const bounds = this.mandateBounds();
@@ -373,6 +258,66 @@ export class PeriodeMandatAddEditComponent implements OnInit {
     this.formTick();
     const errors = this.periodeMandatForm?.errors;
     return (errors?.['message'] as string | undefined) ?? null;
+  });
+
+  readonly effectiveSelectedPhaseIndex = computed<number | null>(() => {
+    this.formTick();
+    const len = this.phasesFormArray?.length ?? 0;
+    if (len === 0) return null;
+    const explicit = this.selectedPhaseIndex();
+    if (explicit !== null && explicit >= 0 && explicit < len) return explicit;
+    return 0;
+  });
+
+  readonly phaseSummaries = computed(() => {
+    this.formTick();
+    const controls = this.phasesFormArray?.controls ?? [];
+    const bounds = this.mandateBounds();
+
+    return controls.map((ctrl, idx) => {
+      const start = ctrl.value.dateDebut ?? '';
+      const end = ctrl.value.dateFin ?? '';
+      const durationDays = start && end && start <= end ? diffDaysInclusive(start, end) : 0;
+
+      const isDateOrderInvalid = Boolean(start && end && start > end);
+      const isOutsideMandate = Boolean(
+        bounds.valid && ((start && start < bounds.start) || (end && end > bounds.end))
+      );
+      const isOverlapping = Boolean(
+        start &&
+          end &&
+          controls.some((other, oIdx) => {
+            if (oIdx === idx) return false;
+            const oStart = other.value.dateDebut ?? '';
+            const oEnd = other.value.dateFin ?? '';
+            if (!oStart || !oEnd) return false;
+            return start <= oEnd && oStart <= end;
+          })
+      );
+
+      const hasIssue =
+        (ctrl.invalid && (ctrl.touched || ctrl.dirty)) ||
+        isDateOrderInvalid ||
+        isOutsideMandate ||
+        isOverlapping;
+
+      return {
+        index: idx,
+        control: ctrl,
+        title: ctrl.value.nom?.trim() || `Phase ${idx + 1}`,
+        dateDebut: start,
+        dateFin: end,
+        durationDays,
+        hasIssue,
+      };
+    });
+  });
+
+  readonly selectedPhaseControl = computed(() => {
+    const idx = this.effectiveSelectedPhaseIndex();
+    if (idx === null) return null;
+    const summary = this.phaseSummaries()[idx];
+    return summary ? { index: idx, control: summary.control } : null;
   });
 
   get phasesFormArray(): FormArray<FormGroup<PhaseFormGroup>> {
@@ -422,15 +367,29 @@ export class PeriodeMandatAddEditComponent implements OnInit {
     this.appStateService.loadInitialMandat().subscribe();
   }
 
-  onMandateHorizonChange(range: { startDate: string; endDate: string }): void {
-    this.periodeMandatForm.patchValue({
-      dateDebut: range.startDate,
-      dateFin: range.endDate,
-    });
+  applyAcademicYearPreset(startYear: number): void {
+    const start = `${startYear}-10-01`;
+    const end = addMonthsEndIso(start, 12);
+    this.periodeMandatForm.patchValue({ dateDebut: start, dateFin: end });
     this.periodeMandatForm.controls.dateDebut.markAsDirty();
-    this.periodeMandatForm.controls.dateDebut.markAsTouched();
     this.periodeMandatForm.controls.dateFin.markAsDirty();
-    this.periodeMandatForm.controls.dateFin.markAsTouched();
+  }
+
+  applyYearsFromStart(years: number): void {
+    const start = this.periodeMandatForm.controls.dateDebut.value;
+    if (!start || years <= 0) return;
+    this.periodeMandatForm.patchValue({ dateFin: addMonthsEndIso(start, years * 12) });
+    this.periodeMandatForm.controls.dateFin.markAsDirty();
+  }
+
+  applyFromPreviousMandate(years: number): void {
+    const prev = this.previousMandatRef();
+    if (!prev || years <= 0) return;
+    const start = prev.nextDayIso;
+    const end = addMonthsEndIso(start, years * 12);
+    this.periodeMandatForm.patchValue({ dateDebut: start, dateFin: end });
+    this.periodeMandatForm.controls.dateDebut.markAsDirty();
+    this.periodeMandatForm.controls.dateFin.markAsDirty();
   }
 
   applyPreset(count: number): void {
@@ -457,28 +416,6 @@ export class PeriodeMandatAddEditComponent implements OnInit {
     this.selectedPhaseIndex.set(drafts.length > 0 ? 0 : null);
   }
 
-  applyFirstPhasePreset(months: number): void {
-    const bounds = this.mandateBounds();
-    if (!bounds.valid) return;
-
-    this.markExistingPhasesDeleted();
-    this.phasesFormArray.clear();
-
-    const phaseEnd = addMonthsEndIso(bounds.start, months, bounds.end);
-    this.phasesFormArray.push(
-      this.buildPhaseGroup({
-        id: null,
-        nom: 'Phase 1',
-        dateDebut: bounds.start,
-        dateFin: phaseEnd,
-        dateDebutInscription: bounds.start,
-        dateFinInscription: addMonthsEndIso(bounds.start, 1, phaseEnd),
-      })
-    );
-
-    this.selectedPhaseIndex.set(0);
-  }
-
   clearAllPhases(): void {
     this.markExistingPhasesDeleted();
     this.phasesFormArray.clear();
@@ -500,126 +437,15 @@ export class PeriodeMandatAddEditComponent implements OnInit {
   addNextAvailablePhase(): void {
     const slots = this.freeSlots();
     if (slots.length === 0) {
-      this.toast.info(
-        'Tout le calendrier du mandat est déjà couvert. Scindez une phase pour subdiviser.'
-      );
+      this.toast.info('Toutes les dates du mandat sont déjà couvertes par des phases.');
       return;
     }
     this.addPhaseFromGap(slots[0]);
   }
 
-  splitPhase(index: number): void {
-    const group = this.phasesFormArray.at(index);
-    if (!group) return;
-
-    const start = group.controls.dateDebut.value;
-    const end = group.controls.dateFin.value;
-    if (!start || !end) return;
-
-    const totalDays = diffDaysInclusive(start, end);
-    if (totalDays < 2) return;
-
-    const firstHalfDays = Math.floor(totalDays / 2);
-    const leftEnd = addDaysIso(start, firstHalfDays - 1);
-    const rightStart = addDaysIso(start, firstHalfDays);
-    const originalName = (group.controls.nom.value ?? `Phase ${index + 1}`).trim();
-
-    const existingRegEnd = group.controls.dateFinInscription.value;
-    const clampedLeftRegEnd =
-      existingRegEnd && existingRegEnd > leftEnd ? leftEnd : existingRegEnd;
-    const existingRegStart = group.controls.dateDebutInscription.value;
-    const clampedLeftRegStart =
-      existingRegStart && existingRegStart > leftEnd ? null : existingRegStart;
-
-    group.patchValue({
-      dateFin: leftEnd,
-      dateDebutInscription: clampedLeftRegStart,
-      dateFinInscription: clampedLeftRegStart ? clampedLeftRegEnd : null,
-    });
-
-    const newPhase = this.buildPhaseGroup({
-      id: null,
-      nom: `${originalName} (suite)`,
-      dateDebut: rightStart,
-      dateFin: end,
-      dateDebutInscription: rightStart,
-      dateFinInscription: addMonthsEndIso(rightStart, 1, end),
-    });
-
-    this.phasesFormArray.insert(index + 1, newPhase);
-    this.selectedPhaseIndex.set(index + 1);
-  }
-
-  onTimelineBoundaryChange(event: TimelineBoundaryUpdate): void {
-    for (const update of event.updates) {
-      const group = this.phasesFormArray.at(update.index);
-      if (!group) continue;
-
-      const patch: Partial<{
-        dateDebut: string | null;
-        dateFin: string | null;
-        dateDebutInscription: string | null;
-        dateFinInscription: string | null;
-      }> = {};
-
-      const nextStart = update.dateDebut ?? group.controls.dateDebut.value ?? '';
-      const nextEnd = update.dateFin ?? group.controls.dateFin.value ?? '';
-
-      if (update.dateDebut !== undefined) {
-        patch.dateDebut = update.dateDebut;
-      }
-      if (update.dateFin !== undefined) {
-        patch.dateFin = update.dateFin;
-      }
-
-      const regStart = group.controls.dateDebutInscription.value;
-      const regEnd = group.controls.dateFinInscription.value;
-      if (regStart && nextStart && regStart < nextStart) {
-        patch.dateDebutInscription = nextStart;
-      }
-      if (regEnd && nextEnd && regEnd > nextEnd) {
-        patch.dateFinInscription = nextEnd;
-      }
-
-      group.patchValue(patch);
-      group.markAsDirty();
-    }
-  }
-
-  getMaxSlotEndDate(index: number): string {
-    const bounds = this.mandateBounds();
-    const currentStart = this.phasesFormArray.at(index)?.controls.dateDebut.value ?? '';
-    if (!bounds.valid || !currentStart) return bounds.end;
-
-    const laterStarts = this.phasesFormArray.controls
-      .map((c, idx) => ({ idx, start: c.controls.dateDebut.value ?? '' }))
-      .filter(p => p.idx !== index && p.start > currentStart)
-      .map(p => p.start)
-      .sort();
-
-    if (laterStarts.length === 0) {
-      return bounds.end;
-    }
-
-    const beforeNext = addDaysIso(laterStarts[0], -1);
-    return beforeNext < bounds.end ? beforeNext : bounds.end;
-  }
-
-  getSiblingOccupiedRanges(index: number): TimelineOccupiedRange[] {
-    return this.phasesFormArray.controls
-      .map((ctrl, idx) => ({
-        idx,
-        nom: ctrl.controls.nom.value?.trim() || `Phase ${idx + 1}`,
-        start: ctrl.controls.dateDebut.value ?? '',
-        end: ctrl.controls.dateFin.value ?? '',
-      }))
-      .filter(item => item.idx !== index && item.start && item.end && item.start <= item.end)
-      .map(item => ({
-        id: `phase-${item.idx}`,
-        label: item.nom,
-        startDate: item.start,
-        endDate: item.end,
-      }));
+  onRemovePhaseClick(index: number, event: Event): void {
+    event.stopPropagation();
+    this.removePhase(index);
   }
 
   removePhase(index: number): void {
@@ -646,16 +472,16 @@ export class PeriodeMandatAddEditComponent implements OnInit {
     return getControlError(ctrl, { label: 'Nom du mandat' });
   }
 
-  getMandateDatesError(): string | null {
-    const startCtrl = this.periodeMandatForm?.get('dateDebut');
-    const endCtrl = this.periodeMandatForm?.get('dateFin');
-    if (hasControlError(startCtrl)) {
-      return getControlError(startCtrl, { label: 'Date de début du mandat' });
-    }
-    if (hasControlError(endCtrl)) {
-      return getControlError(endCtrl, { label: 'Date de fin du mandat' });
-    }
-    return null;
+  getStartDateError(): string | null {
+    const ctrl = this.periodeMandatForm?.get('dateDebut');
+    if (!hasControlError(ctrl)) return null;
+    return getControlError(ctrl, { label: 'Date de début' });
+  }
+
+  getEndDateError(): string | null {
+    const ctrl = this.periodeMandatForm?.get('dateFin');
+    if (!hasControlError(ctrl)) return null;
+    return getControlError(ctrl, { label: 'Date de fin' });
   }
 
   onSubmit(): void {
@@ -862,9 +688,13 @@ export class PeriodeMandatAddEditComponent implements OnInit {
       });
   }
 
-  private dateArrayToString(dateArray: [number, number, number] | null | undefined): string {
-    if (!dateArray) return '';
-    const [year, month, day] = dateArray;
+  private dateArrayToString(
+    dateValue: [number, number, number] | number[] | string | null | undefined
+  ): string {
+    if (!dateValue) return '';
+    if (typeof dateValue === 'string') return dateValue.slice(0, 10);
+    if (!Array.isArray(dateValue) || dateValue.length < 3) return '';
+    const [year, month, day] = dateValue;
     const pad = (num: number) => (num < 10 ? '0' + num : '' + num);
     return `${year}-${pad(month)}-${pad(day)}`;
   }

@@ -88,8 +88,10 @@ export class MemberStateService {
   }
 
   fetchSegmentsSummary() {
-    const currentSection = this._searchMemberParamsObject$.getValue().section ?? null;
-    const activeMandatId = this.appStateService.getActiveMandatValue()?.id ?? null;
+    const params = this._searchMemberParamsObject$.getValue();
+    const currentSection = params.section ?? null;
+    const explicitMandatId = params.mandatIds?.length === 1 ? params.mandatIds[0] : null;
+    const activeMandatId = explicitMandatId ?? this.appStateService.getActiveMandatValue()?.id ?? null;
     return this.memberHttpService.getSegmentsSummary(currentSection, activeMandatId).pipe(
       tap(summary => this._segmentsSummarySubject.next(summary))
     );

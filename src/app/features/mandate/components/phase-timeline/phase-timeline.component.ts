@@ -12,7 +12,14 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import {LucideCircleAlert, LucideCircleCheck, LucidePlus, LucideScissors} from '@lucide/angular';
+import {
+  LucideCircleAlert,
+  LucideCircleCheck,
+  LucideFlagTriangleLeft,
+  LucideFlagTriangleRight,
+  LucidePlus,
+  LucideScissors,
+} from '@lucide/angular';
 import {
   addDaysIso,
   diffDaysInclusive,
@@ -22,6 +29,13 @@ import {
   parseIsoDateUtc,
   TimelineMonthTick,
 } from '../../utils/mandate-date.utils';
+
+const PHASE_TIMELINE_CLASSES: string[] = [
+  'bg-indigo-600 hover:bg-indigo-700',
+  'bg-sky-600 hover:bg-sky-700',
+  'bg-violet-600 hover:bg-violet-700',
+  'bg-slate-600 hover:bg-slate-700',
+];
 
 export interface TimelinePhase {
   id?: string;
@@ -51,6 +65,8 @@ interface TimelineSegment {
   name?: string;
   dateDebut: string;
   dateFin: string;
+  startShort?: string;
+  endShort?: string;
   durationDays: number;
   leftPct: number;
   widthPct: number;
@@ -58,6 +74,7 @@ interface TimelineSegment {
   endOffset: number;
   isValid?: boolean;
   isSelected?: boolean;
+  blockClass?: string;
   inscriptionBar?: {
     leftPct: number;
     widthPct: number;
@@ -100,7 +117,15 @@ interface TimelineComputedState {
  */
 @Component({
   selector: 'app-phase-timeline',
-  imports: [DecimalPipe, LucideCircleCheck, LucideCircleAlert, LucidePlus, LucideScissors],
+  imports: [
+    DecimalPipe,
+    LucideCircleCheck,
+    LucideCircleAlert,
+    LucideFlagTriangleRight,
+    LucideFlagTriangleLeft,
+    LucidePlus,
+    LucideScissors,
+  ],
   templateUrl: './phase-timeline.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./phase-timeline.component.scss'],
@@ -212,6 +237,8 @@ export class PhaseTimelineComponent implements OnDestroy {
           name: phase.nom || `Phase ${originalIndex + 1}`,
           dateDebut: phase.dateDebut,
           dateFin: phase.dateFin,
+          startShort: formatShortFr(phase.dateDebut),
+          endShort: formatShortFr(phase.dateFin),
           durationDays: diffDaysInclusive(phase.dateDebut, phase.dateFin),
           leftPct: (startOffset / totalDays) * 100,
           widthPct: (spanDays / totalDays) * 100,
@@ -223,6 +250,10 @@ export class PhaseTimelineComponent implements OnDestroy {
             !phase.isOutsideMandate &&
             !phase.isDateOrderInvalid,
           isSelected: this.selectedPhaseIndex() === originalIndex,
+          blockClass:
+            PHASE_TIMELINE_CLASSES[
+              segments.filter(s => s.type === 'phase').length % PHASE_TIMELINE_CLASSES.length
+            ],
           inscriptionBar: this.computeInscriptionBar(phase, phase.dateDebut, phase.dateFin),
         });
       }
