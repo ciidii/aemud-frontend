@@ -1,4 +1,5 @@
-import {ChangeDetectionStrategy, Component, inject, OnInit, signal} from '@angular/core';
+import {NgTemplateOutlet} from '@angular/common';
+import {ChangeDetectionStrategy, Component, inject, input, OnInit, signal} from '@angular/core';
 import {FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {Router, RouterLink} from '@angular/router';
 import {
@@ -25,6 +26,7 @@ import {
   UiKpiCardComponent,
   UiPageHeaderComponent,
   UiPageShellComponent,
+  UiSectionComponent,
   UiTableCellDirective,
   UiTableColumn,
   UiTableMobileCardDirective,
@@ -35,10 +37,12 @@ import {UserResponseDto, UserSearchParams, UserService, UserStats} from '../../s
 @Component({
   selector: 'app-user-list',
   imports: [
+    NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
     UiPageShellComponent,
     UiPageHeaderComponent,
+    UiSectionComponent,
     UiKpiCardComponent,
     UiDataTableComponent,
     UiTableCellDirective,
@@ -61,6 +65,7 @@ import {UserResponseDto, UserSearchParams, UserService, UserStats} from '../../s
   styleUrls: ['./user-list.component.scss'],
 })
 export class UserListComponent implements OnInit {
+  readonly embedded = input<boolean>(false);
   filterForm!: FormGroup;
 
   readonly users = signal<UserResponseDto[]>([]);

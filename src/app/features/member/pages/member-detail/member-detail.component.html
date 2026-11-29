@@ -1,30 +1,5 @@
 <app-ui-page-shell size="default">
-  @if (isLoading()) {
-    <div class="flex flex-col gap-5">
-      <app-ui-card padding="md">
-        <div class="flex items-center gap-4">
-          <app-ui-skeleton variant="circle" width="56px" height="56px" />
-          <div class="flex-1"><app-ui-skeleton variant="text" [lines]="2" /></div>
-        </div>
-      </app-ui-card>
-      <app-ui-card padding="lg"><app-ui-skeleton variant="text" [lines]="8" /></app-ui-card>
-    </div>
-  } @else if (loadError()) {
-    <app-ui-error-state
-      title="Membre introuvable"
-      [message]="loadError()!"
-      (retry)="loadData()"
-    />
-    <div class="flex justify-center">
-      <button type="button" appUiButton variant="secondary" size="sm" (click)="goBack()">
-        <svg lucideArrowLeft [size]="15" />
-        <span>Retour au répertoire</span>
-      </button>
-    </div>
-  } @else if (member(); as m) {
-    @let badge = getStatusBadge(m);
-
-    <!-- Zone 1 : En-tête unifié avec flèche retour + fil d'Ariane à droite -->
+  @if (!isLoading() && !loadError() && member(); as m) {
     <app-ui-page-header
       page-header
       eyebrow="Retour au répertoire"
@@ -41,8 +16,8 @@
       "
     >
       <ng-container title-meta>
-        <app-ui-badge [variant]="badge.variant" [dot]="true">
-          {{ badge.label }}
+        <app-ui-badge [variant]="getStatusBadge(m).variant" [dot]="true">
+          {{ getStatusBadge(m).label }}
         </app-ui-badge>
         @if (m.memberNumber) {
           <button
@@ -152,6 +127,31 @@
         }
       </div>
     </app-ui-page-header>
+  }
+
+  @if (isLoading()) {
+    <div class="flex flex-col gap-5">
+      <app-ui-card padding="md">
+        <div class="flex items-center gap-4">
+          <app-ui-skeleton variant="circle" width="56px" height="56px" />
+          <div class="flex-1"><app-ui-skeleton variant="text" [lines]="2" /></div>
+        </div>
+      </app-ui-card>
+      <app-ui-card padding="lg"><app-ui-skeleton variant="text" [lines]="8" /></app-ui-card>
+    </div>
+  } @else if (loadError()) {
+    <app-ui-error-state
+      title="Membre introuvable"
+      [message]="loadError()!"
+      (retry)="loadData()"
+    />
+    <div class="flex justify-center">
+      <button type="button" appUiButton variant="secondary" size="sm" (click)="goBack()">
+        <svg lucideArrowLeft [size]="15" />
+        <span>Retour au répertoire</span>
+      </button>
+    </div>
+  } @else if (member(); as m) {
 
     <!-- Zone 2 & 5 : Dossier Structuré par Onglets (sans cartes empilées) -->
     <app-ui-tabs
@@ -245,24 +245,23 @@
             </app-ui-section>
           }
 
-          @if (m.addressInfo; as addr) {
-            <app-ui-section title="Adresse & Résidence" surface="subtle">
-              <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
-                <svg lucideMapPin [size]="16" />
-              </span>
-              @if (canUpdateMember()) {
-                <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditAddressInfoModal()">
-                  <svg lucidePencil [size]="14" />
-                  <span>Modifier</span>
-                </button>
-              }
+          <app-ui-section title="Adresse & Résidence" surface="subtle">
+            <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+              <svg lucideMapPin [size]="16" />
+            </span>
+            @if (canUpdateMember()) {
+              <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditAddressInfoModal()">
+                <svg lucidePencil [size]="14" />
+                <span>Modifier</span>
+              </button>
+            }
 
-              <app-ui-description-list layout="grid" [columns]="2">
-                <app-ui-description-item label="Adresse à Dakar" [value]="addr.addressInDakar" emptyText="Non renseignée" />
-                <app-ui-description-item label="Adresse au Campus" [value]="addr.addressToCampus" emptyText="Non renseignée" />
-              </app-ui-description-list>
-            </app-ui-section>
-          }
+            <app-ui-description-list layout="grid" [columns]="3">
+              <app-ui-description-item label="Adresse à Dakar" [value]="m.addressInfo?.addressInDakar" emptyText="Non renseignée" />
+              <app-ui-description-item label="Adresse au Campus" [value]="m.addressInfo?.addressToCampus" emptyText="Non renseignée" />
+              <app-ui-description-item label="Adresse de vacances" [value]="m.addressInfo?.holidayAddress" emptyText="Non renseignée" />
+            </app-ui-description-list>
+          </app-ui-section>
 
           @if (hasDynamicAttributes(m)) {
             <app-ui-section title="Informations Complémentaires" surface="plain">
@@ -315,45 +314,43 @@
             </app-ui-section>
           }
 
-          @if (m.academicInfo || m.membershipInfo) {
-            <app-ui-section
-              [title]="isAlumni(m) ? 'Cursus Universitaire Initial' : 'Cursus Académique & Adhésion'"
-              surface="plain"
-            >
-              <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
-                <svg lucideGraduationCap [size]="16" />
-              </span>
-              @if (canUpdateMember()) {
-                <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditAcademicInfoModal()">
-                  <svg lucidePencil [size]="14" />
-                  <span>Modifier</span>
-                </button>
-              }
+          <app-ui-section
+            [title]="isAlumni(m) ? 'Cursus Universitaire Initial' : 'Cursus Académique & Adhésion'"
+            surface="plain"
+          >
+            <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+              <svg lucideGraduationCap [size]="16" />
+            </span>
+            @if (canUpdateMember()) {
+              <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditAcademicInfoModal()">
+                <svg lucidePencil [size]="14" />
+                <span>Modifier</span>
+              </button>
+            }
 
-              <app-ui-description-list layout="grid" [columns]="3">
-                @if (m.academicInfo; as ac) {
-                  <app-ui-description-item label="Établissement" [value]="ac.institutionName" emptyText="Non renseigné" />
-                  <app-ui-description-item label="Domaine d'études" [value]="ac.studiesDomain" emptyText="Non renseigné" />
-                  @if (!isAlumni(m)) {
-                    <app-ui-description-item label="Niveau d'études">
-                      @if (ac.studiesLevel) {
-                        <app-ui-badge variant="brand" size="sm">{{ ac.studiesLevel }}</app-ui-badge>
-                      } @else {
-                        <span class="text-ink-subtle">Non renseigné</span>
-                      }
-                    </app-ui-description-item>
+            <app-ui-description-list layout="grid" [columns]="3">
+              <app-ui-description-item label="Établissement" [value]="m.academicInfo?.institutionName" emptyText="Non renseigné" />
+              <app-ui-description-item label="Domaine d'études" [value]="m.academicInfo?.studiesDomain" emptyText="Non renseigné" />
+              @if (!isAlumni(m)) {
+                <app-ui-description-item label="Niveau d'études">
+                  @if (m.academicInfo?.studiesLevel) {
+                    <app-ui-badge variant="brand" size="sm">{{ m.academicInfo!.studiesLevel }}</app-ui-badge>
+                  } @else {
+                    <span class="text-ink-subtle">Non renseigné</span>
                   }
-                }
-                @if (m.membershipInfo; as mem) {
-                  <app-ui-description-item label="Établissement d'origine" [value]="mem.legacyInstitution" emptyText="Non renseigné" />
-                  <app-ui-description-item
-                    label="Baccalauréat"
-                    [value]="(mem.bacSeries || '—') + (mem.bacMention ? ' (' + mem.bacMention + ')' : '') + (mem.yearOfBac ? ' · ' + mem.yearOfBac : '')"
-                  />
-                }
-              </app-ui-description-list>
-            </app-ui-section>
-          }
+                </app-ui-description-item>
+              }
+              <app-ui-description-item label="Établissement d'origine" [value]="m.membershipInfo?.legacyInstitution" emptyText="Non renseigné" />
+              @if (m.membershipInfo; as mem) {
+                <app-ui-description-item
+                  label="Baccalauréat"
+                  [value]="(mem.bacSeries || '—') + (mem.bacMention ? ' (' + mem.bacMention + ')' : '') + (mem.yearOfBac ? ' · ' + mem.yearOfBac : '')"
+                />
+              } @else {
+                <app-ui-description-item label="Baccalauréat" value="" emptyText="Non renseigné" />
+              }
+            </app-ui-description-list>
+          </app-ui-section>
 
           <app-ui-section title="Engagements Associatifs" surface="plain">
             <span section-icon class="h-8 w-8 rounded-md bg-gold-50 text-gold-700 inline-flex items-center justify-center">
@@ -393,7 +390,8 @@
             </app-ui-description-list>
           </app-ui-section>
 
-          @if (!isAlumni(m) && m.bourse; as bourse) {
+          @if (!isAlumni(m)) {
+            @let bourse = m.bourse;
             <app-ui-section title="Bourse & Aides" surface="subtle">
               <span section-icon class="h-8 w-8 rounded-md bg-gold-50 text-gold-700 inline-flex items-center justify-center">
                 <svg lucideAward [size]="16" />
@@ -405,7 +403,7 @@
                 </button>
               }
 
-              @if (bourse.id) {
+              @if (bourse && bourse.id) {
                 <app-ui-description-list layout="rows">
                   <app-ui-description-item label="Libellé de la bourse" [value]="bourse.libelle" />
                   <app-ui-description-item
@@ -420,49 +418,49 @@
             </app-ui-section>
           }
 
-          @if (m.religiousKnowledge; as rk) {
-            <app-ui-section title="Connaissances Religieuses" surface="plain">
-              <span section-icon class="h-8 w-8 rounded-md bg-success-50 text-success-700 inline-flex items-center justify-center">
-                <svg lucideBookOpen [size]="16" />
-              </span>
-              @if (canUpdateMember()) {
-                <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditReligiousKnowledgeModal()">
-                  <svg lucidePencil [size]="14" />
-                  <span>Modifier</span>
-                </button>
+          @let rk = m.religiousKnowledge;
+          @let fiqhBooks = getReligiousFiqhs(rk);
+          <app-ui-section title="Connaissances Religieuses" surface="plain">
+            <span section-icon class="h-8 w-8 rounded-md bg-success-50 text-success-700 inline-flex items-center justify-center">
+              <svg lucideBookOpen [size]="16" />
+            </span>
+            @if (canUpdateMember()) {
+              <button section-actions type="button" appUiButton variant="ghost" size="sm" (click)="openEditReligiousKnowledgeModal()">
+                <svg lucidePencil [size]="14" />
+                <span>Modifier</span>
+              </button>
+            }
+
+            <div class="flex flex-col gap-4">
+              <app-ui-description-list layout="rows">
+                <app-ui-description-item label="Niveau de Coran" [value]="formatCoranLevel(rk?.coranLevel)" emptyText="Non renseigné" />
+                <app-ui-description-item label="Maîtrise de l'arabe" [value]="formatArabicProficiency(rk?.arabicProficiency)" emptyText="Non renseigné" />
+              </app-ui-description-list>
+
+              @if ((rk?.aqida && rk!.aqida.length > 0) || fiqhBooks.length > 0) {
+                <app-ui-accordion variant="grouped" [multiple]="true">
+                  @if (rk?.aqida && rk!.aqida.length > 0) {
+                    <app-ui-accordion-item title="Livres étudiés — Aqida" [badge]="rk!.aqida.length">
+                      <app-ui-list variant="divided" [bordered]="false">
+                        @for (k of rk!.aqida; track $index) {
+                          <app-ui-list-row [title]="k.bookName" [subtitle]="formatKnowledgeBookMeta(k)" />
+                        }
+                      </app-ui-list>
+                    </app-ui-accordion-item>
+                  }
+                  @if (fiqhBooks.length > 0) {
+                    <app-ui-accordion-item title="Livres étudiés — Fiqh" [badge]="fiqhBooks.length">
+                      <app-ui-list variant="divided" [bordered]="false">
+                        @for (k of fiqhBooks; track $index) {
+                          <app-ui-list-row [title]="k.bookName" [subtitle]="formatKnowledgeBookMeta(k)" />
+                        }
+                      </app-ui-list>
+                    </app-ui-accordion-item>
+                  }
+                </app-ui-accordion>
               }
-
-              <div class="flex flex-col gap-4">
-                <app-ui-description-list layout="rows">
-                  <app-ui-description-item label="Niveau de Coran" [value]="rk.coranLevel" emptyText="Non renseigné" />
-                  <app-ui-description-item label="Maîtrise de l'arabe" [value]="rk.arabicProficiency" emptyText="Non renseigné" />
-                </app-ui-description-list>
-
-                @if ((rk.aqida && rk.aqida.length > 0) || (rk.fiqh && rk.fiqh.length > 0)) {
-                  <app-ui-accordion variant="grouped" [multiple]="true">
-                    @if (rk.aqida && rk.aqida.length > 0) {
-                      <app-ui-accordion-item title="Livres étudiés — Aqida" [badge]="rk.aqida.length">
-                        <app-ui-list variant="divided" [bordered]="false">
-                          @for (k of rk.aqida; track $index) {
-                            <app-ui-list-row [title]="k.bookName" [subtitle]="k.teacherName + ' · ' + k.learningPlace" />
-                          }
-                        </app-ui-list>
-                      </app-ui-accordion-item>
-                    }
-                    @if (rk.fiqh && rk.fiqh.length > 0) {
-                      <app-ui-accordion-item title="Livres étudiés — Fiqh" [badge]="rk.fiqh.length">
-                        <app-ui-list variant="divided" [bordered]="false">
-                          @for (k of rk.fiqh; track $index) {
-                            <app-ui-list-row [title]="k.bookName" [subtitle]="k.teacherName + ' · ' + k.learningPlace" />
-                          }
-                        </app-ui-list>
-                      </app-ui-accordion-item>
-                    }
-                  </app-ui-accordion>
-                }
-              </div>
-            </app-ui-section>
-          }
+            </div>
+          </app-ui-section>
         </div>
       </app-ui-tab>
 
@@ -688,26 +686,30 @@
   />
 }
 
-@if (isEditPersonalInfoModalOpen() && member()?.personalInfo) {
+@if (isEditPersonalInfoModalOpen() && member()) {
   <app-edit-personal-info-modal
     (closed)="closeEditPersonalInfoModal()"
     (save)="handleSavePersonalInfo($event)"
-    [initialData]="member()!.personalInfo"
+    [initialData]="getPersonalEditInitialData(member()!)"
+    [isSaving]="isUpdatingMember()"
   />
 }
 
-@if (isEditContactInfoModalOpen() && member()?.contactInfo) {
+@if (isEditContactInfoModalOpen() && member()) {
   <app-edit-contact-info-modal
     (closed)="closeEditContactInfoModal()"
     (save)="handleSaveContactInfo($event)"
-    [initialData]="member()!.contactInfo"
+    [initialData]="getContactEditInitialData(member()!)"
+    [isSaving]="isUpdatingMember()"
   />
 }
 
-@if (isEditAcademicInfoModalOpen()) {
+@if (isEditAcademicInfoModalOpen() && member()) {
   <app-edit-academic-info-modal
     (closed)="closeEditAcademicInfoModal()"
     (save)="handleSaveAcademicInfo($event)"
+    [initialData]="getAcademicEditInitialData(member()!)"
+    [isSaving]="isUpdatingMember()"
   />
 }
 
@@ -719,30 +721,34 @@
     [memberCommissions]="member()!.commissions || []"
     [memberSection]="member()!.section"
     [memberGender]="member()!.personalInfo?.gender"
+    [isSaving]="isUpdatingMember()"
   />
 }
 
-@if (isEditReligiousKnowledgeModalOpen() && member()?.religiousKnowledge) {
+@if (isEditReligiousKnowledgeModalOpen() && member()) {
   <app-edit-religious-knowledge-modal
     (closed)="closeEditReligiousKnowledgeModal()"
     (save)="handleSaveReligiousKnowledge($event)"
-    [initialData]="member()!.religiousKnowledge!"
+    [initialData]="member()!.religiousKnowledge"
+    [isSaving]="isUpdatingMember()"
   />
 }
 
-@if (isEditAddressInfoModalOpen() && member()?.addressInfo) {
+@if (isEditAddressInfoModalOpen() && member()) {
   <app-edit-address-info-modal
     (closed)="closeEditAddressInfoModal()"
     (save)="handleSaveAddressInfo($event)"
     [initialData]="member()!.addressInfo"
+    [isSaving]="isUpdatingMember()"
   />
 }
 
-@if (isEditBourseInfoModalOpen() && member()?.bourse) {
+@if (isEditBourseInfoModalOpen() && member()) {
   <app-edit-bourse-info-modal
     (closed)="closeEditBourseInfoModal()"
     (save)="handleSaveBourseInfo($event)"
-    [initialData]="member()!.bourse!"
+    [initialData]="member()!.bourse"
+    [isSaving]="isUpdatingMember()"
   />
 }
 

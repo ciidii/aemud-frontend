@@ -86,6 +86,88 @@ app-aside-bare {
   }
 }
 
+.header-left-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+
+  @media (min-width: 640px) {
+    gap: 10px;
+  }
+}
+
+.header-divider {
+  width: 1px;
+  height: 18px;
+  background-color: var(--aemud-border-default);
+  flex-shrink: 0;
+}
+
+.header-back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0 8px;
+  border-radius: var(--aemud-radius-md);
+  border: 0;
+  background-color: transparent;
+  color: var(--aemud-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease;
+
+  &:hover:not(:disabled) {
+    background-color: var(--aemud-bg-subtle);
+    color: var(--aemud-text-primary);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+}
+
+.header-breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+}
+
+.header-crumb-link {
+  color: var(--aemud-text-muted);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 150ms ease;
+
+  &:hover {
+    color: var(--aemud-action-primary);
+  }
+}
+
+.header-crumb-label {
+  color: var(--aemud-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  &.is-current {
+    color: var(--aemud-text-primary);
+    font-weight: 600;
+  }
+}
+
 .mobile-menu-trigger-btn {
   width: 38px;
   height: 38px;
@@ -132,8 +214,15 @@ app-aside-bare {
 }
 
 // -------------------------------------------------------------
-// HEADER MANDATE SWITCHER (Top-Right)
+// HEADER CONTEXT GROUP & MANDATE/SECTION SWITCHERS (Top-Right)
 // -------------------------------------------------------------
+.header-right-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .header-mandat-switcher {
   position: relative;
   flex-shrink: 0;

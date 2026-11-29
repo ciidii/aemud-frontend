@@ -1,4 +1,5 @@
-import {ChangeDetectionStrategy, Component, computed, inject, OnInit, signal} from '@angular/core';
+import {NgTemplateOutlet} from '@angular/common';
+import {ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal} from '@angular/core';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {
   LucideCheck,
@@ -25,6 +26,7 @@ import {
   UiFormFieldComponent,
   UiPageHeaderComponent,
   UiPageShellComponent,
+  UiSectionComponent,
   UiTableCellDirective,
   UiTableColumn,
   UiTableMobileCardDirective,
@@ -39,9 +41,11 @@ interface PermissionGroup {
 @Component({
   selector: 'app-role-management',
   imports: [
+    NgTemplateOutlet,
     ReactiveFormsModule,
     UiPageShellComponent,
     UiPageHeaderComponent,
+    UiSectionComponent,
     UiDataTableComponent,
     UiTableCellDirective,
     UiTableMobileCardDirective,
@@ -65,6 +69,7 @@ interface PermissionGroup {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RoleManagementComponent implements OnInit {
+  readonly embedded = input<boolean>(false);
   private readonly roleHttp = inject(RoleHttpService);
   private readonly sessionService = inject(SessionService);
   private readonly toast = inject(ToastService);

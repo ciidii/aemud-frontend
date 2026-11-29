@@ -1,19 +1,13 @@
-import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, signal} from '@angular/core';
 import {
   LucideAward,
   LucideClipboardList,
-  LucideMoon,
-  LucidePalette,
   LucideSlidersHorizontal,
-  LucideSun,
 } from '@lucide/angular';
-import {ThemeService} from '../../../../core/services/theme.service';
 import {
-  UiBadgeComponent,
   UiBreadcrumbItem,
   UiPageHeaderComponent,
   UiPageShellComponent,
-  UiSectionComponent,
   UiTabComponent,
   UiTabIconDirective,
   UiTabsComponent,
@@ -33,21 +27,15 @@ import {SystemSettingsAdminComponent} from '../../system-settings/system-setting
     UiTabsComponent,
     UiTabComponent,
     UiTabIconDirective,
-    UiSectionComponent,
-    UiBadgeComponent,
     LucideAward,
     LucideClipboardList,
     LucideSlidersHorizontal,
-    LucidePalette,
-    LucideSun,
-    LucideMoon,
   ],
   templateUrl: './configuration-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './configuration-page.component.css',
 })
 export class ConfigurationPageComponent {
-  readonly themeService = inject(ThemeService);
   readonly activeTab = signal<string>('bourses');
 
   readonly breadcrumbs: UiBreadcrumbItem[] = [

@@ -2,9 +2,10 @@
   <!-- Zone 1 : En-tête unifié -->
   <app-ui-page-header
     page-header
+    variant="compact"
     [breadcrumbs]="breadcrumbs"
     title="Paramétrage de l'application"
-    subtitle="Gérez les référentiels purs (bourses), le formulaire d'inscription, les paramètres système et le thème visuel."
+    subtitle="Gérez les référentiels purs (bourses), le formulaire d'inscription et les paramètres système."
   />
 
   <!-- Zone 2 & 5 : Système d'Onglets Unifié -->
@@ -27,63 +28,6 @@
     <app-ui-tab id="settings" label="Frais & Paramètres SG">
       <ng-template appTabIcon><svg lucideSlidersHorizontal [size]="15" /></ng-template>
       <app-system-settings-admin />
-    </app-ui-tab>
-
-    <app-ui-tab id="appearance" label="Apparence">
-      <ng-template appTabIcon><svg lucidePalette [size]="15" /></ng-template>
-      <app-ui-section
-        title="Apparence de l'interface"
-        subtitle="Choisissez le thème visuel appliqué à votre espace (préférence enregistrée sur cet appareil)."
-        surface="bordered"
-      >
-        <div class="grid grid-cols-1 @sm:grid-cols-2 gap-4 max-w-[680px]">
-          <button
-            type="button"
-            (click)="themeService.setTheme('light')"
-            class="text-left p-4 rounded-lg border-2 transition-all bg-surface cursor-pointer"
-            [class.border-brand]="themeService.theme() === 'light'"
-            [class.border-line]="themeService.theme() !== 'light'"
-          >
-            <div class="flex items-center justify-between mb-3">
-              <span class="inline-flex items-center gap-2 font-display font-bold text-base text-ink">
-                <svg lucideSun [size]="18" class="text-gold" />
-                <span>Mode Clair</span>
-              </span>
-              @if (themeService.theme() === 'light') {
-                <app-ui-badge variant="brand" size="sm">Actif</app-ui-badge>
-              }
-            </div>
-            <div class="rounded-md border border-[#dce4e4] bg-[#f6f8f8] p-3 flex flex-col gap-2">
-              <div class="h-2.5 w-20 rounded bg-[#1f7575]"></div>
-              <div class="h-2 w-full rounded bg-[#ffffff]"></div>
-              <div class="h-2 w-2/3 rounded bg-[#dce4e4]"></div>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            (click)="themeService.setTheme('dark')"
-            class="text-left p-4 rounded-lg border-2 transition-all bg-surface cursor-pointer"
-            [class.border-brand]="themeService.theme() === 'dark'"
-            [class.border-line]="themeService.theme() !== 'dark'"
-          >
-            <div class="flex items-center justify-between mb-3">
-              <span class="inline-flex items-center gap-2 font-display font-bold text-base text-ink">
-                <svg lucideMoon [size]="18" class="text-teal-400" />
-                <span>Mode Sombre</span>
-              </span>
-              @if (themeService.theme() === 'dark') {
-                <app-ui-badge variant="brand" size="sm">Actif</app-ui-badge>
-              }
-            </div>
-            <div class="rounded-md border border-[#243838] bg-[#0a1111] p-3 flex flex-col gap-2">
-              <div class="h-2.5 w-20 rounded bg-[#2ba3a3]"></div>
-              <div class="h-2 w-full rounded bg-[#111c1c]"></div>
-              <div class="h-2 w-2/3 rounded bg-[#1b2b2b]"></div>
-            </div>
-          </button>
-        </div>
-      </app-ui-section>
     </app-ui-tab>
   </app-ui-tabs>
 </app-ui-page-shell>

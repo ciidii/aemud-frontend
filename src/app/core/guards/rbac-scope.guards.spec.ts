@@ -58,7 +58,7 @@ describe('RBAC & SectionScope guards and capabilities', () => {
     expect(sessionService.canManageClubs()).toBeTrue();
     expect(sessionService.canManageUsers()).toBeTrue();
     expect(sessionService.canAccessConfigurations()).toBeTrue();
-    expect(sessionService.getDefaultLandingRoute()).toBe('/members/list-members');
+    expect(sessionService.getDefaultLandingRoute()).toBe('/accueil');
   });
 
   it('keeps section-scoped ADMIN out of global mandate mutations while allowing section admin tasks', () => {
@@ -71,7 +71,7 @@ describe('RBAC & SectionScope guards and capabilities', () => {
     expect(sessionService.canManageClubs()).toBeTrue();
     expect(sessionService.canManageUsers()).toBeTrue();
     expect(sessionService.canAccessConfigurations()).toBeTrue();
-    expect(sessionService.getDefaultLandingRoute()).toBe('/members/list-members');
+    expect(sessionService.getDefaultLandingRoute()).toBe('/accueil');
   });
 
   it('restricts SECRETAIRE_GENERAL from users, configurations, clubs, and mandate CRUD', () => {

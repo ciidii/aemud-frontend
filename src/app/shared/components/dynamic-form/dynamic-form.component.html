@@ -13,10 +13,30 @@
       <!-- Conteneur principal épuré sans cartes empilées -->
       <div class="rounded-lg border border-line bg-surface overflow-hidden shadow-ds-sm">
         <!-- En-tête de l'étape active -->
-        <header class="px-4 py-3.5 @md:px-6 @md:py-4 border-b border-line bg-subtle/30 flex items-center justify-between gap-3">
+        <header class="px-4 py-3.5 @md:px-6 @md:py-4 border-b border-line bg-subtle/30 flex flex-wrap items-center justify-between gap-2.5">
           <h3 class="font-display text-base @md:text-lg font-bold text-ink m-0 truncate">
             {{ currentStep.title }}
           </h3>
+
+          @if (draftSavedAt && !initialValues) {
+            <div class="flex items-center gap-2 shrink-0">
+              <app-ui-badge variant="success" size="sm">
+                <svg lucideSave [size]="12" />
+                <span>Brouillon · {{ draftSavedAt }}</span>
+              </app-ui-badge>
+              <button
+                type="button"
+                appUiButton
+                variant="ghost"
+                size="sm"
+                (click)="clearDraft(true)"
+                title="Effacer le brouillon et recommencer"
+              >
+                <svg lucideRotateCcw [size]="13" />
+                <span class="hidden @sm:inline">Effacer</span>
+              </button>
+            </div>
+          }
         </header>
 
         <div class="p-4 @md:p-6">
@@ -141,6 +161,8 @@
                   </div>
                 </app-ui-section>
               }
+
+              <ng-content select="[form-review-extra]" />
             </div>
           }
         </div>

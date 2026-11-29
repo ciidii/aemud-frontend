@@ -33,6 +33,7 @@ export class EditAcademicInfoModalComponent implements OnInit {
   @ViewChild(AcademicInfoFormComponent) childForm?: AcademicInfoFormComponent;
 
   @Input() initialData!: AcademicAndMembershipData;
+  @Input() isSaving = false;
   @Output() closed = new EventEmitter<void>();
   @Output() save = new EventEmitter<AcademicAndMembershipData>();
 

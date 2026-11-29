@@ -22,12 +22,15 @@ import {
   LucideLock,
   LucideLockOpen,
   LucideMinus,
+  LucideMoon,
+  LucidePalette,
   LucidePencil,
   LucidePlus,
   LucideRotateCcw,
   LucideShield,
   LucideShieldCheck,
   LucideShieldLock,
+  LucideSun,
   LucideTrash,
   LucideUser,
   LucideUserCheck,
@@ -41,6 +44,7 @@ import {
 } from '../../../../core/models/user.model';
 import {FormErrorService} from '../../../../core/services/form-error.service';
 import {SessionService} from '../../../../core/services/session.service';
+import {ThemeService} from '../../../../core/services/theme.service';
 import {ToastService} from '../../../../core/services/toast.service';
 import {getControlError, hasControlError, passwordMatchValidator,} from '../../../../core/utils/form-error.utils';
 import {
@@ -108,6 +112,9 @@ import {UserResponseDto, UserService} from '../../services/user.service';
     LucidePlus,
     LucideMinus,
     LucideRotateCcw,
+    LucidePalette,
+    LucideSun,
+    LucideMoon,
   ],
   templateUrl: './user-details.component.html',
   styleUrls: ['./user-details.component.scss'],
@@ -169,8 +176,8 @@ export class UserDetailsComponent implements OnInit {
   });
 
   readonly breadcrumbs = computed<UiBreadcrumbItem[]>(() => {
-    if (!this.canManageUsers()) {
-      return [{ label: 'Mon profil' }];
+    if (this.isSelfProfile() || !this.canManageUsers()) {
+      return [{ label: 'Mon Espace' }];
     }
     return [
       { label: 'Administration' },
@@ -180,11 +187,13 @@ export class UserDetailsComponent implements OnInit {
   });
 
   readonly backRoute = computed<string>(() =>
-    this.canManageUsers() ? '/users' : this.sessionService.getDefaultLandingRoute()
+    this.isSelfProfile() || !this.canManageUsers()
+      ? this.sessionService.getDefaultLandingRoute()
+      : '/users'
   );
 
   readonly backEyebrow = computed<string>(() =>
-    this.canManageUsers() ? 'Retour aux utilisateurs' : 'Retour'
+    this.isSelfProfile() || !this.canManageUsers() ? 'Retour' : 'Retour aux utilisateurs'
   );
 
   passwordForm!: FormGroup;
@@ -201,6 +210,7 @@ export class UserDetailsComponent implements OnInit {
   private readonly formErrorService = inject(FormErrorService);
   private readonly fb = inject(FormBuilder);
   private readonly sessionService = inject(SessionService);
+  readonly themeService = inject(ThemeService);
   private readonly datePipe = inject(DatePipe);
 
   constructor() {
@@ -221,6 +231,10 @@ export class UserDetailsComponent implements OnInit {
     this.isSelfProfile.set(selfMode);
 
     if (selfMode) {
+      const requestedTab = this.route.snapshot.queryParamMap.get('tab');
+      if (requestedTab === 'apparence' || requestedTab === 'systeme' || requestedTab === 'compte') {
+        this.activeTab.set(requestedTab);
+      }
       this.loadCurrentProfile();
     } else if (this.userIdParam) {
       this.loadUser(this.userIdParam);

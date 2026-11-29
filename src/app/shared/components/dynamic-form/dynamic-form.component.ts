@@ -29,9 +29,11 @@ import {
   LucideCheckCircle2,
   LucideGraduationCap,
   LucidePencil,
+  LucideRotateCcw,
+  LucideSave,
 } from '@lucide/angular';
 import {Subscription} from 'rxjs';
-import {filter, take} from 'rxjs/operators';
+import {debounceTime, filter, take} from 'rxjs/operators';
 import {FormFieldDefinition, FormGroupDefinition, FormSchema} from '../../../core/models/form-schema.model';
 import {AemudSection} from '../../../core/models/user.model';
 import {MemberContactValidationService} from '../../../core/services/member-contact-validation.service';
@@ -78,6 +80,8 @@ export interface WizardStep {
     LucideGraduationCap,
     LucideBriefcase,
     LucidePencil,
+    LucideSave,
+    LucideRotateCcw,
   ],
   templateUrl: './dynamic-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -94,6 +98,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   @Input() schema!: FormSchema;
   @Input() initialValues?: Record<string, unknown>;
   @Input() excludeMemberId?: string;
+  @Input() draftStorageKey?: string;
   @Input() submitButtonText = 'Enregistrer';
   @Input() isSubmitting = false;
   @Input() isStepper = true;
@@ -104,6 +109,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
 
   form!: FormGroup;
   currentStepIndex = 0;
+  draftSavedAt: string | null = null;
   private valueChangeSubscriptions: Subscription[] = [];
   private pendingNavSub?: Subscription;
 
@@ -259,6 +265,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     });
 
     this.form = this.fb.group(groupControls);
+    const restoredStep = this.restoreDraftIfAvailable();
     this.applySectionGenderConstraints();
 
     this.valueChangeSubscriptions.push(
@@ -267,14 +274,115 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       })
     );
 
+    if (this.draftStorageKey && !this.initialValues) {
+      this.valueChangeSubscriptions.push(
+        this.form.valueChanges.pipe(debounceTime(450)).subscribe(() => {
+          this.persistDraft();
+        })
+      );
+    }
+
     this.setupConditionalVisibilityListeners();
     this.setupGenderCommissionSync();
     this.updateConditionalValidators();
 
-    if (this.currentStepIndex >= this.wizardSteps.length) {
+    if (restoredStep !== null && restoredStep >= 0 && restoredStep < this.wizardSteps.length) {
+      this.currentStepIndex = restoredStep;
+    } else if (this.currentStepIndex >= this.wizardSteps.length) {
       this.currentStepIndex = Math.max(0, this.wizardSteps.length - 1);
     }
     this.cdr.markForCheck();
+  }
+
+  public clearDraft(resetFormValues = false): void {
+    if (this.draftStorageKey) {
+      try {
+        localStorage.removeItem(this.draftStorageKey);
+      } catch {
+        // ignore storage access issues
+      }
+    }
+    this.draftSavedAt = null;
+    if (resetFormValues) {
+      this.currentStepIndex = 0;
+      this.buildForm();
+      this.toastService.info('Brouillon réinitialisé.');
+    } else {
+      this.cdr.markForCheck();
+    }
+  }
+
+  private restoreDraftIfAvailable(): number | null {
+    if (!this.draftStorageKey || this.initialValues || !this.form) {
+      this.draftSavedAt = null;
+      return null;
+    }
+
+    try {
+      const raw = localStorage.getItem(this.draftStorageKey);
+      if (!raw) {
+        this.draftSavedAt = null;
+        return null;
+      }
+      const parsed = JSON.parse(raw) as {
+        values?: Record<string, unknown>;
+        stepIndex?: number;
+        savedAt?: string;
+      };
+      if (!parsed?.values || typeof parsed.values !== 'object') {
+        return null;
+      }
+
+      const patch: Record<string, unknown> = {};
+      Object.keys(parsed.values).forEach(key => {
+        if (this.form.contains(key) && parsed.values![key] !== undefined) {
+          patch[key] = parsed.values![key];
+        }
+      });
+
+      if (Object.keys(patch).length > 0) {
+        this.form.patchValue(patch, {emitEvent: false});
+        this.draftSavedAt = parsed.savedAt ?? 'enregistré';
+        return typeof parsed.stepIndex === 'number' ? parsed.stepIndex : null;
+      }
+    } catch {
+      this.draftSavedAt = null;
+    }
+    return null;
+  }
+
+  private persistDraft(): void {
+    if (!this.draftStorageKey || this.initialValues || !this.form) return;
+
+    const rawValues = this.form.getRawValue() as Record<string, unknown>;
+    const hasMeaningfulInput = Object.entries(rawValues).some(([key, val]) => {
+      if (key === 'isStudent' || key === 'gender') return false;
+      if (Array.isArray(val)) return val.length > 0;
+      if (typeof val === 'boolean') return val;
+      return val !== null && val !== undefined && String(val).trim() !== '';
+    });
+
+    if (!hasMeaningfulInput) {
+      this.clearDraft(false);
+      return;
+    }
+
+    const now = new Date();
+    const savedAt = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    try {
+      localStorage.setItem(
+        this.draftStorageKey,
+        JSON.stringify({
+          values: rawValues,
+          stepIndex: this.currentStepIndex,
+          savedAt,
+        })
+      );
+      this.draftSavedAt = savedAt;
+      this.cdr.markForCheck();
+    } catch {
+      // ignore storage quota exceeded
+    }
   }
 
   private getInitialValue(field: FormFieldDefinition): unknown {

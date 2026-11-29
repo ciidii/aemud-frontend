@@ -1,0 +1,36 @@
+<app-ui-page-shell size="default">
+  <app-ui-page-header
+    page-header
+    variant="compact"
+    [breadcrumbs]="breadcrumbs"
+    title="Utilisateurs & Contrôle d'accès"
+    subtitle="Administrez les comptes utilisateurs, configurez les rôles dynamiques et consultez le catalogue des permissions fines."
+  />
+
+  <app-ui-tabs
+    [activeTab]="activeTab()"
+    (activeTabChange)="onTabChange($event)"
+    variant="underline"
+    [keepAlive]="true"
+    ariaLabel="Administration des utilisateurs, rôles et permissions"
+  >
+    @if (canManageUsers()) {
+      <app-ui-tab id="users" label="Utilisateurs">
+        <ng-template appTabIcon><svg lucideUsers [size]="15" /></ng-template>
+        <app-user-list [embedded]="true" />
+      </app-ui-tab>
+    }
+
+    @if (canManageRoles()) {
+      <app-ui-tab id="roles" label="Rôles">
+        <ng-template appTabIcon><svg lucideShield [size]="15" /></ng-template>
+        <app-role-management [embedded]="true" />
+      </app-ui-tab>
+
+      <app-ui-tab id="permissions" label="Permissions">
+        <ng-template appTabIcon><svg lucideKeyRound [size]="15" /></ng-template>
+        <app-permission-catalog />
+      </app-ui-tab>
+    }
+  </app-ui-tabs>
+</app-ui-page-shell>

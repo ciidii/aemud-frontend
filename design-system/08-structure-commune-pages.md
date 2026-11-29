@@ -1,54 +1,65 @@
 # 08 — Structure Commune des Pages
 
-Pour garantir une expérience homogène sur l'ensemble des modules (`Membres`, `Mandats`, `Paramétrage`, `Utilisateurs`), **toutes les pages internes partagent une anatomie unique** orchestrée par le composant `app-ui-page-shell`.
+Pour garantir une expérience homogène sur l'ensemble des modules (`Accueil`, `Membres`, `Mandats`, `Organisation`, `Utilisateurs & Accès`, `Paramétrage`), **toutes les pages internes s'inscrivent dans un shell global unifié** combiné à `app-ui-page-shell`.
 
 ---
 
-## 1. Anatomie Universelle (6 Zones)
+## 1. Anatomie Universelle (Zone 0 + 6 Zones de Page)
 
 ```text
-┌─────────────────────────────────────────────────────────────────┐
-│ ZONE 1 — Page Header (app-ui-page-header)                       │
-│   Fil d'Ariane / Retour                                         │
-│   Titre H1  +  [title-meta: badges / compteur]     [actions]    │
-│   Sous-titre descriptif                                         │
-├─────────────────────────────────────────────────────────────────┤
-│ ZONE 2 — Onglets de Page (optionnel : [page-tabs])              │
-│   app-ui-tabs (underline / pills / segmented), défilable mobile │
-├─────────────────────────────────────────────────────────────────┤
-│ ZONE 3 — Résumé / KPIs (optionnel : [page-summary])             │
-│   Grille 1 col (mobile) -> 2 col (@sm) -> 4 col (@xl)           │
-├─────────────────────────────────────────────────────────────────┤
-│ ZONE 4 — Barre d'Outils (optionnel : app-ui-toolbar)            │
-│   [Recherche]          [Filtres / Chips]      [Actions / Export]│
-├─────────────────────────────────────────────────────────────────┤
-│ ZONE 5 — Corps Principal (ng-content)                           │
-│   Gère systématiquement les 4 états :                           │
-│   Loading (Skeleton) | Error | Empty | Populated                │
-├─────────────────────────────────────────────────────────────────┤
-│ ZONE 6 — Pied de Page (optionnel : [page-footer])               │
-│   Pagination, total de sélection ou barre sticky de validation  │
-└─────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│ ZONE 0 — Top Header Global (app-layout · 54px fixes)                    │
+│   [← Retour]  Fil d'Ariane / Titre contextuel     [Section ▾] [Mandat ▾]│
+├─────────────────────────────────────────────────────────────────────────┤
+│ ZONE 1 — Page Header (app-ui-page-header · variant="compact|default")   │
+│   H1 + [title-meta: compteur] + (i)               [actions: CTA/vue]    │
+├─────────────────────────────────────────────────────────────────────────┤
+│ ZONE 2 — Navigation & Segmentation interne (optionnel : [page-tabs])    │
+│   Niveau 1 (Vues/Domaines) : underline ou segmented                     │
+│   Niveau 2 (Segments/Filtres) : pills [navOnly]="true"                  │
+├─────────────────────────────────────────────────────────────────────────┤
+│ ZONE 3 — Résumé / KPIs (optionnel : [page-summary])                     │
+│   Grille 1 col (mobile) -> 2 col (@sm) -> 4 col (@xl)                   │
+├─────────────────────────────────────────────────────────────────────────┤
+│ ZONE 4 — Barre d'Outils (optionnel : app-ui-toolbar)                    │
+│   [Recherche]          [Filtres / Chips]      [Actions / Export]        │
+├─────────────────────────────────────────────────────────────────────────┤
+│ ZONE 5 — Corps Principal (ng-content)                                   │
+│   Loading (Skeleton) | Error | Empty | Populated                        │
+├─────────────────────────────────────────────────────────────────────────┤
+│ ZONE 6 — Pied de Page (optionnel : [page-footer])                       │
+│   Pagination, total de sélection ou barre sticky de validation          │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
+
+### Règles de Zone 0 — Shell Contextuel (`app-top-header`, 54px)
+* **Orientation pure et épurée à gauche** : bouton léger `← Retour` (sans bordure lourde) + fil d'Ariane canonique simple *(sans badge compteur, ni sous-titre long, ni boutons CTA métier dans les 54px)*.
+* **Double axe contextuel persistant (`Section × Mandat`) à droite** :
+  * **Section** : liste déroulante compacte (`Toutes sections | Section Masculine | Section Féminine`) pour les profils `GLOBAL`, ou badge de périmètre fixe pour les profils sectionnés. Synchronise dynamiquement `Accueil`, `Annuaire Membres`, `Statistiques` et `Commissions`.
+  * **Mandat** : liste déroulante du mandat actif avec rappel de la phase courante.
+
+### Règles de Zone 1 — En-tête de Page (`app-ui-page-header`)
+* **`variant="default"`** *(Fiches détail, Formulaires)* : titre H1 (`22px -> 28px`), `[title-meta]`, sous-titre descriptif affiché sous le titre et `[actions]` à droite.
+* **`variant="compact"`** *(Annuaires, Tableaux de bord, Pilotage, Hubs multi-onglets)* : ligne unique haute densité (`H1 18px -> 22px` + badge compteur + infobulle `(i)` pour le sous-titre optionnel + `[actions]`), permettant d'afficher tableaux et KPIs immédiatement au-dessus de la ligne de flottaison (`~70 à 90 px` économisés).
 
 ### Règles de conteneur (`app-ui-page-shell`)
 * **Centrage & Largeurs maximales** :
   * `narrow` (`max-w-[920px]`) : formulaires longs, création/édition (`member-add`, `mandat-add-edit`, `user-add`, `phase-edit`).
-  * `default` (`max-w-[1360px]`) : pages listes, paramétrage et fiches de détail (`member-list`, `mandat-list`, `user-list`, `member-detail`, `configuration-page`).
+  * `default` (`max-w-[1360px]`) : pages listes, paramétrage et fiches de détail (`member-list`, `mandat-list`, `access-management`, `member-detail`, `configuration-page`).
   * `wide` (`max-w-[1440px]`) : tableaux de bord analytiques (`member-dashboard`).
 * **Rythme vertical uniforme** : `gap: 20px` sur mobile, `gap: 24px` sur tablette/desktop.
 * **Container Query natif** : `app-ui-page-shell` pose `@container` sur sa racine afin que tous les blocs enfants (`@sm:`, `@md:`, `@lg:`, `@xl:`) s'adaptent automatiquement, que la sidebar soit ouverte, repliée ou sur smartphone.
 
 ---
 
-## 2. Système Unifié d'Onglets (`app-ui-tabs` & `app-ui-tab`)
+## 2. Système Unifié d'Onglets & Hiérarchie à 2 Niveaux (`app-ui-tabs`)
 
-Toutes les interfaces à onglets (sous-vues métier, filtres segmentés, panneaux de paramétrage) utilisent **`<app-ui-tabs>`** et **`<app-ui-tab>`** :
+Toutes les interfaces à onglets (sous-vues métier, filtres segmentés, panneaux de paramétrage) utilisent **`<app-ui-tabs>`** et **`<app-ui-tab>`** en respectant la **règle anti-collision visuelle (jamais deux barres `underline` empilées)** :
 
-* **3 variantes visuelles** :
-  * `underline` *(défaut)* : barre d'onglets avec bordure inférieure active, recommandée dans `[page-tabs]` ou les pages multi-sections (`configuration-page`, `member-detail`).
-  * `pills` : pilules arrondies adaptées aux filtres rapides avec compteurs (`periode-mandat-list`, barre de catégories).
-  * `segmented` : sélecteur compact sur fond `bg-subtle` idéal pour basculer entre 2–4 vues dans une carte ou un aperçu mobile.
+* **Hiérarchie sémantique des 3 variantes** :
+  * **Niveau 1 — Vues ou Domaines principaux** (`underline`, *ou `segmented` compact dans la barre d'en-tête*) : bascule entre des espaces fonctionnels distincts (`Annuaire | Statistiques`, `Clubs | Commissions`, `Utilisateurs | Rôles | Permissions`, `Bourses | Formulaire | Paramètres SG`).
+  * **Niveau 2 — Segmentation / Filtrage rapide** (`pills` avec `[navOnly]="true"`) : filtre un jeu de données unique sans recharger la page (`Répertoire complet | Étudiants Actifs | À encaisser | Réseau Alumni | Inactifs`, ou statuts de mandats).
+  * **Contrôle de périmètre transversal** (`Section`) : géré en **Zone 0** (`app-top-header`) ou par `segmented` compact, jamais comme un troisième rang d'onglets `underline`.
 * **Modes d'affichage** :
   * *Mode complet (par défaut)* : chaque `<app-ui-tab>` embarque son panneau (`role="tabpanel"`). L'option `[keepAlive]="true"` conserve l'état DOM des formulaires lors des changements d'onglet.
   * *Mode navigation seule (`[navOnly]="true"`)* : affiche uniquement le `role="tablist"` synchronisé avec `[(activeTab)]`, utile pour filtrer une vue unique (`app-ui-data-table`).

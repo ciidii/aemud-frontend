@@ -1,7 +1,7 @@
 <app-ui-modal
   [open]="true"
   title="Exporter les Membres"
-  subtitle="Sélectionnez les colonnes à inclure et le format de sortie."
+  [subtitle]="exportScopeSubtitle()"
   size="lg"
   (closed)="closed.emit()"
 >

@@ -14,8 +14,8 @@ import {UiTabIconDirective} from './ui-tab-icon.directive';
   `,
 })
 export class UiTabComponent {
-  readonly id = input.required<string>();
-  readonly label = input.required<string>();
+  readonly id = input<string>('');
+  readonly label = input<string>('');
   readonly badge = input<string | number | null>(null);
   readonly disabled = input<boolean>(false);
 

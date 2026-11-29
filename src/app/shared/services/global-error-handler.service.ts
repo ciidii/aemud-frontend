@@ -3,12 +3,11 @@ import * as Sentry from "@sentry/angular";
 
 @Injectable()
 export class GlobalErrorHandlerService implements ErrorHandler {
-
-  constructor() {
-  }
-
   handleError(error: unknown): void {
-    // @ts-ignore
-    Sentry.captureException(error.originalException | error)
+    const targetError =
+      typeof error === 'object' && error !== null && 'originalException' in error
+        ? (error as { originalException: unknown }).originalException
+        : error;
+    Sentry.captureException(targetError);
   }
 }

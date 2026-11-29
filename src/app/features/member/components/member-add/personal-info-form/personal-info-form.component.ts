@@ -100,6 +100,10 @@ export class PersonalInfoFormComponent implements ControlValueAccessor, OnInit, 
         if (g === 'HOMME' || g === 'M' || g === 'MALE') normalized['gender'] = 'MALE';
         else if (g === 'FEMME' || g === 'F' || g === 'FEMALE') normalized['gender'] = 'FEMALE';
       }
+      if (Array.isArray(normalized['birthday']) && normalized['birthday'].length >= 3) {
+        const [y, mon, d] = normalized['birthday'] as number[];
+        normalized['birthday'] = `${y}-${String(mon).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      }
       this.personalInfoForm.patchValue(normalized, { emitEvent: false });
     }
   }

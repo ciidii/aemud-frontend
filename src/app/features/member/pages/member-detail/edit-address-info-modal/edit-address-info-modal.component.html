@@ -37,13 +37,22 @@
         placeholder="Ex: Pavillon A, Chambre 123..."
       />
     </app-ui-form-field>
+
+    <app-ui-form-field label="Adresse pendant les vacances" htmlFor="holidayAddress">
+      <input
+        id="holidayAddress"
+        appUiControl
+        formControlName="holidayAddress"
+        placeholder="Ex: Saint-Louis, Quartier Nord..."
+      />
+    </app-ui-form-field>
   </form>
 
   <ng-container modal-footer>
-    <button type="button" appUiButton variant="secondary" size="sm" (click)="onClose()">
+    <button type="button" appUiButton variant="secondary" size="sm" [disabled]="isSaving" (click)="onClose()">
       Annuler
     </button>
-    <button type="button" appUiButton variant="primary" size="sm" (click)="onSave()">
+    <button type="button" appUiButton variant="primary" size="sm" [loading]="isSaving" [disabled]="isSaving" (click)="onSave()">
       Enregistrer les modifications
     </button>
   </ng-container>

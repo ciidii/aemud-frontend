@@ -32,7 +32,7 @@
   }
 
   <ng-container modal-footer>
-    <button type="button" appUiButton variant="secondary" size="sm" (click)="onClose()">
+    <button type="button" appUiButton variant="secondary" size="sm" [disabled]="isSaving" (click)="onClose()">
       Annuler
     </button>
     <button
@@ -40,7 +40,8 @@
       appUiButton
       variant="primary"
       size="sm"
-      [disabled]="engagementsForm.invalid"
+      [loading]="isSaving"
+      [disabled]="isLoading() || loadError() !== null || engagementsForm.invalid || isSaving"
       (click)="onSave()"
     >
       Enregistrer

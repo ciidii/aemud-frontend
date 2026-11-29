@@ -1,19 +1,27 @@
 import {ChangeDetectionStrategy, Component, input} from '@angular/core';
 import {RouterLink} from '@angular/router';
-import {LucideArrowLeft, LucideChevronRight} from '@lucide/angular';
+import {LucideArrowLeft, LucideChevronRight, LucideInfo} from '@lucide/angular';
 
 export interface UiBreadcrumbItem {
   label: string;
   link?: string;
 }
 
+export type UiPageHeaderVariant = 'default' | 'compact';
+
 @Component({
   selector: 'app-ui-page-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, LucideArrowLeft, LucideChevronRight],
+  imports: [RouterLink, LucideArrowLeft, LucideChevronRight, LucideInfo],
   template: `
-    <header class="@container flex flex-col gap-3 pb-4 border-b border-line">
-      @if (backLink() || breadcrumbs().length > 0) {
+    <header
+      class="@container flex flex-col border-b border-line"
+      [class.gap-3]="variant() === 'default'"
+      [class.pb-4]="variant() === 'default'"
+      [class.gap-2]="variant() === 'compact'"
+      [class.pb-3]="variant() === 'compact'"
+    >
+      @if (showInlineNavigation() && (backLink() || breadcrumbs().length > 0)) {
         <div class="flex items-center flex-wrap gap-2.5">
           @if (backLink()) {
             <a
@@ -54,24 +62,40 @@ export interface UiBreadcrumbItem {
         </div>
       }
 
-      <div class="flex flex-col gap-3 @md:flex-row @md:items-center @md:justify-between">
+      <div class="flex flex-col gap-2.5 @md:flex-row @md:items-center @md:justify-between">
         <div class="min-w-0">
-          @if (eyebrow() && !backLink()) {
+          @if (eyebrow() && !backLink() && variant() === 'default') {
             <p class="text-[11px] font-bold uppercase tracking-wider text-brand m-0 mb-1">
               {{ eyebrow() }}
             </p>
           }
 
-          <div class="flex flex-wrap items-center gap-2.5">
-            <h1 class="font-display text-[22px] @md:text-[28px] font-bold tracking-tight text-ink leading-tight m-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1
+              class="font-display font-bold tracking-tight text-ink leading-tight m-0"
+              [class.text-[22px]]="variant() === 'default'"
+              [class.@md:text-[28px]]="variant() === 'default'"
+              [class.text-[18px]]="variant() === 'compact'"
+              [class.@md:text-[22px]]="variant() === 'compact'"
+            >
               {{ title() }}
             </h1>
-            <div class="inline-flex flex-wrap items-center gap-2 empty:hidden">
+            <div class="inline-flex flex-wrap items-center gap-1.5 empty:hidden">
               <ng-content select="[title-meta]" />
             </div>
+            @if (variant() === 'compact' && subtitle()) {
+              <span
+                class="inline-flex items-center justify-center h-5 w-5 rounded-full text-ink-subtle hover:text-ink hover:bg-subtle transition-colors cursor-help"
+                [title]="subtitle()"
+                [attr.aria-label]="subtitle()"
+                tabindex="0"
+              >
+                <svg lucideInfo [size]="13" />
+              </span>
+            }
           </div>
 
-          @if (subtitle()) {
+          @if (subtitle() && variant() === 'default') {
             <p class="text-sm text-ink-muted leading-relaxed mt-1.5 mb-0">
               {{ subtitle() }}
             </p>
@@ -91,4 +115,6 @@ export class UiPageHeaderComponent {
   readonly eyebrow = input<string>('');
   readonly backLink = input<string | null>(null);
   readonly breadcrumbs = input<UiBreadcrumbItem[]>([]);
+  readonly showInlineNavigation = input<boolean>(false);
+  readonly variant = input<UiPageHeaderVariant>('default');
 }

@@ -1,5 +1,5 @@
 // src/app/core/services/auth-http.service.ts
-import {Injectable} from '@angular/core';
+import {inject, Injectable} from '@angular/core';
 import {BehaviorSubject, Observable, of} from 'rxjs'; // 'map' n'est pas strictement nécessaire ici si on émet directement un booléen, mais peut être gardé.
 import {delay, tap} from 'rxjs/operators';
 import {Router} from '@angular/router';
@@ -8,11 +8,9 @@ import {Router} from '@angular/router';
   providedIn: 'root'
 })
 export class AuthService {
+  private readonly router = inject(Router);
   private isAuthenticatedSubject = new BehaviorSubject<boolean>(this.hasToken());
   isAuthenticated$ = this.isAuthenticatedSubject.asObservable();
-
-  constructor(private router: Router) {
-  }
 
   get isAuthenticated(): boolean {
     return this.isAuthenticatedSubject.value;

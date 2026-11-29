@@ -4,10 +4,11 @@
     eyebrow="Retour au répertoire"
     backLink="/members/list-members"
     [breadcrumbs]="breadcrumbs"
-    title="Inscription d'un Nouveau Membre"
-    subtitle="Renseignez la fiche d'adhésion."
+    title="Nouveau membre"
+    subtitle="Créez une fiche adhérent et choisissez s'il doit être inscrit pour la phase active."
   />
 
+  <!-- Formulaire d'enrôlement complet avec brouillon auto-sauvegardé -->
   @if (isLoading()) {
     <div class="rounded-lg border border-line bg-surface p-5 flex flex-col gap-4">
       <app-ui-skeleton width="60%" height="20px" />
@@ -18,9 +19,69 @@
   } @else if (schema(); as currentSchema) {
     <app-dynamic-form
       [schema]="currentSchema"
-      submitButtonText="Enregistrer et inscrire le membre"
+      draftStorageKey="aemud_member_enroll_draft"
+      [submitButtonText]="registerNow() && activePhaseName() ? 'Enregistrer et inscrire' : 'Enregistrer la fiche membre'"
       [isSubmitting]="isSubmitting()"
       (formSubmit)="onFormSubmit($event)"
-    />
+    >
+      @if (canCreateRegistration() && activePhaseName(); as phaseLabel) {
+        <app-ui-section
+          form-review-extra
+          title="Inscription & Règlement pour ce mandat"
+          [subtitle]="'Phase active : ' + phaseLabel"
+          surface="bordered"
+        >
+          <div class="flex flex-col gap-3">
+            <app-ui-switch
+              inputId="enroll-register-now"
+              [checked]="registerNow()"
+              (checkedChange)="registerNow.set($event)"
+              surface="plain"
+              label="Inscrire ce membre en même temps sur la phase active"
+              description="Décochez pour créer uniquement la fiche dans l'annuaire (il restera dans les Non inscrits)."
+            />
+
+            @if (registerNow() && canPayRegistrationFee()) {
+              <app-ui-switch
+                inputId="enroll-payment-paid"
+                [checked]="paymentPaid()"
+                (checkedChange)="paymentPaid.set($event)"
+                surface="bordered"
+                label="Frais d'inscription déjà réglés"
+                description="Activez si le membre a déjà payé les frais d'adhésion lors de l'enrôlement."
+              />
+
+              @if (paymentPaid()) {
+                <div class="grid grid-cols-1 @sm:grid-cols-2 gap-3 p-3 rounded-lg border border-line bg-subtle/40">
+                  <app-ui-form-field label="Montant encaissé (FCFA)" htmlFor="enroll-amount">
+                    <input
+                      id="enroll-amount"
+                      type="number"
+                      min="0"
+                      appUiControl
+                      [ngModel]="paymentAmount()"
+                      (ngModelChange)="paymentAmount.set($event)"
+                    />
+                  </app-ui-form-field>
+
+                  <app-ui-form-field label="Mode de paiement" htmlFor="enroll-method">
+                    <select
+                      id="enroll-method"
+                      appUiControl
+                      [ngModel]="paymentMethod()"
+                      (ngModelChange)="paymentMethod.set($event)"
+                    >
+                      @for (pm of paymentMethods; track pm.value) {
+                        <option [value]="pm.value">{{ pm.label }}</option>
+                      }
+                    </select>
+                  </app-ui-form-field>
+                </div>
+              }
+            }
+          </div>
+        </app-ui-section>
+      }
+    </app-dynamic-form>
   }
 </app-ui-page-shell>

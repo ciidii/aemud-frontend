@@ -46,6 +46,7 @@ export class EditEngagementsModalComponent implements OnInit {
   @Input() memberCommissions: Commission[] = [];
   @Input() memberSection?: AemudSection;
   @Input() memberGender?: string;
+  @Input() isSaving = false;
 
   @Output() closed = new EventEmitter<void>();
   @Output() save = new EventEmitter<EngagementsData>();
@@ -111,7 +112,6 @@ export class EditEngagementsModalComponent implements OnInit {
       return;
     }
     this.save.emit(this.engagementsForm.value as EngagementsData);
-    this.onClose();
   }
 
   onClose(): void {

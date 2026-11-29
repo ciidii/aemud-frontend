@@ -1,16 +1,16 @@
 import {Routes} from '@angular/router';
 import {permissionGuard} from '../../core/guards/permission.guard';
-import {UserListComponent} from './pages/user-list/user-list.component';
+import {AccessManagementPageComponent} from './pages/access-management/access-management-page.component';
 import {UserAddComponent} from './pages/user-add/user-add.component';
 import {UserDetailsComponent} from './pages/user-details/user-details.component';
 
 export const USER_ROUTES: Routes = [
   {
     path: '',
-    component: UserListComponent,
+    component: AccessManagementPageComponent,
     canActivate: [permissionGuard],
-    data: {permissions: ['USER_READ']},
-    title: 'Liste des utilisateurs',
+    data: {permissions: ['USER_READ', 'USER_CREATE', 'ROLE_READ', 'ROLE_MANAGE']},
+    title: 'Utilisateurs & Contrôle d\'accès',
   },
   {
     path: 'add',

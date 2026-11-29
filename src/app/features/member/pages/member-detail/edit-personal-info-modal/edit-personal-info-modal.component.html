@@ -10,10 +10,18 @@
   </form>
 
   <ng-container modal-footer>
-    <button type="button" appUiButton variant="secondary" size="sm" (click)="onClose()">
+    <button type="button" appUiButton variant="secondary" size="sm" [disabled]="isSaving" (click)="onClose()">
       Annuler
     </button>
-    <button type="button" appUiButton variant="primary" size="sm" (click)="onSave()">
+    <button
+      type="button"
+      appUiButton
+      variant="primary"
+      size="sm"
+      [loading]="isSaving"
+      [disabled]="isSaving"
+      (click)="onSave()"
+    >
       Enregistrer
     </button>
   </ng-container>

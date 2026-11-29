@@ -1,34 +1,14 @@
 <app-ui-page-shell size="default">
-  @if (loading()) {
-    <div class="flex flex-col gap-5">
-      <div class="rounded-lg border border-line bg-surface p-4">
-        <app-ui-skeleton variant="text" [lines]="2" />
-      </div>
-      <div class="rounded-lg border border-line bg-surface p-4">
-        <app-ui-skeleton variant="text" [lines]="5" />
-      </div>
-    </div>
-  } @else if (error()) {
-    <app-ui-error-state
-      title="Utilisateur introuvable"
-      [message]="error()!"
-      (retry)="retryLoad()"
-    />
-    <div class="flex justify-center">
-      <a [routerLink]="backRoute()" appUiButton variant="secondary" size="sm">
-        <svg lucideArrowLeft [size]="15" />
-        <span>{{ canManageUsers() ? 'Retour à la liste' : "Retour à l'accueil" }}</span>
-      </a>
-    </div>
-  } @else if (user(); as u) {
-    <!-- Zone 1 : En-tête unifié avec avatar & actions compte -->
+  @if (!loading() && !error() && user(); as u) {
     <app-ui-page-header
       page-header
       [eyebrow]="backEyebrow()"
       [backLink]="backRoute()"
       [breadcrumbs]="breadcrumbs()"
-      [title]="u.username"
-      subtitle="Gérez les informations, rôles et accès de ce compte utilisateur."
+      [title]="isSelfProfile() ? 'Mon Espace' : u.username"
+      [subtitle]="isSelfProfile()
+        ? 'Consultez votre compte, sécurisez votre accès et personnalisez votre thème d’affichage.'
+        : 'Gérez les informations, rôles et accès de ce compte utilisateur.'"
     >
       <ng-container title-meta>
         <app-ui-avatar [name]="u.username" size="sm" [status]="u.locked ? 'offline' : 'online'" />
@@ -91,6 +71,30 @@
         }
       </div>
     </app-ui-page-header>
+  }
+
+  @if (loading()) {
+    <div class="flex flex-col gap-5">
+      <div class="rounded-lg border border-line bg-surface p-4">
+        <app-ui-skeleton variant="text" [lines]="2" />
+      </div>
+      <div class="rounded-lg border border-line bg-surface p-4">
+        <app-ui-skeleton variant="text" [lines]="5" />
+      </div>
+    </div>
+  } @else if (error()) {
+    <app-ui-error-state
+      title="Utilisateur introuvable"
+      [message]="error()!"
+      (retry)="retryLoad()"
+    />
+    <div class="flex justify-center">
+      <a [routerLink]="backRoute()" appUiButton variant="secondary" size="sm">
+        <svg lucideArrowLeft [size]="15" />
+        <span>{{ canManageUsers() ? 'Retour à la liste' : "Retour à l'accueil" }}</span>
+      </a>
+    </div>
+  } @else if (user(); as u) {
 
     <!-- Bandeau d'alerte sécurité si applicable -->
     <div class="flex flex-col gap-4">
@@ -434,6 +438,70 @@
             </app-ui-section>
           </div>
         </app-ui-tab>
+
+        <!-- Onglet 3 : Préférences d'apparence (Mon Espace uniquement) -->
+        @if (isSelfProfile()) {
+          <app-ui-tab id="apparence" label="Apparence">
+            <ng-template appTabIcon><svg lucidePalette [size]="15" /></ng-template>
+
+            <div class="rounded-lg border border-line bg-surface p-4 @md:p-6">
+              <app-ui-section
+                title="Apparence de l'interface"
+                subtitle="Choisissez le thème visuel appliqué à votre espace (préférence enregistrée sur cet appareil)."
+                surface="plain"
+                [divided]="false"
+              >
+                <div class="grid grid-cols-1 @sm:grid-cols-2 gap-4 max-w-[680px]">
+                  <button
+                    type="button"
+                    (click)="themeService.setTheme('light')"
+                    class="text-left p-4 rounded-lg border-2 transition-all bg-surface cursor-pointer"
+                    [class.border-brand]="themeService.theme() === 'light'"
+                    [class.border-line]="themeService.theme() !== 'light'"
+                  >
+                    <div class="flex items-center justify-between mb-3">
+                      <span class="inline-flex items-center gap-2 font-display font-bold text-base text-ink">
+                        <svg lucideSun [size]="18" class="text-gold" />
+                        <span>Mode Clair</span>
+                      </span>
+                      @if (themeService.theme() === 'light') {
+                        <app-ui-badge variant="brand" size="sm">Actif</app-ui-badge>
+                      }
+                    </div>
+                    <div class="rounded-md border border-[#dce4e4] bg-[#f6f8f8] p-3 flex flex-col gap-2">
+                      <div class="h-2.5 w-20 rounded bg-[#1f7575]"></div>
+                      <div class="h-2 w-full rounded bg-[#ffffff]"></div>
+                      <div class="h-2 w-2/3 rounded bg-[#dce4e4]"></div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    (click)="themeService.setTheme('dark')"
+                    class="text-left p-4 rounded-lg border-2 transition-all bg-surface cursor-pointer"
+                    [class.border-brand]="themeService.theme() === 'dark'"
+                    [class.border-line]="themeService.theme() !== 'dark'"
+                  >
+                    <div class="flex items-center justify-between mb-3">
+                      <span class="inline-flex items-center gap-2 font-display font-bold text-base text-ink">
+                        <svg lucideMoon [size]="18" class="text-teal-400" />
+                        <span>Mode Sombre</span>
+                      </span>
+                      @if (themeService.theme() === 'dark') {
+                        <app-ui-badge variant="brand" size="sm">Actif</app-ui-badge>
+                      }
+                    </div>
+                    <div class="rounded-md border border-[#243838] bg-[#0a1111] p-3 flex flex-col gap-2">
+                      <div class="h-2.5 w-20 rounded bg-[#2ba3a3]"></div>
+                      <div class="h-2 w-full rounded bg-[#111c1c]"></div>
+                      <div class="h-2 w-2/3 rounded bg-[#1b2b2b]"></div>
+                    </div>
+                  </button>
+                </div>
+              </app-ui-section>
+            </div>
+          </app-ui-tab>
+        }
       </app-ui-tabs>
     </div>
   }

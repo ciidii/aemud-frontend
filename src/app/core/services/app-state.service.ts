@@ -1,7 +1,12 @@
-import {inject, Injectable} from '@angular/core';
+import {computed, inject, Injectable, signal} from '@angular/core';
 import {BehaviorSubject, catchError, map, Observable, of, shareReplay} from "rxjs";
+import {AemudSection, SectionScope} from "../../core/models/user.model";
 import {PeriodeMandatDto} from "../../features/mandate/models/mandate.model";
 import {MandateHttpService} from "../../features/mandate/services/mandate-http.service";
+
+export interface HeaderPageContext {
+  countLabel?: string;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -13,6 +18,13 @@ export class AppStateService {
 
   private readonly _mandats$: BehaviorSubject<PeriodeMandatDto[]> = new BehaviorSubject<PeriodeMandatDto[]>([]);
   public readonly mandats$: Observable<PeriodeMandatDto[]> = this._mandats$.asObservable();
+
+  readonly selectedSection = signal<SectionScope>('GLOBAL');
+  readonly restrictedSection = computed<AemudSection | null>(() => {
+    const scope = this.selectedSection();
+    return scope === 'GLOBAL' ? null : scope;
+  });
+  readonly headerPageContext = signal<HeaderPageContext | null>(null);
 
   private mandatHttpService = inject(MandateHttpService);
   private initialLoad$?: Observable<PeriodeMandatDto | null>;
@@ -73,5 +85,17 @@ export class AppStateService {
 
   getActiveMandatValue(): PeriodeMandatDto | null {
     return this._activeMandat.value;
+  }
+
+  setSelectedSection(section: SectionScope): void {
+    this.selectedSection.set(section);
+  }
+
+  setHeaderPageContext(context: HeaderPageContext | null): void {
+    this.headerPageContext.set(context);
+  }
+
+  clearHeaderPageContext(): void {
+    this.headerPageContext.set(null);
   }
 }

@@ -1,4 +1,4 @@
-import {Injectable} from '@angular/core';
+import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {map} from 'rxjs/operators';
@@ -10,9 +10,8 @@ import {ResponseEntityApi} from '../models/response-entity-api';
   providedIn: 'root'
 })
 export class FormSchemaService {
+  private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.API_URL}/settings/form-schema`;
-
-  constructor(private http: HttpClient) {}
 
   /**
    * Récupère le schéma actif de formulaire d'inscription / recensement.

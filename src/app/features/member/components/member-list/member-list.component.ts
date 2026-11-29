@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   HostListener,
   inject,
   OnDestroy,
@@ -15,19 +16,21 @@ import {
   LucideBanknote,
   LucideBriefcase,
   LucideBuilding,
+  LucideClock,
   LucideDownload,
   LucideEllipsisVertical,
   LucideEye,
   LucideGitBranch,
-  LucideGraduationCap,
   LucideMail,
   LucideMapPin,
   LucideMessageCircle,
   LucidePencil,
   LucidePhone,
+  LucideRefreshCw,
   LucideRotateCcw,
   LucideShieldCheck,
   LucideTrash,
+  LucideUserCheck,
   LucideUserPlus,
   LucideUsers,
   LucideUserX,
@@ -62,6 +65,7 @@ import {MemberHttpService, MemberSegmentsSummary} from '../../services/member.ht
 import {MemberStateService, PaginationInfo, SortDirection} from '../../services/member.state.service';
 import {ExportModalComponent} from './export-modal/export-modal.component';
 import {FilterPanelComponent} from './filter-panel/filter-panel.component';
+import {MemberSpaceNavComponent} from '../member-space-nav/member-space-nav.component';
 
 interface MemberFilterChip {
   key: string;
@@ -71,6 +75,8 @@ interface MemberFilterChip {
 const TAB_PARAM_TO_SEGMENT: Record<string, MemberSegment> = {
   all: 'ALL',
   students: 'STUDENTS',
+  'not-registered': 'NOT_REGISTERED',
+  registered: 'REGISTERED',
   unpaid: 'UNPAID_REGISTRATIONS',
   alumni: 'ALUMNI',
   inactive: 'INACTIVE',
@@ -79,6 +85,8 @@ const TAB_PARAM_TO_SEGMENT: Record<string, MemberSegment> = {
 const SEGMENT_TO_TAB_PARAM: Record<MemberSegment, string> = {
   ALL: 'all',
   STUDENTS: 'students',
+  NOT_REGISTERED: 'not-registered',
+  REGISTERED: 'registered',
   UNPAID_REGISTRATIONS: 'unpaid',
   ALUMNI: 'alumni',
   INACTIVE: 'inactive',
@@ -99,6 +107,7 @@ const SUPPORT_TYPE_LABELS: Record<string, string> = {
     UpperCasePipe,
     ExportModalComponent,
     FilterPanelComponent,
+    MemberSpaceNavComponent,
     UiModalComponent,
     UiPageShellComponent,
     UiPageHeaderComponent,
@@ -115,7 +124,9 @@ const SUPPORT_TYPE_LABELS: Record<string, string> = {
     LucideUserPlus,
     LucideMessageCircle,
     LucideUsers,
-    LucideGraduationCap,
+    LucideUserCheck,
+    LucideClock,
+    LucideRefreshCw,
     LucideBanknote,
     LucideBriefcase,
     LucideUserX,
@@ -162,13 +173,15 @@ export class MemberListComponent implements OnInit, OnDestroy {
   readonly activeDropdownMemberId = signal<string | null>(null);
 
   readonly breadcrumbs: UiBreadcrumbItem[] = [
-    { label: 'Gestion' },
     { label: 'Membres' },
+    { label: 'Annuaire' },
   ];
 
   readonly columns = computed<UiTableColumn[]>(() => {
     switch (this.activeSegment()) {
       case 'STUDENTS':
+      case 'NOT_REGISTERED':
+      case 'REGISTERED':
         return [
           { key: 'member', label: 'Étudiant', sortable: true },
           { key: 'contact', label: 'Contact' },
@@ -226,8 +239,10 @@ export class MemberListComponent implements OnInit, OnDestroy {
   readonly isGlobalScope = this.sessionService.isGlobalScope();
   readonly sectionScopeLabel = this.sessionService.getSectionLabel();
   readonly canCreateMember = this.sessionService.canCreateMember();
+  readonly canCreateRegistration = this.sessionService.hasPermission('REGISTRATION_CREATE');
   readonly canExportMembers = this.sessionService.canExportMembers();
   readonly activeSection = signal<AemudSection | null>(null);
+  private initialized = false;
 
   constructor() {
     this.members$ = this.memberStateService.paginatedMembers$;
@@ -239,6 +254,17 @@ export class MemberListComponent implements OnInit, OnDestroy {
     this.sortColumn$ = this.memberStateService.sortColumn$;
     this.sortDirection$ = this.memberStateService.sortDirection$;
     this.paginationInfo$ = this.memberStateService.paginationInfo$;
+
+    effect(() => {
+      const globalSection = this.appStateService.restrictedSection();
+      if (!this.initialized || !this.isGlobalScope) {
+        return;
+      }
+      if (globalSection !== this.activeSection()) {
+        this.activeSection.set(globalSection);
+        this.memberStateService.setSectionFilter(globalSection);
+      }
+    });
 
     this.searchParamsForExport$ = combineLatest([
       this.memberStateService.selectedMemberIds$,
@@ -254,6 +280,20 @@ export class MemberListComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.initialized = true;
+    const initialSection = this.isGlobalScope
+      ? this.appStateService.restrictedSection()
+      : this.sessionService.getRestrictedSection();
+    this.activeSection.set(initialSection);
+
+    this.totalItems$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(total => {
+        this.appStateService.setHeaderPageContext({
+          countLabel: `${total} membre${total > 1 ? 's' : ''}`,
+        });
+      });
+
     this.memberStateService.segmentsSummary$
       .pipe(takeUntil(this.destroy$))
       .subscribe(summary => this.segmentsSummary.set(summary));
@@ -271,6 +311,7 @@ export class MemberListComponent implements OnInit, OnDestroy {
 
       const update: Partial<SearchParams> = {
         segment: resolvedSegment,
+        section: initialSection,
         status: resolvedSegment === 'ALL' && status ? status : null,
         keyword: keyword || null,
         paymentStatus: resolvedSegment === 'UNPAID_REGISTRATIONS' ? '' : paymentStatus || '',
@@ -327,6 +368,7 @@ export class MemberListComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.appStateService.clearHeaderPageContext();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -345,6 +387,7 @@ export class MemberListComponent implements OnInit, OnDestroy {
       return;
     }
     this.activeSection.set(section);
+    this.appStateService.setSelectedSection(section ?? 'GLOBAL');
     this.memberStateService.setSectionFilter(section);
   }
 
@@ -364,6 +407,16 @@ export class MemberListComponent implements OnInit, OnDestroy {
 
   onAddMember(): void {
     this.router.navigateByUrl('/members/register-form');
+  }
+
+  onOpenReregister(memberId?: string, event?: Event): void {
+    event?.stopPropagation();
+    this.activeDropdownMemberId.set(null);
+    if (memberId) {
+      this.router.navigate(['/members/reregister', memberId]);
+    } else {
+      this.router.navigateByUrl('/members/reregister');
+    }
   }
 
   onEditMember(memberId: string, event: Event): void {

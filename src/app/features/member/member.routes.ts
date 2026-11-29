@@ -6,25 +6,44 @@ import {MemberAddComponent} from "./components/member-add/member-add.component";
 
 export const MEMBER_ROUTES: Routes = [
   {
+    path: '',
+    pathMatch: 'full',
+    redirectTo: 'list-members',
+  },
+  {
     path: 'list-members',
     component: MemberListComponent,
     canActivate: [permissionGuard],
     data: {permissions: ['MEMBER_READ']},
-    title: 'Liste des membres'
+    title: 'Membres — Annuaire'
   },
   {
     path: 'register-form',
     component: MemberAddComponent,
     canActivate: [permissionGuard],
     data: {permissions: ['MEMBER_CREATE']},
-    title: 'Ajouter un membre'
+    title: 'Membres — Ajout / Enrôlement'
+  },
+  {
+    path: 'reregister',
+    loadComponent: () => import('./pages/member-reregister/member-reregister.component').then(m => m.MemberReregisterComponent),
+    canActivate: [permissionGuard],
+    data: {permissions: ['REGISTRATION_CREATE']},
+    title: 'Membres — Réinscription'
+  },
+  {
+    path: 'reregister/:id',
+    loadComponent: () => import('./pages/member-reregister/member-reregister.component').then(m => m.MemberReregisterComponent),
+    canActivate: [permissionGuard],
+    data: {permissions: ['REGISTRATION_CREATE']},
+    title: 'Membres — Réinscription'
   },
   {
     path: 'dashboard',
     component: MemberDashboardComponent,
     canActivate: [permissionGuard],
     data: {permissions: ['MEMBER_READ']},
-    title: 'Dashboard des membres'
+    title: 'Membres — Statistiques'
   },
   {path: 'list-contribution', redirectTo: 'dashboard', pathMatch: 'full'},
   {
@@ -32,6 +51,6 @@ export const MEMBER_ROUTES: Routes = [
     loadComponent: () => import('./pages/member-detail/member-detail.component').then(m => m.MemberDetailComponent),
     canActivate: [permissionGuard],
     data: {permissions: ['MEMBER_READ']},
-    title: 'Détails du membre'
+    title: 'Membres — Fiche membre'
   },
 ];

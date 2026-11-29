@@ -228,8 +228,16 @@ export class SessionService {
   }
 
   getDefaultLandingRoute(): string {
-    if (this.canAccessMembers()) return '/members/list-members';
-    if (this.canAccessMandates()) return '/mandats/list';
+    if (
+      this.canAccessMembers() ||
+      this.canAccessMandates() ||
+      this.canAccessOrganisation() ||
+      this.canManageUsers() ||
+      this.canManageRoles() ||
+      this.canAccessConfigurations()
+    ) {
+      return '/accueil';
+    }
     return '/profile';
   }
 

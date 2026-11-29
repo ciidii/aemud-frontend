@@ -1,4 +1,5 @@
-import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, Output, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, EventEmitter, inject, Input, Output, signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {LucideDownload, LucideFileSpreadsheet, LucideFileText} from '@lucide/angular';
 import {firstValueFrom} from 'rxjs';
 import {SearchParams} from '../../../../../core/models/SearchParams';
@@ -116,6 +117,18 @@ export class ExportModalComponent {
   private readonly memberHttpService = inject(MemberHttpService);
   private readonly toast = inject(ToastService);
   private readonly memberStateService = inject(MemberStateService);
+
+  private readonly selectedMemberIds = toSignal(this.memberStateService.selectedMemberIds$, {
+    initialValue: [] as string[],
+  });
+  readonly selectedCount = computed(() => this.selectedMemberIds().length);
+  readonly exportScopeSubtitle = computed(() => {
+    const count = this.selectedCount();
+    if (count > 0) {
+      return `Portée : ${count} membre${count > 1 ? 's' : ''} sélectionné${count > 1 ? 's' : ''}. Choisissez les colonnes et le format.`;
+    }
+    return 'Portée : liste filtrée du segment actif. Choisissez les colonnes et le format.';
+  });
 
   constructor() {
     this.selectAll();

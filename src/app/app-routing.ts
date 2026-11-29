@@ -1,6 +1,6 @@
-import {Routes} from '@angular/router';
+import {inject} from '@angular/core';
+import {Router, Routes} from '@angular/router';
 import {authGuard} from "./core/guards/auth.guard";
-import {globalScopeGuard} from "./core/guards/global-scope.guard";
 import {permissionGuard} from "./core/guards/permission.guard";
 import {LayoutComponent} from "./shared/components/layout/layout.component";
 
@@ -17,6 +17,20 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       {
+        path: '',
+        pathMatch: 'full',
+        redirectTo: 'accueil',
+      },
+      {
+        path: 'accueil',
+        loadComponent: () =>
+          import('./shared/pages/bureau-home/bureau-home.component').then(
+            m => m.BureauHomeComponent
+          ),
+        canActivate: [authGuard],
+        title: 'Accueil Bureau',
+      },
+      {
         path: 'mandats',
         loadChildren: () => import('./features/mandate/mandate.routes').then(m => m.MANDATE_ROUTES),
         canActivate: [authGuard, permissionGuard],
@@ -29,11 +43,14 @@ export const routes: Routes = [
         pathMatch: 'prefix',
       },
       {
+        path: 'phases/edit/:id',
+        redirectTo: ({params}) => `/mandats/phases/edit/${params['id']}`,
+        pathMatch: 'full',
+      },
+      {
         path: 'phases',
-        loadChildren: () => import('./features/configuration/phase/phase.routes').then(m => m.PHASE_ROUTES),
-        canActivate: [authGuard, permissionGuard, globalScopeGuard],
-        title: 'Gestion des Phases',
-        data: {permissions: ['PHASE_MANAGE']}
+        redirectTo: '/mandats/list',
+        pathMatch: 'prefix',
       },
       {
         path: 'shared',
@@ -66,18 +83,13 @@ export const routes: Routes = [
         path: 'users',
         loadChildren: () => import('./features/user/user.routes').then(m => m.USER_ROUTES),
         canActivate: [authGuard, permissionGuard],
-        title: 'Utilisateurs',
-        data: {permissions: ['USER_READ', 'USER_CREATE']}
+        title: 'Utilisateurs & Accès',
+        data: {permissions: ['USER_READ', 'USER_CREATE', 'ROLE_READ', 'ROLE_MANAGE']}
       },
       {
         path: 'roles',
-        loadComponent: () =>
-          import('./features/user/pages/role-management/role-management.component').then(
-            m => m.RoleManagementComponent
-          ),
-        canActivate: [authGuard, permissionGuard],
-        title: 'Rôles & Permissions',
-        data: {permissions: ['ROLE_READ', 'ROLE_MANAGE']}
+        redirectTo: () => inject(Router).createUrlTree(['/users'], {queryParams: {tab: 'roles'}}),
+        pathMatch: 'full',
       },
       {
         path: 'profile',
@@ -86,18 +98,33 @@ export const routes: Routes = [
             m => m.UserDetailsComponent
           ),
         canActivate: [authGuard],
-        title: 'Mon Profil',
+        title: 'Mon Espace',
         data: {selfProfile: true},
+      },
+      {
+        path: 'mon-espace',
+        redirectTo: '/profile',
+        pathMatch: 'full',
       },
     ]
   },
   {
     path: 'design-system',
+    canActivate: [authGuard],
     loadComponent: () =>
       import('./shared/pages/design-system-showcase/design-system-showcase.component').then(
         m => m.DesignSystemShowcaseComponent
       ),
     title: 'Design System Lab — AEMUD',
+  },
+  {
+    path: 'maquette-ux',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./shared/pages/bureau-ux-maquette/bureau-ux-maquette.component').then(
+        m => m.BureauUxMaquetteComponent
+      ),
+    title: 'Maquette UX Bureau — AEMUD',
   },
   {
     path: 'auth',

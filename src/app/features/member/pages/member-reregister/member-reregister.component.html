@@ -1,0 +1,436 @@
+<app-ui-page-shell size="narrow">
+  <app-ui-page-header
+    page-header
+    variant="compact"
+    backLink="/members/list-members"
+    eyebrow="Retour à l'annuaire"
+    [breadcrumbs]="breadcrumbs"
+    title="Réinscription & Actualisation du Dossier"
+    subtitle="Renouvelez l'adhésion d'un membre existant tout en mettant à jour son parcours et ses coordonnées."
+  />
+
+  @if (isLoading()) {
+    <div class="rounded-lg border border-line bg-surface p-5 flex flex-col gap-4">
+      <app-ui-skeleton width="50%" height="22px" />
+      <app-ui-skeleton variant="text" [lines]="5" />
+    </div>
+  } @else if (loadError(); as err) {
+    <app-ui-error-state [message]="err" (retry)="routeMemberId() && loadMember(routeMemberId()!)" />
+  } @else if (!selectedMember()) {
+    <!-- Mode sélection de membre -->
+    <app-ui-section
+      title="Sélectionner le membre à réinscrire"
+      subtitle="Recherchez par nom, prénom, matricule AEMUD, téléphone ou email."
+      surface="bordered"
+    >
+      <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+        <svg lucideSearch [size]="16" />
+      </span>
+
+      <div class="flex flex-col gap-4">
+        <app-ui-form-field label="Rechercher un membre existant" htmlFor="reregister-search">
+          <input
+            id="reregister-search"
+            type="search"
+            appUiControl
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearchInput($event)"
+            placeholder="Ex: Moussa Fall, +221 77..., AEMUD-2025..."
+          />
+        </app-ui-form-field>
+
+        @if (isSearching()) {
+          <app-ui-skeleton variant="text" [lines]="3" />
+        } @else if (hasSearched() && searchResults().length === 0) {
+          <app-ui-empty-state
+            title="Aucun membre trouvé"
+            description="Aucun adhérent ne correspond à cette recherche. Si c'est un nouveau membre, passez par l'enrôlement."
+          >
+            <a routerLink="/members/register-form" appUiButton variant="primary" size="sm">
+              Enrôler un nouveau membre
+            </a>
+          </app-ui-empty-state>
+        } @else if (searchResults().length > 0) {
+          <div class="flex flex-col gap-2">
+            @for (candidate of searchResults(); track candidate.id) {
+              <div class="rounded-lg border border-line bg-surface p-3 flex flex-col @sm:flex-row @sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <app-ui-avatar [name]="getFullName(candidate)" size="sm" />
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="font-display font-bold text-sm text-ink truncate">
+                        {{ candidate.personalInfo?.firstname }} {{ candidate.personalInfo?.name | uppercase }}
+                      </span>
+                      @if (candidate.memberNumber) {
+                        <span class="font-mono text-[11px] text-brand">{{ candidate.memberNumber }}</span>
+                      }
+                      @if (candidate.status === 'ALUMNI') {
+                        <app-ui-badge variant="gold" size="sm">Alumni</app-ui-badge>
+                      } @else if (candidate.registrationOverview?.nextRegistrablePhase) {
+                        <app-ui-badge variant="warning" size="sm">Non inscrit</app-ui-badge>
+                      } @else if (candidate.registrationOverview?.latestRegistration) {
+                        <app-ui-badge variant="success" size="sm">À jour</app-ui-badge>
+                      }
+                    </div>
+                    <div class="text-xs text-ink-muted truncate mt-0.5">
+                      {{ candidate.contactInfo?.numberPhone }}
+                      @if (candidate.academicInfo?.institutionName) {
+                        · {{ candidate.academicInfo.institutionName }} ({{ candidate.academicInfo.studiesLevel || '—' }})
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                @if (candidate.status !== 'ALUMNI') {
+                  <button
+                    type="button"
+                    appUiButton
+                    variant="primary"
+                    size="sm"
+                    (click)="selectCandidate(candidate)"
+                  >
+                    <svg lucideCheckCircle2 [size]="14" />
+                    <span>Réinscrire</span>
+                  </button>
+                } @else {
+                  <a [routerLink]="['/members/details', candidate.id]" appUiButton variant="secondary" size="sm">
+                    Voir fiche
+                  </a>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </app-ui-section>
+  } @else {
+    @let member = selectedMember()!;
+    <form [formGroup]="reregisterForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-5">
+      @if (serverError(); as errMsg) {
+        <app-ui-callout tone="danger" title="Impossible de valider la réinscription">
+          <span>{{ errMsg }}</span>
+        </app-ui-callout>
+      }
+
+      <!-- Bandeau Identité de référence (lecture seule) -->
+      <app-ui-section
+        title="Identité du membre"
+        subtitle="Données d'état civil rattachées au matricule."
+        surface="bordered"
+      >
+        <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+          <svg lucideUser [size]="16" />
+        </span>
+
+        @if (!routeMemberId()) {
+          <button
+            section-actions
+            type="button"
+            appUiButton
+            variant="secondary"
+            size="sm"
+            (click)="clearSelectedMember()"
+          >
+            <svg lucideRefreshCw [size]="13" />
+            <span>Changer de membre</span>
+          </button>
+        }
+
+        <div class="flex flex-col @sm:flex-row @sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <app-ui-avatar [name]="getFullName(member)" size="md" />
+            <div class="min-w-0">
+              <div class="font-display font-bold text-base text-ink truncate">
+                {{ member.personalInfo?.firstname }} {{ member.personalInfo?.name | uppercase }}
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                @if (member.memberNumber) {
+                  <app-ui-badge variant="brand" size="sm">{{ member.memberNumber }}</app-ui-badge>
+                }
+                <app-ui-badge variant="info" size="sm">
+                  {{ member.section === 'FEMININE' ? 'Section Féminine' : 'Section Masculine' }}
+                </app-ui-badge>
+                @if (member.registrationOverview?.latestRegistration; as lastReg) {
+                  <app-ui-badge variant="neutral" size="sm">
+                    Dernier mandat : {{ lastReg.mandatName || 'Précédent' }}
+                  </app-ui-badge>
+                }
+              </div>
+            </div>
+          </div>
+
+          <a [routerLink]="['/members/details', member.id]" appUiButton variant="ghost" size="sm">
+            <svg lucideArrowLeft [size]="13" />
+            <span>Voir fiche complète</span>
+          </a>
+        </div>
+      </app-ui-section>
+
+      <!-- Section 1 : Parcours Académique (évolue chaque année) -->
+      <app-ui-section
+        title="Parcours académique actuel"
+        subtitle="Ces informations mettent à jour la fiche et servent d'instantané pour ce mandat."
+        surface="plain"
+      >
+        <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+          <svg lucideGraduationCap [size]="16" />
+        </span>
+
+        <div class="grid grid-cols-1 @md:grid-cols-3 gap-4">
+          <app-ui-form-field label="Établissement" htmlFor="re-institution">
+            <input
+              id="re-institution"
+              type="text"
+              appUiControl
+              formControlName="institutionName"
+              placeholder="Ex: ESP, FST, FASEG..."
+            />
+          </app-ui-form-field>
+
+          <app-ui-form-field label="Domaine / Filière" htmlFor="re-domain">
+            <input
+              id="re-domain"
+              type="text"
+              appUiControl
+              formControlName="studiesDomain"
+              placeholder="Ex: Informatique, Droit..."
+            />
+          </app-ui-form-field>
+
+          <app-ui-form-field label="Niveau d'études" htmlFor="re-level">
+            @if (referentials()?.studiesLevels?.length) {
+              <select id="re-level" appUiControl formControlName="studiesLevel">
+                <option value="">Sélectionner...</option>
+                @for (lvl of referentials()!.studiesLevels!; track lvl.value) {
+                  <option [value]="lvl.value">{{ lvl.label }}</option>
+                }
+              </select>
+            } @else {
+              <input
+                id="re-level"
+                type="text"
+                appUiControl
+                formControlName="studiesLevel"
+                placeholder="Ex: L3, M1..."
+              />
+            }
+          </app-ui-form-field>
+        </div>
+      </app-ui-section>
+
+      <!-- Section 2 : Coordonnées & Adresses -->
+      <app-ui-section
+        title="Coordonnées & Résidence"
+        subtitle="Vérifiez si le numéro, l'email ou l'adresse à Dakar/Campus ont changé."
+        surface="plain"
+      >
+        <span section-icon class="h-8 w-8 rounded-md bg-info-50 dark:bg-sky-500/15 text-info-700 dark:text-sky-300 inline-flex items-center justify-center">
+          <svg lucidePhone [size]="16" />
+        </span>
+
+        <div class="grid grid-cols-1 @md:grid-cols-2 gap-4">
+          <app-ui-form-field label="Téléphone" htmlFor="re-phone">
+            <input id="re-phone" type="tel" appUiControl formControlName="phoneNumber" placeholder="+221 77 ..." />
+          </app-ui-form-field>
+
+          <app-ui-form-field label="Adresse email" htmlFor="re-email">
+            <input id="re-email" type="email" appUiControl formControlName="email" placeholder="email@exemple.com" />
+          </app-ui-form-field>
+
+          <app-ui-form-field label="Adresse à Dakar" htmlFor="re-dakar">
+            <input id="re-dakar" type="text" appUiControl formControlName="addressInDakar" />
+          </app-ui-form-field>
+
+          <app-ui-form-field label="Adresse au Campus (Pavillon / Chambre)" htmlFor="re-campus">
+            <input id="re-campus" type="text" appUiControl formControlName="addressToCampus" />
+          </app-ui-form-field>
+        </div>
+      </app-ui-section>
+
+      <!-- Section 3 : Bourse, Situation & Engagements -->
+      <app-ui-section
+        title="Bourse, Situation & Engagements"
+        subtitle="Actualisez la bourse sociale, l'état civil et la participation aux clubs/commissions."
+        surface="plain"
+      >
+        <span section-icon class="h-8 w-8 rounded-md bg-gold-50 text-gold-700 inline-flex items-center justify-center">
+          <svg lucideAward [size]="16" />
+        </span>
+
+        <div class="flex flex-col gap-4">
+          <div class="grid grid-cols-1 @md:grid-cols-2 gap-4">
+            <app-ui-form-field label="Bourse / Aide" htmlFor="re-bourse">
+              <select id="re-bourse" appUiControl formControlName="bourseId">
+                <option value="">Aucune bourse</option>
+                @for (b of referentials()?.bourses ?? []; track b.value) {
+                  <option [value]="b.value">{{ b.label }}</option>
+                }
+              </select>
+            </app-ui-form-field>
+
+            <app-ui-form-field label="Statut matrimonial" htmlFor="re-marital">
+              <select id="re-marital" appUiControl formControlName="maritalStatus">
+                <option value="">Non modifié</option>
+                @for (m of referentials()?.maritalStatuses ?? []; track m.value) {
+                  <option [value]="m.value">{{ m.label }}</option>
+                }
+              </select>
+            </app-ui-form-field>
+
+            <app-ui-form-field label="Niveau de Coran" htmlFor="re-coran">
+              <select id="re-coran" appUiControl formControlName="coranLevel">
+                <option value="">Non modifié</option>
+                @for (c of referentials()?.coranLevels ?? []; track c.value) {
+                  <option [value]="c.value">{{ c.label }}</option>
+                }
+              </select>
+            </app-ui-form-field>
+
+            <app-ui-form-field label="Maîtrise de l'arabe" htmlFor="re-arabic">
+              <select id="re-arabic" appUiControl formControlName="arabicProficiency">
+                <option value="">Non modifié</option>
+                @for (a of referentials()?.arabicProficiencies ?? []; track a.value) {
+                  <option [value]="a.value">{{ a.label }}</option>
+                }
+              </select>
+            </app-ui-form-field>
+          </div>
+
+          @if ((referentials()?.clubs?.length ?? 0) > 0) {
+            <div class="flex flex-col gap-2">
+              <span class="text-xs font-semibold text-ink">Clubs AEMUD</span>
+              <div class="flex flex-wrap gap-1.5">
+                @for (club of referentials()!.clubs; track club.value) {
+                  @let active = selectedClubIds().includes(club.value);
+                  <button
+                    type="button"
+                    (click)="toggleClub(club.value)"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
+                    [class.bg-brand]="active"
+                    [class.text-white]="active"
+                    [class.border-brand]="active"
+                    [class.bg-subtle]="!active"
+                    [class.text-ink-muted]="!active"
+                    [class.border-line]="!active"
+                  >
+                    @if (active) { <svg lucideCheck [size]="12" /> }
+                    <span>{{ club.label }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          @if (availableCommissionsForMember().length > 0) {
+            <div class="flex flex-col gap-2">
+              <span class="text-xs font-semibold text-ink">Commissions</span>
+              <div class="flex flex-wrap gap-1.5">
+                @for (com of availableCommissionsForMember(); track com.value) {
+                  @let active = selectedCommissionIds().includes(com.value);
+                  <button
+                    type="button"
+                    (click)="toggleCommission(com.value)"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
+                    [class.bg-brand]="active"
+                    [class.text-white]="active"
+                    [class.border-brand]="active"
+                    [class.bg-subtle]="!active"
+                    [class.text-ink-muted]="!active"
+                    [class.border-line]="!active"
+                  >
+                    @if (active) { <svg lucideCheck [size]="12" /> }
+                    <span>{{ com.label }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </app-ui-section>
+
+      <!-- Section 4 : Phase cible & Règlement -->
+      <app-ui-section
+        title="Validation de l'inscription & Règlement"
+        subtitle="Sélectionnez la phase cible et indiquez si les frais sont réglés maintenant."
+        surface="bordered"
+      >
+        <span section-icon class="h-8 w-8 rounded-md bg-success-50 text-success-700 inline-flex items-center justify-center">
+          <svg lucideBanknote [size]="16" />
+        </span>
+
+        <div class="flex flex-col gap-4">
+          <div class="grid grid-cols-1 @md:grid-cols-2 gap-4">
+            <app-ui-form-field label="Phase d'inscription cible" htmlFor="re-phase" [required]="true">
+              <select id="re-phase" appUiControl formControlName="phaseId">
+                <option [ngValue]="null" disabled>Sélectionner une phase...</option>
+                @for (mandat of availableMandats(); track mandat.id) {
+                  <optgroup [label]="mandat.nom">
+                    @for (phase of mandat.phases; track phase.id) {
+                      <option [value]="phase.id" [disabled]="getPeriodeStatus(mandat) === 'FUTURE' || phase.status === 'FUTURE'">
+                        {{ phase.nom }}
+                      </option>
+                    }
+                  </optgroup>
+                }
+              </select>
+            </app-ui-form-field>
+
+            <app-ui-form-field label="Type d'inscription" htmlFor="re-type" [required]="true">
+              <select id="re-type" appUiControl formControlName="registrationType">
+                @for (type of registrationTypes; track type) {
+                  <option [value]="type">
+                    {{ type === 'INITIAL' ? '1ère Inscription (INITIAL)' : 'Réinscription (REINSCRIPTION)' }}
+                  </option>
+                }
+              </select>
+            </app-ui-form-field>
+          </div>
+
+          @if (canPayRegistrationFee()) {
+            <app-ui-switch
+              inputId="re-status-payment"
+              formControlName="statusPayment"
+              surface="bordered"
+              label="Les frais ont déjà été réglés"
+              description="Génère immédiatement la quittance et passe l'inscription au statut complété."
+            />
+
+            @if (reregisterForm.get('statusPayment')?.value) {
+              <div class="grid grid-cols-1 @md:grid-cols-2 gap-4 p-3.5 rounded-lg border border-line bg-subtle/40">
+                <app-ui-form-field label="Montant encaissé (FCFA)" htmlFor="re-amount">
+                  <input id="re-amount" type="number" min="0" appUiControl formControlName="paymentAmount" />
+                </app-ui-form-field>
+
+                <app-ui-form-field label="Mode de paiement" htmlFor="re-method">
+                  <select id="re-method" appUiControl formControlName="paymentMethod">
+                    @for (pm of paymentMethods; track pm.value) {
+                      <option [value]="pm.value">{{ pm.label }}</option>
+                    }
+                  </select>
+                </app-ui-form-field>
+              </div>
+            }
+          } @else {
+            <app-ui-callout tone="info">
+              <span>L'inscription sera enregistrée en attente d'encaissement ({{ reregisterForm.get('paymentAmount')?.value | currency: 'XOF' : 'symbol' : '1.0-0' }}).</span>
+            </app-ui-callout>
+          }
+        </div>
+      </app-ui-section>
+
+      <!-- Barre d'actions sticky -->
+      <div
+        page-footer
+        class="sticky bottom-[72px] lg:bottom-4 z-20 rounded-lg border border-line bg-surface/95 backdrop-blur px-4 py-3 shadow-ds-md flex items-center justify-end gap-2.5"
+      >
+        <a routerLink="/members/list-members" appUiButton variant="secondary" size="md">
+          Annuler
+        </a>
+        <button type="submit" appUiButton variant="primary" size="md" [loading]="isSubmitting()" [disabled]="isSubmitting()">
+          <svg lucideShieldCheck [size]="16" />
+          <span>Valider la réinscription</span>
+        </button>
+      </div>
+    </form>
+  }
+</app-ui-page-shell>

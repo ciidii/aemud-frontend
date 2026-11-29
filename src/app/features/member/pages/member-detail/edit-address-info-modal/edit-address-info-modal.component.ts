@@ -18,6 +18,7 @@ import {UiButtonDirective, UiControlDirective, UiFormFieldComponent, UiModalComp
 export interface AddressInfo {
   addressInDakar: string;
   addressToCampus: string;
+  holidayAddress?: string;
 }
 
 @Component({
@@ -32,7 +33,8 @@ export class EditAddressInfoModalComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly toastService = inject(ToastService);
 
-  @Input() initialData!: AddressInfo;
+  @Input() initialData?: AddressInfo | null;
+  @Input() isSaving = false;
   @Output() closed = new EventEmitter<void>();
   @Output() save = new EventEmitter<AddressInfo>();
 
@@ -42,6 +44,7 @@ export class EditAddressInfoModalComponent implements OnInit {
     this.addressForm = this.fb.group({
       addressInDakar: [this.initialData?.addressInDakar || '', Validators.required],
       addressToCampus: [this.initialData?.addressToCampus || '', Validators.required],
+      holidayAddress: [this.initialData?.holidayAddress || ''],
     });
 
     this.addressForm.events
@@ -63,7 +66,6 @@ export class EditAddressInfoModalComponent implements OnInit {
       return;
     }
     this.save.emit(this.addressForm.value as AddressInfo);
-    this.onClose();
   }
 
   onClose(): void {

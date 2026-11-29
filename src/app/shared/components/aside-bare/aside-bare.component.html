@@ -51,21 +51,28 @@
     <div class="nav-group">
       <span class="group-title">Gestion</span>
       <ul class="nav-items">
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/accueil" routerLinkActive="active" (click)="onNavItemClick()">
+            <svg lucideHome [size]="17" class="nav-icon" />
+            <span class="nav-text">Accueil</span>
+            <span class="tooltip-text">Accueil</span>
+          </a>
+        </li>
         @if (canAccessMembers()) {
           <li class="nav-item">
-            <a class="nav-link" routerLink="/members/list-members" routerLinkActive="active" (click)="onNavItemClick()">
+            <a class="nav-link" routerLink="/members" routerLinkActive="active" (click)="onNavItemClick()">
               <svg lucideUsers [size]="17" class="nav-icon" />
               <span class="nav-text">Membres</span>
               <span class="tooltip-text">Membres</span>
             </a>
           </li>
         }
-        @if (canCreateMember()) {
+        @if (!canAccessMembers() && canCreateMember()) {
           <li class="nav-item">
             <a class="nav-link" routerLink="/members/register-form" routerLinkActive="active" (click)="onNavItemClick()">
               <svg lucideUserPlus [size]="17" class="nav-icon" />
-              <span class="nav-text">Nouveau membre</span>
-              <span class="tooltip-text">Nouveau membre</span>
+              <span class="nav-text">Enrôlement</span>
+              <span class="tooltip-text">Enrôlement</span>
             </a>
           </li>
         }
@@ -94,21 +101,12 @@
       <div class="nav-group">
         <span class="group-title">Administration</span>
         <ul class="nav-items">
-          @if (canManageUsers()) {
+          @if (canAccessIam()) {
             <li class="nav-item">
               <a class="nav-link" routerLink="/users" routerLinkActive="active" (click)="onNavItemClick()">
                 <svg lucideShield [size]="17" class="nav-icon" />
-                <span class="nav-text">Utilisateurs</span>
-                <span class="tooltip-text">Utilisateurs</span>
-              </a>
-            </li>
-          }
-          @if (canManageRoles()) {
-            <li class="nav-item">
-              <a class="nav-link" routerLink="/roles" routerLinkActive="active" (click)="onNavItemClick()">
-                <svg lucideKeyRound [size]="17" class="nav-icon" />
-                <span class="nav-text">Rôles & Permissions</span>
-                <span class="tooltip-text">Rôles & Permissions</span>
+                <span class="nav-text">Utilisateurs & Accès</span>
+                <span class="tooltip-text">Utilisateurs & Accès</span>
               </a>
             </li>
           }

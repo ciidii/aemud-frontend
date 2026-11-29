@@ -4,7 +4,7 @@ import {Router, RouterLink, RouterLinkActive} from '@angular/router';
 import {
   LucideAward,
   LucideGitBranch,
-  LucideKeyRound,
+  LucideHome,
   LucideLogOut,
   LucidePanelLeftClose,
   LucidePanelLeftOpen,
@@ -31,11 +31,11 @@ import {SidebarService} from '../../services/sidebar.service';
     LucidePanelLeftClose,
     LucidePanelLeftOpen,
     LucideX,
+    LucideHome,
     LucideUsers,
     LucideUserPlus,
     LucideAward,
     LucideGitBranch,
-    LucideKeyRound,
     LucideShield,
     LucideSlidersHorizontal,
     LucideLogOut,
@@ -74,12 +74,13 @@ export class AsideBareComponent {
     this.sessionService.currentUser();
     return this.sessionService.canManageRoles();
   });
+  readonly canAccessIam = computed(() => this.canManageUsers() || this.canManageRoles());
   readonly canAccessConfigurations = computed(() => {
     this.sessionService.currentUser();
     return this.sessionService.canAccessConfigurations();
   });
   readonly showAdminGroup = computed(
-    () => this.canManageUsers() || this.canManageRoles() || this.canAccessConfigurations()
+    () => this.canAccessIam() || this.canAccessConfigurations()
   );
   readonly defaultLandingRoute = computed(() => {
     this.sessionService.currentUser();

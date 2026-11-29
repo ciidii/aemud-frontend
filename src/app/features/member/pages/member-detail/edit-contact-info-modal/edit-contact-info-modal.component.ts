@@ -15,6 +15,11 @@ import {ToastService} from '../../../../../core/services/toast.service';
 import {UiButtonDirective, UiModalComponent} from '../../../../../shared/ui';
 import {ContactInfoFormComponent} from '../../../components/member-add/contact-info-form/contact-info-form.component';
 
+export interface ContactEditData extends ContactInfoRequest {
+  addressInDakar?: string;
+  addressOnCampus?: string;
+}
+
 @Component({
   selector: 'app-edit-contact-info-modal',
   imports: [ReactiveFormsModule, ContactInfoFormComponent, UiModalComponent, UiButtonDirective],
@@ -28,9 +33,10 @@ export class EditContactInfoModalComponent implements OnInit {
 
   @ViewChild(ContactInfoFormComponent) childForm?: ContactInfoFormComponent;
 
-  @Input() initialData!: ContactInfoRequest;
+  @Input() initialData!: ContactEditData;
+  @Input() isSaving = false;
   @Output() closed = new EventEmitter<void>();
-  @Output() save = new EventEmitter<ContactInfoRequest>();
+  @Output() save = new EventEmitter<ContactEditData>();
 
   editForm!: FormGroup;
 
@@ -48,7 +54,7 @@ export class EditContactInfoModalComponent implements OnInit {
       this.toastService.validationWarning();
       return;
     }
-    this.save.emit(this.editForm.value.contactInfo);
+    this.save.emit(this.editForm.value.contactInfo as ContactEditData);
   }
 
   onClose(): void {

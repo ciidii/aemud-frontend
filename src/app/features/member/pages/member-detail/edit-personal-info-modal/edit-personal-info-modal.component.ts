@@ -31,6 +31,7 @@ export class EditPersonalInfoModalComponent implements OnInit {
   @ViewChild(PersonalInfoFormComponent) childForm?: PersonalInfoFormComponent;
 
   @Input() initialData!: PersonalInfo;
+  @Input() isSaving = false;
   @Output() closed = new EventEmitter<void>();
   @Output() save = new EventEmitter<PersonalInfo>();
 

@@ -9,22 +9,20 @@
     <!-- Coran & Arabe -->
     <app-ui-section title="Acquis généraux" surface="plain" [divided]="true">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <app-ui-form-field label="Niveau de Coran" htmlFor="coranLevel">
-          <input
-            id="coranLevel"
-            appUiControl
-            formControlName="coranLevel"
-            placeholder="Ex: Lecture simple, Hizb..."
-          />
+        <app-ui-form-field label="Niveau de Coran" htmlFor="coranLevel" [required]="true">
+          <select id="coranLevel" appUiControl formControlName="coranLevel">
+            @for (opt of coranLevelOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
         </app-ui-form-field>
 
-        <app-ui-form-field label="Maîtrise de l'arabe" htmlFor="arabicProficiency">
-          <input
-            id="arabicProficiency"
-            appUiControl
-            formControlName="arabicProficiency"
-            placeholder="Ex: Débutant, Intermédiaire..."
-          />
+        <app-ui-form-field label="Maîtrise de l'arabe" htmlFor="arabicProficiency" [required]="true">
+          <select id="arabicProficiency" appUiControl formControlName="arabicProficiency">
+            @for (opt of arabicProficiencyOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
         </app-ui-form-field>
       </div>
     </app-ui-section>
@@ -117,10 +115,10 @@
   </form>
 
   <ng-container modal-footer>
-    <button type="button" appUiButton variant="secondary" size="sm" (click)="onClose()">
+    <button type="button" appUiButton variant="secondary" size="sm" [disabled]="isSaving" (click)="onClose()">
       Annuler
     </button>
-    <button type="button" appUiButton variant="primary" size="sm" (click)="onSave()">
+    <button type="button" appUiButton variant="primary" size="sm" [loading]="isSaving" [disabled]="isSaving" (click)="onSave()">
       Enregistrer les modifications
     </button>
   </ng-container>

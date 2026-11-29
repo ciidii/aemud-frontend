@@ -23,6 +23,7 @@ export class UiCardComponent {
   readonly padding = input<UiCardPadding>('md');
   readonly variant = input<UiCardVariant>('default');
   readonly interactive = input<boolean>(false);
+  readonly fullHeight = input<boolean>(false);
 
   protected readonly cardClasses = computed(() => {
     const base = 'rounded-lg border transition-all duration-150';
@@ -39,7 +40,8 @@ export class UiCardComponent {
     const hover = this.interactive()
       ? 'cursor-pointer hover:border-teal-300 dark:hover:border-teal-400/50 hover:shadow-ds-md active:scale-[0.995]'
       : '';
+    const height = this.fullHeight() ? 'h-full' : '';
 
-    return `${base} ${pad} ${surface} ${hover}`.trim();
+    return `${base} ${pad} ${surface} ${hover} ${height}`.trim();
   });
 }

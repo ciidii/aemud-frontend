@@ -1,11 +1,11 @@
-import {DatePipe} from '@angular/common';
+import {DatePipe, NgTemplateOutlet} from '@angular/common';
 import {ChangeDetectionStrategy, Component, computed, inject, OnInit, signal} from '@angular/core';
 import {Router} from '@angular/router';
 import {
   LucideArchive,
-  LucideCalendar,
-  LucideCalendarCheck,
+  LucideArrowRight,
   LucideCalendarRange,
+  LucideClock,
   LucideEye,
   LucideHourglass,
   LucideLayers,
@@ -13,7 +13,9 @@ import {
   LucidePencil,
   LucidePlus,
   LucideRotateCcw,
+  LucideSearch,
   LucideTrash,
+  LucideX,
   LucideZap,
 } from '@lucide/angular';
 import {of} from 'rxjs';
@@ -26,37 +28,51 @@ import {
   UiBadgeVariant,
   UiBreadcrumbItem,
   UiButtonDirective,
-  UiDataTableComponent,
-  UiDialogShellComponent,
+  UiCardComponent,
+  UiControlDirective,
+  UiEmptyStateComponent,
+  UiErrorStateComponent,
+  UiModalComponent,
   UiPageHeaderComponent,
   UiPageShellComponent,
-  UiSortDirection,
+  UiSectionComponent,
+  UiSkeletonComponent,
   UiTabComponent,
   UiTabIconDirective,
-  UiTableCellDirective,
-  UiTableColumn,
-  UiTableMobileCardDirective,
   UiTabsComponent,
 } from '../../../../shared/ui';
 import {MandateModel, PeriodeMandatDto} from '../../models/mandate.model';
 import {PhaseModel} from '../../models/phase.model';
 import {MandateHttpService} from '../../services/mandate-http.service';
+import {diffDaysInclusive} from '../../utils/mandate-date.utils';
 
 export type MandatFilterTab = 'ALL' | 'ACTIVE' | 'DRAFT_UPCOMING' | 'ARCHIVED';
+export type MandatSortMode = 'date-desc' | 'date-asc' | 'name-asc';
+
+export interface MandatTimeStats {
+  totalDays: number;
+  elapsedDays: number;
+  remainingDays: number;
+  progressPct: number;
+}
 
 @Component({
   selector: 'app-periode-mandat-list',
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     UiPageShellComponent,
     UiPageHeaderComponent,
     UiTabsComponent,
     UiTabComponent,
     UiTabIconDirective,
-    UiDataTableComponent,
-    UiTableCellDirective,
-    UiTableMobileCardDirective,
-    UiDialogShellComponent,
+    UiSectionComponent,
+    UiCardComponent,
+    UiControlDirective,
+    UiSkeletonComponent,
+    UiErrorStateComponent,
+    UiEmptyStateComponent,
+    UiModalComponent,
     UiBadgeComponent,
     UiButtonDirective,
     LucidePlus,
@@ -64,15 +80,16 @@ export type MandatFilterTab = 'ALL' | 'ACTIVE' | 'DRAFT_UPCOMING' | 'ARCHIVED';
     LucideZap,
     LucideHourglass,
     LucideArchive,
-    LucideCalendar,
-    LucideCalendarCheck,
     LucideCalendarRange,
+    LucideClock,
     LucideLayers,
     LucideEye,
     LucidePencil,
     LucideTrash,
     LucideRotateCcw,
-
+    LucideSearch,
+    LucideX,
+    LucideArrowRight,
   ],
   templateUrl: './periode-mandat-list.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,8 +102,7 @@ export class PeriodeMandatListComponent implements OnInit {
   readonly allMandats = signal<MandateModel[]>([]);
   readonly selectedTab = signal<MandatFilterTab>('ALL');
   readonly searchTerm = signal('');
-  readonly sortColumn = signal<string>('dateDebut');
-  readonly sortDirection = signal<UiSortDirection>('desc');
+  readonly sortMode = signal<MandatSortMode>('date-desc');
 
   readonly isLoading = signal(true);
   readonly hasError = signal(false);
@@ -100,14 +116,6 @@ export class PeriodeMandatListComponent implements OnInit {
     { label: 'Mandats' },
   ];
 
-  readonly columns: UiTableColumn[] = [
-    { key: 'nom', label: 'Mandat', sortable: true },
-    { key: 'periode', label: 'Période', sortable: true },
-    { key: 'status', label: 'Statut' },
-    { key: 'phases', label: 'Phases' },
-    { key: 'actions', label: 'Actions', align: 'right' },
-  ];
-
   readonly statusTabs: { value: MandatFilterTab; label: string }[] = [
     { value: 'ALL', label: 'Tous' },
     { value: 'ACTIVE', label: 'Actif' },
@@ -116,7 +124,7 @@ export class PeriodeMandatListComponent implements OnInit {
   ];
 
   readonly activeMandat = computed(
-    () => this.allMandats().find(m => m.status === 'ACTIVE' || m.estActif) ?? null
+    () => this.allMandats().find(m => this.isMandateActive(m)) ?? null
   );
 
   readonly filteredMandats = computed(() => {
@@ -124,12 +132,12 @@ export class PeriodeMandatListComponent implements OnInit {
     const tab = this.selectedTab();
 
     if (tab === 'ACTIVE') {
-      result = result.filter(m => m.status === 'ACTIVE' || m.estActif);
+      result = result.filter(m => this.isMandateActive(m));
     } else if (tab === 'DRAFT_UPCOMING') {
-      result = result.filter(m => m.status === 'DRAFT' || m.status === 'UPCOMING');
+      result = result.filter(m => this.isDraftOrUpcoming(m));
     } else if (tab === 'ARCHIVED') {
       result = result.filter(
-        m => m.status === 'CLOSED_ARCHIVED' || (!m.estActif && m.status !== 'DRAFT' && m.status !== 'UPCOMING')
+        m => m.status === 'CLOSED_ARCHIVED' || (!this.isMandateActive(m) && !this.isDraftOrUpcoming(m))
       );
     }
 
@@ -137,30 +145,54 @@ export class PeriodeMandatListComponent implements OnInit {
     if (term) {
       result = result.filter(m => {
         const nomMatches = m.nom ? m.nom.toLowerCase().includes(term) : false;
+        const sloganMatches = m.slogan ? m.slogan.toLowerCase().includes(term) : false;
         const phaseMatches = m.phases ? m.phases.some(p => p.nom && p.nom.toLowerCase().includes(term)) : false;
-        return nomMatches || phaseMatches;
+        return nomMatches || sloganMatches || phaseMatches;
       });
     }
 
-    const col = this.sortColumn();
-    const dir = this.sortDirection();
-    if (col && dir) {
-      const factor = dir === 'asc' ? 1 : -1;
-      result.sort((a, b) => {
-        if (col === 'nom') {
-          return (a.nom || '').localeCompare(b.nom || '', 'fr') * factor;
-        }
-        if (col === 'periode' || col === 'dateDebut') {
-          const da = this.dateArrayToString(a.dateDebut);
-          const db = this.dateArrayToString(b.dateDebut);
-          return da.localeCompare(db) * factor;
-        }
-        return 0;
-      });
-    }
+    const mode = this.sortMode();
+    result.sort((a, b) => {
+      if (mode === 'name-asc') {
+        return (a.nom || '').localeCompare(b.nom || '', 'fr');
+      }
+      const da = this.dateArrayToString(a.dateDebut);
+      const db = this.dateArrayToString(b.dateDebut);
+      return mode === 'date-asc' ? da.localeCompare(db) : db.localeCompare(da);
+    });
 
     return result;
   });
+
+  /**
+   * Mandat actif mis en avant en carte « Hero » sur les vues Tous et Actif.
+   */
+  readonly heroMandat = computed<MandateModel | null>(() => {
+    const tab = this.selectedTab();
+    if (tab !== 'ALL' && tab !== 'ACTIVE') return null;
+    return this.filteredMandats().find(m => this.isMandateActive(m)) ?? null;
+  });
+
+  /**
+   * Cartes affichées dans la grille (hors mandat actif déjà affiché en Hero).
+   */
+  readonly gridMandats = computed<MandateModel[]>(() => {
+    const hero = this.heroMandat();
+    const list = this.filteredMandats();
+    return hero ? list.filter(m => m.id !== hero.id) : list;
+  });
+
+  readonly showGroupedSections = computed<boolean>(
+    () => this.selectedTab() === 'ALL' && !this.searchTerm().trim()
+  );
+
+  readonly draftUpcomingGridMandats = computed<MandateModel[]>(() =>
+    this.gridMandats().filter(m => this.isDraftOrUpcoming(m))
+  );
+
+  readonly archivedGridMandats = computed<MandateModel[]>(() =>
+    this.gridMandats().filter(m => !this.isDraftOrUpcoming(m))
+  );
 
   private readonly mandateHttpService = inject(MandateHttpService);
   private readonly appStateService = inject(AppStateService);
@@ -198,17 +230,61 @@ export class PeriodeMandatListComponent implements OnInit {
     this.setFilterTab(tabId as MandatFilterTab);
   }
 
+  onSearchInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.searchTerm.set(input.value);
+  }
+
+  onSortModeChange(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    this.sortMode.set(select.value as MandatSortMode);
+  }
+
   clearSearch(): void {
     this.searchTerm.set('');
   }
 
-  onSortChange(columnKey: string): void {
-    if (this.sortColumn() === columnKey) {
-      this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
-    } else {
-      this.sortColumn.set(columnKey);
-      this.sortDirection.set('asc');
+  resetViewFilters(): void {
+    this.searchTerm.set('');
+    this.selectedTab.set('ALL');
+  }
+
+  isMandateActive(mandat: MandateModel): boolean {
+    return mandat.status === 'ACTIVE' || Boolean(mandat.estActif);
+  }
+
+  isDraftOrUpcoming(mandat: MandateModel): boolean {
+    return mandat.status === 'DRAFT' || mandat.status === 'UPCOMING';
+  }
+
+  getActivePhase(mandat: MandateModel): PhaseModel | null {
+    if (!mandat.phases || mandat.phases.length === 0) return null;
+    return (
+      mandat.phases.find(p => {
+        const s = p.status?.toUpperCase();
+        return s === 'CURRENT' || s === 'ACTIVE' || s === 'EXTENDED';
+      }) ?? null
+    );
+  }
+
+  getMandatTimeStats(mandat: MandateModel): MandatTimeStats {
+    const startIso = this.dateArrayToString(mandat.dateDebut);
+    const endIso = this.dateArrayToString(mandat.dateFin);
+    const totalDays = diffDaysInclusive(startIso, endIso);
+    if (totalDays <= 0) {
+      return { totalDays: 0, elapsedDays: 0, remainingDays: 0, progressPct: 0 };
     }
+    const todayIso = new Date().toISOString().slice(0, 10);
+    if (todayIso < startIso) {
+      return { totalDays, elapsedDays: 0, remainingDays: totalDays, progressPct: 0 };
+    }
+    if (todayIso > endIso) {
+      return { totalDays, elapsedDays: totalDays, remainingDays: 0, progressPct: 100 };
+    }
+    const elapsedDays = Math.min(totalDays, Math.max(1, diffDaysInclusive(startIso, todayIso)));
+    const remainingDays = Math.max(0, totalDays - elapsedDays);
+    const progressPct = Math.round((elapsedDays / totalDays) * 100);
+    return { totalDays, elapsedDays, remainingDays, progressPct };
   }
 
   getTabCount(tab: MandatFilterTab): number {
@@ -217,12 +293,12 @@ export class PeriodeMandatListComponent implements OnInit {
       case 'ALL':
         return mandats.length;
       case 'ACTIVE':
-        return mandats.filter(m => m.status === 'ACTIVE' || m.estActif).length;
+        return mandats.filter(m => this.isMandateActive(m)).length;
       case 'DRAFT_UPCOMING':
-        return mandats.filter(m => m.status === 'DRAFT' || m.status === 'UPCOMING').length;
+        return mandats.filter(m => this.isDraftOrUpcoming(m)).length;
       case 'ARCHIVED':
         return mandats.filter(
-          m => m.status === 'CLOSED_ARCHIVED' || (!m.estActif && m.status !== 'DRAFT' && m.status !== 'UPCOMING')
+          m => m.status === 'CLOSED_ARCHIVED' || (!this.isMandateActive(m) && !this.isDraftOrUpcoming(m))
         ).length;
       default:
         return 0;
@@ -329,9 +405,11 @@ export class PeriodeMandatListComponent implements OnInit {
     });
   }
 
-  dateArrayToString(dateArray: [number, number, number] | number[] | null | undefined): string {
-    if (!dateArray || !Array.isArray(dateArray) || dateArray.length < 3) return '';
-    const [year, month, day] = dateArray;
+  dateArrayToString(dateValue: [number, number, number] | number[] | string | null | undefined): string {
+    if (!dateValue) return '';
+    if (typeof dateValue === 'string') return dateValue.slice(0, 10);
+    if (!Array.isArray(dateValue) || dateValue.length < 3) return '';
+    const [year, month, day] = dateValue;
     const pad = (num: number) => (num < 10 ? '0' + num : '' + num);
     return `${year}-${pad(month)}-${pad(day)}`;
   }

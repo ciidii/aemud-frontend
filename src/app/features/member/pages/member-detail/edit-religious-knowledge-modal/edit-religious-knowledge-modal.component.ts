@@ -12,7 +12,12 @@ import {
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {LucidePlus, LucideTrash2} from '@lucide/angular';
-import {ReligiousKnowledge} from '../../../../../core/models/member-data.model';
+import {
+  ArabicProficiency,
+  CORAN_LEVEL,
+  Knowledge,
+  ReligiousKnowledge,
+} from '../../../../../core/models/member-data.model';
 import {ToastService} from '../../../../../core/services/toast.service';
 import {getControlError, hasControlError} from '../../../../../core/utils/form-error.utils';
 import {
@@ -24,10 +29,26 @@ import {
 } from '../../../../../shared/ui';
 
 interface KnowledgeBookInput {
+  acquired?: boolean;
   bookName?: string;
   teacherName?: string;
   learningPlace?: string;
 }
+
+const CORAN_LEVEL_OPTIONS: readonly { value: CORAN_LEVEL; label: string }[] = [
+  { value: CORAN_LEVEL.NONE, label: 'Aucun / Débutant' },
+  { value: CORAN_LEVEL.AMMAH, label: 'Juz Amma' },
+  { value: CORAN_LEVEL.TABAARAKA, label: 'Juz Tabaraka' },
+  { value: CORAN_LEVEL.MUDJADALA, label: 'Juz Al-Mujadila' },
+  { value: CORAN_LEVEL.YASIN, label: 'Sourate Yasin' },
+  { value: CORAN_LEVEL.FURQANA, label: 'Al-Furqan / Coran complet' },
+];
+
+const ARABIC_PROFICIENCY_OPTIONS: readonly { value: ArabicProficiency; label: string }[] = [
+  { value: ArabicProficiency.CANNOT_READ, label: 'Ne sait pas lire' },
+  { value: ArabicProficiency.READ_ONLY, label: 'Lit uniquement' },
+  { value: ArabicProficiency.READ_AND_UNDERSTAND, label: 'Lit et comprend' },
+];
 
 @Component({
   selector: 'app-edit-religious-knowledge-modal',
@@ -50,9 +71,13 @@ export class EditReligiousKnowledgeModalComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly toastService = inject(ToastService);
 
-  @Input() initialData!: ReligiousKnowledge;
+  @Input() initialData?: ReligiousKnowledge | null;
+  @Input() isSaving = false;
   @Output() closed = new EventEmitter<void>();
   @Output() save = new EventEmitter<ReligiousKnowledge>();
+
+  readonly coranLevelOptions = CORAN_LEVEL_OPTIONS;
+  readonly arabicProficiencyOptions = ARABIC_PROFICIENCY_OPTIONS;
 
   knowledgeForm!: FormGroup;
 
@@ -65,14 +90,24 @@ export class EditReligiousKnowledgeModalComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    const initialCoran = Object.values(CORAN_LEVEL).includes(this.initialData?.coranLevel as CORAN_LEVEL)
+      ? (this.initialData!.coranLevel as CORAN_LEVEL)
+      : CORAN_LEVEL.NONE;
+    const initialArabic = Object.values(ArabicProficiency).includes(
+      this.initialData?.arabicProficiency as ArabicProficiency
+    )
+      ? (this.initialData!.arabicProficiency as ArabicProficiency)
+      : ArabicProficiency.CANNOT_READ;
+
     this.knowledgeForm = this.fb.group({
-      coranLevel: [this.initialData?.coranLevel || ''],
-      arabicProficiency: [this.initialData?.arabicProficiency || ''],
+      coranLevel: [initialCoran, Validators.required],
+      arabicProficiency: [initialArabic, Validators.required],
       fiqh: this.fb.array([]),
       aqida: this.fb.array([]),
     });
 
-    this.initialData?.fiqh?.forEach(item => this.fiqh.push(this.createKnowledgeItem(item)));
+    const initialFiqh = this.initialData?.fiqhs ?? this.initialData?.fiqh ?? [];
+    initialFiqh.forEach(item => this.fiqh.push(this.createKnowledgeItem(item)));
     this.initialData?.aqida?.forEach(item => this.aqida.push(this.createKnowledgeItem(item)));
 
     this.knowledgeForm.events
@@ -82,6 +117,7 @@ export class EditReligiousKnowledgeModalComponent implements OnInit {
 
   createKnowledgeItem(data?: KnowledgeBookInput): FormGroup {
     return this.fb.group({
+      acquired: [data?.acquired ?? true],
       bookName: [data?.bookName || '', Validators.required],
       teacherName: [data?.teacherName || ''],
       learningPlace: [data?.learningPlace || ''],
@@ -111,8 +147,18 @@ export class EditReligiousKnowledgeModalComponent implements OnInit {
       this.toastService.validationWarning('Veuillez renseigner le titre de chaque ouvrage ajouté.');
       return;
     }
-    this.save.emit(this.knowledgeForm.value as ReligiousKnowledge);
-    this.onClose();
+    const raw = this.knowledgeForm.getRawValue() as {
+      coranLevel: CORAN_LEVEL;
+      arabicProficiency: ArabicProficiency;
+      aqida: Knowledge[];
+      fiqh: Knowledge[];
+    };
+    this.save.emit({
+      coranLevel: raw.coranLevel,
+      arabicProficiency: raw.arabicProficiency,
+      aqida: raw.aqida,
+      fiqhs: raw.fiqh,
+    });
   }
 
   onClose(): void {
