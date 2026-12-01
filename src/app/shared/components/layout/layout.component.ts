@@ -349,6 +349,18 @@ export class LayoutComponent implements OnInit {
     }
 
     if (path.startsWith('/configurations')) {
+      const tab = query.get('tab');
+      const tabLabels: Record<string, string> = {
+        forms: "Formulaire d'inscription",
+        settings: 'Frais & Paiements',
+        email: 'Service Email',
+      };
+      if (tab && tabLabels[tab]) {
+        return {
+          breadcrumbs: [{label: 'Paramétrage', link: '/configurations'}, {label: tabLabels[tab]}],
+          backTarget: {route: '/configurations', label: 'Retour au paramétrage'},
+        };
+      }
       return {
         breadcrumbs: [{label: 'Paramétrage'}],
         backTarget: null,
@@ -375,11 +387,21 @@ export class LayoutComponent implements OnInit {
 
     if (path.startsWith('/users')) {
       const tab = query.get('tab');
+      if (tab === 'roles') {
+        return {
+          breadcrumbs: [{label: 'Utilisateurs & Accès', link: '/users'}, {label: 'Rôles'}],
+          backTarget: {route: '/users', label: 'Retour aux utilisateurs'},
+        };
+      }
+      if (tab === 'permissions') {
+        return {
+          breadcrumbs: [{label: 'Utilisateurs & Accès', link: '/users'}, {label: 'Catalogue des permissions'}],
+          backTarget: {route: '/users', label: 'Retour aux utilisateurs'},
+        };
+      }
       return {
-        breadcrumbs: tab === 'roles'
-          ? [{label: 'Utilisateurs & Accès', link: '/users'}, {label: 'Rôles & Permissions'}]
-          : [{label: 'Utilisateurs & Accès'}],
-        backTarget: tab === 'roles' ? {route: '/users', label: 'Retour aux utilisateurs'} : null,
+        breadcrumbs: [{label: 'Utilisateurs & Accès'}],
+        backTarget: null,
       };
     }
 

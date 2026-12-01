@@ -1,135 +1,147 @@
-<app-ui-section
-  title="Catalogue des permissions fines"
-  subtitle="Référentiel des capacités atomiques de l'application et des rôles qui les accordent."
-  surface="plain"
-  [divided]="false"
->
-  <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
-    <svg lucideKeyRound [size]="16" />
-  </span>
-
-  <ng-container section-meta>
-    <app-ui-badge variant="brand" size="sm">
-      {{ permissions().length }} permission{{ permissions().length > 1 ? 's' : '' }}
-    </app-ui-badge>
-  </ng-container>
-
-  <div class="flex flex-col gap-4">
-    <!-- Barre recherche + filtres par module -->
-    <div class="flex flex-col gap-3 rounded-lg border border-line bg-subtle/40 p-3.5">
-      <div class="relative max-w-md">
-        <svg
-          lucideSearch
-          [size]="15"
-          class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none"
-        />
-        <input
-          type="search"
-          appUiControl
-          [ngModel]="searchQuery()"
-          (ngModelChange)="searchQuery.set($event)"
-          placeholder="Rechercher par code, libellé ou module..."
-          aria-label="Rechercher une permission"
-          class="!pl-9"
-        />
-      </div>
-
-      <div class="flex flex-wrap items-center gap-1.5">
+<div class="@container flex flex-col gap-4">
+  <app-ui-toolbar>
+    <div search class="relative w-full">
+      <label class="sr-only" for="permission-catalog-search">Rechercher une permission</label>
+      <svg
+        lucideSearch
+        [size]="16"
+        class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
+      />
+      <input
+        id="permission-catalog-search"
+        type="search"
+        appUiControl
+        size="sm"
+        uiControlClass="pl-9 pr-8"
+        placeholder="Rechercher par code, libellé ou module..."
+        [value]="searchQuery()"
+        (input)="onSearchInput($event)"
+      />
+      @if (searchQuery()) {
         <button
           type="button"
-          (click)="selectedModule.set('ALL')"
-          class="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
-          [class.bg-brand]="selectedModule() === 'ALL'"
-          [class.text-white]="selectedModule() === 'ALL'"
-          [class.border-brand]="selectedModule() === 'ALL'"
-          [class.bg-surface]="selectedModule() !== 'ALL'"
-          [class.text-ink-muted]="selectedModule() !== 'ALL'"
-          [class.border-line]="selectedModule() !== 'ALL'"
+          class="absolute right-2 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full text-ink-subtle hover:text-ink hover:bg-subtle inline-flex items-center justify-center border-0 bg-transparent cursor-pointer"
+          aria-label="Effacer la recherche"
+          (click)="clearSearch()"
         >
-          Tous les modules
+          <svg lucideX [size]="14" />
         </button>
-
-        @for (mod of availableModules(); track mod) {
-          <button
-            type="button"
-            (click)="selectedModule.set(mod)"
-            class="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
-            [class.bg-brand]="selectedModule() === mod"
-            [class.text-white]="selectedModule() === mod"
-            [class.border-brand]="selectedModule() === mod"
-            [class.bg-surface]="selectedModule() !== mod"
-            [class.text-ink-muted]="selectedModule() !== mod"
-            [class.border-line]="selectedModule() !== mod"
-          >
-            {{ mod }}
-          </button>
-        }
-      </div>
+      }
     </div>
 
-    @if (loading()) {
-      <app-ui-skeleton variant="text" [lines]="6" />
-    } @else if (errorMessage(); as err) {
-      <app-ui-error-state
-        title="Chargement impossible"
-        [message]="err"
-        (retry)="loadCatalog()"
-      />
-    } @else if (groupedPermissions().length === 0) {
-      <app-ui-empty-state
-        title="Aucune permission trouvée"
-        description="Aucune permission ne correspond à vos critères de recherche."
+    <div filters class="flex flex-wrap items-center gap-1.5">
+      <button
+        type="button"
+        (click)="selectedModule.set('ALL')"
+        class="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer transition-colors whitespace-nowrap"
+        [class]="
+          selectedModule() === 'ALL'
+            ? 'bg-brand text-white border-brand'
+            : 'bg-surface text-ink-muted border-line hover:text-ink'
+        "
       >
-        <button type="button" appUiButton variant="secondary" size="sm" (click)="resetFilters()">
-          Réinitialiser les filtres
+        Tous
+      </button>
+
+      @for (mod of availableModules(); track mod) {
+        <button
+          type="button"
+          (click)="selectedModule.set(mod)"
+          class="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer transition-colors whitespace-nowrap"
+          [class]="
+            selectedModule() === mod
+              ? 'bg-brand text-white border-brand'
+              : 'bg-surface text-ink-muted border-line hover:text-ink'
+          "
+        >
+          {{ mod }}
         </button>
-      </app-ui-empty-state>
-    } @else {
-      <div class="flex flex-col gap-4">
-        @for (group of groupedPermissions(); track group.module) {
-          <div class="rounded-lg border border-line bg-surface overflow-hidden">
-            <div class="px-4 py-2.5 border-b border-line bg-subtle/65 flex items-center justify-between gap-2">
-              <span class="font-display font-bold text-xs uppercase tracking-wider text-ink">
-                {{ group.module }}
-              </span>
-              <app-ui-badge variant="neutral" size="sm">
-                {{ group.items.length }} permission{{ group.items.length > 1 ? 's' : '' }}
-              </app-ui-badge>
-            </div>
+      }
+    </div>
 
-            <div class="divide-y divide-line">
-              @for (item of group.items; track item.permission.code) {
-                <div class="px-4 py-3 flex flex-col @lg:flex-row @lg:items-center justify-between gap-3">
-                  <div class="min-w-0 flex flex-col gap-0.5">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <span class="text-sm font-semibold text-ink">{{ item.permission.label }}</span>
-                      <code class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-subtle text-ink-muted border border-line">
-                        {{ item.permission.code }}
-                      </code>
-                      @if (item.permission.superAdminOnly) {
-                        <app-ui-badge variant="warning" size="sm">Super Admin</app-ui-badge>
-                      }
-                    </div>
-                    <p class="text-xs text-ink-muted m-0">{{ item.permission.description }}</p>
-                  </div>
+    <div toolbar-actions class="flex items-center gap-2">
+      <span class="text-xs font-medium text-ink-muted whitespace-nowrap px-1">
+        {{ filteredCount() }} sur {{ permissionsCount() }} permission{{
+          permissionsCount() > 1 ? 's' : ''
+        }}
+      </span>
+      @if (hasFilters()) {
+        <button type="button" appUiButton variant="secondary" size="sm" (click)="resetFilters()">
+          <svg lucideRotateCcw [size]="14" />
+          <span>Réinitialiser</span>
+        </button>
+      }
+    </div>
+  </app-ui-toolbar>
 
-                  <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                    @for (role of item.grantedByRoles; track role.name) {
-                      <app-ui-badge
-                        [variant]="role.name === 'SUPER_ADMIN' ? 'info' : 'brand'"
-                        size="sm"
-                      >
-                        <svg lucideShieldCheck [size]="11" />
-                        <span class="font-mono">{{ role.name }}</span>
-                      </app-ui-badge>
+  @if (loading()) {
+    <div class="rounded-lg border border-line bg-surface p-4">
+      <app-ui-skeleton variant="text" [lines]="6" />
+    </div>
+  } @else if (errorMessage(); as err) {
+    <app-ui-error-state
+      title="Chargement impossible"
+      [message]="err"
+      (retry)="loadCatalog()"
+    />
+  } @else if (groupedPermissions().length === 0) {
+    <app-ui-empty-state
+      title="Aucune permission trouvée"
+      description="Aucune permission ne correspond à vos critères de recherche."
+    >
+      <div actions>
+        <button type="button" appUiButton variant="secondary" size="sm" (click)="resetFilters()">
+          <svg lucideRotateCcw [size]="14" />
+          <span>Réinitialiser les filtres</span>
+        </button>
+      </div>
+    </app-ui-empty-state>
+  } @else {
+    <div class="flex flex-col gap-4">
+      @for (group of groupedPermissions(); track group.module) {
+        <div class="rounded-lg border border-line bg-surface overflow-hidden shadow-ds-sm">
+          <div class="px-4 py-2.5 border-b border-line bg-subtle/65 flex items-center justify-between gap-2">
+            <span class="font-display font-bold text-xs uppercase tracking-wider text-ink">
+              {{ group.module }}
+            </span>
+            <app-ui-badge variant="neutral" size="sm">
+              {{ group.items.length }} permission{{ group.items.length > 1 ? 's' : '' }}
+            </app-ui-badge>
+          </div>
+
+          <div class="divide-y divide-line">
+            @for (item of group.items; track item.permission.code) {
+              <div class="px-4 py-3 flex flex-col @lg:flex-row @lg:items-center justify-between gap-3">
+                <div class="min-w-0 flex flex-col gap-0.5">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-sm font-semibold text-ink">{{ item.permission.label }}</span>
+                    <code class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-subtle text-ink-muted border border-line">
+                      {{ item.permission.code }}
+                    </code>
+                    @if (item.permission.superAdminOnly) {
+                      <app-ui-badge variant="warning" size="sm">Super Admin</app-ui-badge>
                     }
                   </div>
+                  <p class="text-xs text-ink-muted m-0">{{ item.permission.description }}</p>
                 </div>
-              }
-            </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                  @for (role of item.grantedByRoles; track role.name) {
+                    <app-ui-badge
+                      [variant]="role.name === 'SUPER_ADMIN' ? 'info' : 'brand'"
+                      size="sm"
+                      [title]="role.name"
+                    >
+                      <svg lucideShieldCheck [size]="11" />
+                      <span>{{ formatRoleLabel(role.name) }}</span>
+                    </app-ui-badge>
+                  }
+                </div>
+              </div>
+            }
           </div>
-        }
-      </div>
-    }
-  </div>
-</app-ui-section>
+        </div>
+      }
+    </div>
+  }
+</div>

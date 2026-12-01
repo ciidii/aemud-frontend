@@ -4,8 +4,28 @@
     variant="compact"
     [breadcrumbs]="breadcrumbs"
     title="Utilisateurs & Contrôle d'accès"
-    subtitle="Administrez les comptes utilisateurs, configurez les rôles dynamiques et consultez le catalogue des permissions fines."
-  />
+    subtitle="Administrez les comptes utilisateurs, configurez les rôles et consultez le catalogue des permissions."
+  >
+    <ng-container actions>
+      @if (activeTab() === 'users' && canCreateUser()) {
+        <a routerLink="/users/add" appUiButton variant="primary" size="md">
+          <svg lucideUserPlus [size]="16" />
+          <span>Nouvel utilisateur</span>
+        </a>
+      } @else if (activeTab() === 'roles' && canEditRoles()) {
+        <button
+          type="button"
+          appUiButton
+          variant="primary"
+          size="md"
+          (click)="openCreateRoleModal()"
+        >
+          <svg lucidePlus [size]="16" />
+          <span>Nouveau rôle</span>
+        </button>
+      }
+    </ng-container>
+  </app-ui-page-header>
 
   <app-ui-tabs
     [activeTab]="activeTab()"
@@ -15,19 +35,31 @@
     ariaLabel="Administration des utilisateurs, rôles et permissions"
   >
     @if (canManageUsers()) {
-      <app-ui-tab id="users" label="Utilisateurs">
+      <app-ui-tab
+        id="users"
+        label="Utilisateurs"
+        [badge]="userList()?.tabBadgeCount() ?? null"
+      >
         <ng-template appTabIcon><svg lucideUsers [size]="15" /></ng-template>
         <app-user-list [embedded]="true" />
       </app-ui-tab>
     }
 
     @if (canManageRoles()) {
-      <app-ui-tab id="roles" label="Rôles">
+      <app-ui-tab
+        id="roles"
+        label="Rôles"
+        [badge]="roleManagement()?.rolesCount() ?? null"
+      >
         <ng-template appTabIcon><svg lucideShield [size]="15" /></ng-template>
         <app-role-management [embedded]="true" />
       </app-ui-tab>
 
-      <app-ui-tab id="permissions" label="Permissions">
+      <app-ui-tab
+        id="permissions"
+        label="Permissions"
+        [badge]="permissionCatalog()?.permissionsCount() ?? null"
+      >
         <ng-template appTabIcon><svg lucideKeyRound [size]="15" /></ng-template>
         <app-permission-catalog />
       </app-ui-tab>

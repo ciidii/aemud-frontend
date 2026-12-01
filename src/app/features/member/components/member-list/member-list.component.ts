@@ -305,6 +305,8 @@ export class MemberListComponent implements OnInit, OnDestroy {
       const paymentStatus = params.get('paymentStatus');
       const mandatId = params.get('mandatId');
       const phaseId = params.get('phaseId');
+      const club = params.get('club');
+      const commission = params.get('commission');
       const pageStr = params.get('page');
       const page = pageStr ? parseInt(pageStr, 10) : 1;
 
@@ -319,6 +321,8 @@ export class MemberListComponent implements OnInit, OnDestroy {
         paymentStatus: resolvedSegment === 'UNPAID_REGISTRATIONS' ? '' : paymentStatus || '',
         mandatIds: mandatId ? [mandatId] : [],
         phaseIds: phaseId ? [phaseId] : [],
+        club: club ? [club] : [],
+        commission: commission ? [commission] : [],
         page: !isNaN(page) && page > 0 ? page : 1,
       };
       this.memberStateService.updateSearchParams(update);
@@ -342,6 +346,8 @@ export class MemberListComponent implements OnInit, OnDestroy {
         if (params.paymentStatus) queryParams['paymentStatus'] = params.paymentStatus;
         if (params.mandatIds && params.mandatIds.length === 1) queryParams['mandatId'] = params.mandatIds[0];
         if (params.phaseIds && params.phaseIds.length === 1) queryParams['phaseId'] = params.phaseIds[0];
+        if (params.club && params.club.length === 1) queryParams['club'] = params.club[0];
+        if (params.commission && params.commission.length === 1) queryParams['commission'] = params.commission[0];
         if (params.page && params.page > 1) queryParams['page'] = params.page;
 
         this.router.navigate([], {

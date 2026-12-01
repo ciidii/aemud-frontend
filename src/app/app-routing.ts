@@ -70,7 +70,7 @@ export const routes: Routes = [
         loadChildren: () => import('./features/configuration/config.routes').then(m => m.CONFIG_ROUTES),
         canActivate: [authGuard, permissionGuard],
         title: 'Paramétrage',
-        data: {permissions: ['BOURSE_READ', 'BOURSE_MANAGE', 'FORM_SCHEMA_UPDATE', 'SETTINGS_READ', 'SETTINGS_UPDATE']}
+        data: {permissions: ['BOURSE_READ', 'BOURSE_MANAGE', 'FORM_SCHEMA_UPDATE', 'FORM_SCHEMA_RESET', 'SETTINGS_READ', 'SETTINGS_UPDATE']}
       },
       {
         path: 'organisation',

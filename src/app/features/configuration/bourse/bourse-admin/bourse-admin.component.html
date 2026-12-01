@@ -1,116 +1,202 @@
-<app-ui-section
-  title="Référentiel des bourses"
-  subtitle="Barèmes et catégories de bourses attribuables aux étudiants."
-  surface="plain"
-  [divided]="false"
->
-  <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
-    <svg lucideAward [size]="16" />
-  </span>
+<div class="@container flex flex-col gap-4">
+  <app-ui-toolbar>
+    <div search class="relative w-full">
+      <label class="sr-only" for="bourse-search">Rechercher une bourse</label>
+      <svg
+        lucideSearch
+        [size]="16"
+        class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
+      />
+      <input
+        id="bourse-search"
+        type="search"
+        appUiControl
+        size="sm"
+        uiControlClass="pl-9 pr-8"
+        placeholder="Rechercher par libellé..."
+        [value]="searchTerm()"
+        (input)="onSearchInput($event)"
+      />
+      @if (searchTerm()) {
+        <button
+          type="button"
+          class="absolute right-2 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full text-ink-subtle hover:text-ink hover:bg-subtle inline-flex items-center justify-center border-0 bg-transparent cursor-pointer"
+          aria-label="Effacer la recherche"
+          (click)="clearSearch()"
+        >
+          <svg lucideX [size]="14" />
+        </button>
+      }
+    </div>
 
-  <ng-container section-meta>
-    <app-ui-badge variant="neutral" size="sm">
-      {{ bourses().length }} bourse{{ bourses().length > 1 ? 's' : '' }}
-    </app-ui-badge>
-  </ng-container>
+    <div filters class="flex items-center gap-1.5 flex-wrap">
+      <div
+        role="group"
+        aria-label="Trier les bourses par"
+        class="inline-flex items-center rounded-lg border border-line bg-subtle/60 p-0.5 gap-0.5"
+      >
+        <button
+          type="button"
+          class="px-2.5 py-1 rounded-md text-xs font-medium border-0 transition-colors cursor-pointer whitespace-nowrap"
+          [class]="
+            sortField() === 'libelle'
+              ? 'bg-surface text-ink shadow-ds-xs font-semibold'
+              : 'bg-transparent text-ink-muted hover:text-ink'
+          "
+          (click)="setSortField('libelle')"
+        >
+          Libellé
+        </button>
+        <button
+          type="button"
+          class="px-2.5 py-1 rounded-md text-xs font-medium border-0 transition-colors cursor-pointer whitespace-nowrap"
+          [class]="
+            sortField() === 'montant'
+              ? 'bg-surface text-ink shadow-ds-xs font-semibold'
+              : 'bg-transparent text-ink-muted hover:text-ink'
+          "
+          (click)="setSortField('montant')"
+        >
+          Montant
+        </button>
+      </div>
+    </div>
 
-  <button section-actions type="button" appUiButton variant="primary" size="sm" (click)="openBourseModal()">
-    <svg lucidePlus [size]="15" />
-    <span>Ajouter une bourse</span>
-  </button>
+    <div toolbar-actions class="flex items-center gap-2">
+      <span class="text-xs font-medium text-ink-muted whitespace-nowrap px-1">
+        {{ filteredBourses().length }} sur {{ boursesCount() }} bourse{{
+          boursesCount() > 1 ? 's' : ''
+        }}
+      </span>
+      <button
+        type="button"
+        appUiButton
+        variant="secondary"
+        size="sm"
+        (click)="toggleSortDirection()"
+      >
+        <svg lucideArrowUpDown [size]="14" />
+        <span>{{
+          sortField() === 'montant'
+            ? sortDirection() === 'asc'
+              ? 'Croissant'
+              : 'Décroissant'
+            : sortDirection() === 'asc'
+              ? 'A → Z'
+              : 'Z → A'
+        }}</span>
+      </button>
+    </div>
+  </app-ui-toolbar>
 
-  <div class="flex flex-col gap-3">
-    <app-ui-data-table
-      [items]="filteredBourses()"
-      [columns]="columns"
-      [loading]="loading()"
-      [error]="errorMessage()"
-      [clickableRows]="false"
-      [searchable]="true"
-      [(searchQuery)]="searchTerm"
-      searchPlaceholder="Filtrer par libellé..."
-      searchAriaLabel="Filtrer les bourses"
-      [sortColumn]="sortColumn()"
-      [sortDirection]="sortDirection()"
-      [skeletonRows]="4"
-      itemLabel="bourses"
-      emptyTitle="Aucune bourse enregistrée"
-      emptyDescription="Ajoutez une première bourse ou ajustez votre recherche."
-      (sortChange)="toggleSort($event)"
-      (retry)="loadBourses()"
-    >
-      <ng-template appTableCell="libelle" let-bourse>
-        <span class="font-display font-semibold text-sm text-ink">{{ bourse.libelle }}</span>
-      </ng-template>
-
-      <ng-template appTableCell="montant" let-bourse>
-        <span class="font-mono text-sm font-semibold text-brand">
-          {{ bourse.montant | currency: 'XAF' : 'symbol' : '1.0-0' }}
-        </span>
-      </ng-template>
-
-      <ng-template appTableCell="actions" let-bourse>
-        <div class="inline-flex items-center justify-end gap-1">
-          <button
-            type="button"
-            appUiButton
-            variant="ghost"
-            size="icon"
-            title="Modifier la bourse"
-            aria-label="Modifier la bourse"
-            (click)="openBourseModal(bourse)"
-          >
-            <svg lucidePencil [size]="15" />
-          </button>
-          <button
-            type="button"
-            appUiButton
-            variant="danger-soft"
-            size="icon"
-            title="Supprimer la bourse"
-            aria-label="Supprimer la bourse"
-            (click)="openDeleteConfirm(bourse)"
-          >
-            <svg lucideTrash2 [size]="15" />
-          </button>
-        </div>
-      </ng-template>
-
-      <ng-template appTableMobileCard let-bourse>
-        <div class="flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <div class="font-display font-bold text-sm text-ink truncate">{{ bourse.libelle }}</div>
-            <div class="font-mono text-xs font-semibold text-brand mt-0.5">
-              {{ bourse.montant | currency: 'XAF' : 'symbol' : '1.0-0' }}
+  @if (loading()) {
+    <div class="grid grid-cols-1 @md:grid-cols-2 @xl:grid-cols-3 gap-4" aria-busy="true">
+      @for (item of skeletonPlaceholders; track item) {
+        <app-ui-card padding="md">
+          <div class="flex items-start gap-3">
+            <app-ui-skeleton variant="rect" width="40px" height="40px" />
+            <div class="flex-1 min-w-0 flex flex-col gap-2">
+              <app-ui-skeleton variant="text" width="70%" />
+              <app-ui-skeleton variant="text" width="40%" />
             </div>
           </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              appUiButton
-              variant="ghost"
-              size="icon"
-              aria-label="Modifier la bourse"
-              (click)="openBourseModal(bourse)"
-            >
-              <svg lucidePencil [size]="15" />
-            </button>
-            <button
-              type="button"
-              appUiButton
-              variant="danger-soft"
-              size="icon"
-              aria-label="Supprimer la bourse"
-              (click)="openDeleteConfirm(bourse)"
-            >
-              <svg lucideTrash2 [size]="15" />
-            </button>
+          <div class="mt-4 pt-3 border-t border-line">
+            <app-ui-skeleton variant="rect" width="110px" height="22px" />
           </div>
-        </div>
-      </ng-template>
-    </app-ui-data-table>
-  </div>
-</app-ui-section>
+        </app-ui-card>
+      }
+    </div>
+  } @else if (errorMessage()) {
+    <app-ui-error-state
+      title="Impossible de charger les bourses"
+      [message]="errorMessage()!"
+      (retry)="loadBourses()"
+    />
+  } @else if (filteredBourses().length === 0) {
+    <app-ui-empty-state
+      [title]="searchTerm() ? 'Aucune bourse trouvée' : 'Aucune bourse enregistrée'"
+      [description]="
+        searchTerm()
+          ? 'Aucune bourse ne correspond à votre recherche « ' + searchTerm() + ' ».'
+          : 'Ajoutez une première bourse pour alimenter les dossiers étudiants.'
+      "
+    >
+      <div actions class="flex flex-wrap items-center justify-center gap-2">
+        @if (searchTerm()) {
+          <button type="button" appUiButton variant="secondary" size="sm" (click)="clearSearch()">
+            <svg lucideRotateCcw [size]="14" />
+            <span>Réinitialiser la recherche</span>
+          </button>
+        } @else if (canManageBourses()) {
+          <button type="button" appUiButton variant="primary" size="sm" (click)="openBourseModal()">
+            <svg lucidePlus [size]="14" />
+            <span>Ajouter une bourse</span>
+          </button>
+        }
+      </div>
+    </app-ui-empty-state>
+  } @else {
+    <div class="grid grid-cols-1 @md:grid-cols-2 @xl:grid-cols-3 gap-4">
+      @for (bourse of filteredBourses(); track bourse.id) {
+        <app-ui-card padding="md" [fullHeight]="true" class="block h-full">
+          <div class="flex flex-col justify-between gap-4 h-full">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3 min-w-0">
+                <span
+                  class="h-10 w-10 rounded-lg bg-brand-soft text-brand inline-flex items-center justify-center shrink-0"
+                  aria-hidden="true"
+                >
+                  <svg lucideAward [size]="18" />
+                </span>
+                <div class="min-w-0">
+                  <h2 class="font-display text-base font-semibold text-ink m-0 leading-snug break-words">
+                    {{ bourse.libelle }}
+                  </h2>
+                  <p class="text-xs text-ink-muted m-0 mt-0.5">Barème d'allocation</p>
+                </div>
+              </div>
+
+              @if (canManageBourses()) {
+                <div class="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    appUiButton
+                    variant="ghost"
+                    size="icon"
+                    title="Modifier la bourse"
+                    [attr.aria-label]="'Modifier ' + bourse.libelle"
+                    (click)="openBourseModal(bourse)"
+                  >
+                    <svg lucidePencil [size]="15" />
+                  </button>
+                  <button
+                    type="button"
+                    appUiButton
+                    variant="ghost"
+                    size="icon"
+                    class="text-danger-600 hover:text-danger-700 hover:bg-danger-50 dark:text-red-400 dark:hover:bg-danger-500/15"
+                    title="Supprimer la bourse"
+                    [attr.aria-label]="'Supprimer ' + bourse.libelle"
+                    (click)="openDeleteConfirm(bourse)"
+                  >
+                    <svg lucideTrash2 [size]="15" />
+                  </button>
+                </div>
+              }
+            </div>
+
+            <div class="pt-3 border-t border-line flex items-center justify-between gap-2">
+              <span class="text-xs text-ink-muted">Montant mensuel / forfait</span>
+              <app-ui-badge variant="brand" size="md">
+                <span class="font-mono font-bold">{{ formatAmountFcfa(bourse.montant) }}</span>
+              </app-ui-badge>
+            </div>
+          </div>
+        </app-ui-card>
+      }
+    </div>
+  }
+</div>
 
 <!-- Modale Création / Édition Bourse -->
 @if (isModalOpen()) {
@@ -126,6 +212,8 @@
       <app-ui-dialog-shell
         [title]="selectedBourse() ? 'Modifier la bourse' : 'Ajouter une bourse'"
         subtitle="Définissez l'intitulé et le montant associé en FCFA."
+        [closable]="true"
+        (closed)="closeBourseModal()"
       >
         <app-bourse-form
           [bourse]="selectedBourse()"
@@ -151,7 +239,12 @@
     (keydown.escape)="closeDeleteConfirm()"
   >
     <div class="w-full md:max-w-[440px]">
-      <app-ui-dialog-shell title="Supprimer la bourse" subtitle="Cette action est irréversible.">
+      <app-ui-dialog-shell
+        title="Supprimer la bourse"
+        subtitle="Cette action est irréversible."
+        [closable]="true"
+        (closed)="closeDeleteConfirm()"
+      >
         <p class="text-sm text-ink-muted m-0 leading-relaxed">
           Confirmez-vous la suppression de la bourse
           <strong class="text-ink">{{ selectedBourse()?.libelle }}</strong> ?

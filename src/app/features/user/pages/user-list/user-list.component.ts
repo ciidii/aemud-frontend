@@ -1,7 +1,17 @@
-import {NgTemplateOutlet} from '@angular/common';
-import {ChangeDetectionStrategy, Component, inject, input, OnInit, signal} from '@angular/core';
-import {FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
-import {Router, RouterLink} from '@angular/router';
+import {DatePipe, NgTemplateOutlet} from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  OnInit,
+  signal,
+} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {
   LucideCheck,
   LucideEye,
@@ -9,11 +19,10 @@ import {
   LucideLock,
   LucideLockOpen,
   LucideRotateCcw,
-  LucideShieldCheck,
   LucideUserPlus,
-  LucideUsers,
 } from '@lucide/angular';
-import {UserModel} from '../../../../core/models/user.model';
+import {AemudSection, SectionScope, UserModel} from '../../../../core/models/user.model';
+import {AppStateService} from '../../../../core/services/app-state.service';
 import {SessionService} from '../../../../core/services/session.service';
 import {ToastService} from '../../../../core/services/toast.service';
 import {
@@ -23,36 +32,42 @@ import {
   UiBreadcrumbItem,
   UiButtonDirective,
   UiDataTableComponent,
-  UiKpiCardComponent,
+  UiDialogShellComponent,
   UiPageHeaderComponent,
   UiPageShellComponent,
-  UiSectionComponent,
   UiTableCellDirective,
   UiTableColumn,
   UiTableMobileCardDirective,
 } from '../../../../shared/ui';
 import {RoleHttpService} from '../../services/role.service';
 import {UserResponseDto, UserSearchParams, UserService, UserStats} from '../../services/user.service';
+import {
+  getRoleBadgeVariant,
+  getRoleLabel,
+  getSectionScopeBadgeVariant,
+  getSectionScopeLabel,
+  getSectionScopeShortLabel,
+  parseBackendDateTime,
+} from '../../utils/user-display.utils';
+
+export type UserQuickSegment = 'ALL' | 'ACTIVE' | 'LOCKED' | 'FORCE_PWD';
 
 @Component({
   selector: 'app-user-list',
   imports: [
+    DatePipe,
     NgTemplateOutlet,
-    ReactiveFormsModule,
     RouterLink,
     UiPageShellComponent,
     UiPageHeaderComponent,
-    UiSectionComponent,
-    UiKpiCardComponent,
     UiDataTableComponent,
+    UiDialogShellComponent,
     UiTableCellDirective,
     UiTableMobileCardDirective,
     UiAvatarComponent,
     UiBadgeComponent,
     UiButtonDirective,
     LucideUserPlus,
-    LucideUsers,
-    LucideShieldCheck,
     LucideLock,
     LucideLockOpen,
     LucideCheck,
@@ -66,19 +81,59 @@ import {UserResponseDto, UserSearchParams, UserService, UserStats} from '../../s
 })
 export class UserListComponent implements OnInit {
   readonly embedded = input<boolean>(false);
-  filterForm!: FormGroup;
+
+  private readonly userService = inject(UserService);
+  private readonly roleHttp = inject(RoleHttpService);
+  private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly sessionService = inject(SessionService);
+  private readonly appStateService = inject(AppStateService);
 
   readonly users = signal<UserResponseDto[]>([]);
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly userStats = signal<UserStats | null>(null);
+
+  // Filter signals
   readonly searchKeyword = signal('');
+  readonly selectedRoles = signal<string[]>([]);
+  readonly activeSegment = signal<UserQuickSegment>('ALL');
+  readonly selectedScopeFilter = signal<SectionScope | 'ALL'>('ALL');
+
+  // Lock confirmation modal
+  readonly lockConfirmTarget = signal<UserResponseDto | null>(null);
+  readonly lockSubmitting = signal(false);
 
   // Pagination
   readonly page = signal(1);
   readonly rpp = signal(10);
   readonly totalRecords = signal(0);
   readonly totalPages = signal(1);
+
+  readonly isGlobalScope = this.sessionService.isGlobalScope();
+  readonly canAccessMembers = this.sessionService.canAccessMembers();
+  readonly currentUser: UserModel | null = this.sessionService.getCurrentUser();
+
+  readonly globalHeaderSection = computed<AemudSection | null>(() =>
+    this.isGlobalScope ? this.appStateService.restrictedSection() : null
+  );
+
+  readonly tabBadgeCount = computed<number | null>(() => {
+    const stats = this.userStats();
+    if (stats) return stats.totalUsers;
+    const total = this.totalRecords();
+    return total > 0 ? total : null;
+  });
+
+  readonly hasActiveFilters = computed(
+    () =>
+      Boolean(this.searchKeyword().trim()) ||
+      this.selectedRoles().length > 0 ||
+      this.activeSegment() !== 'ALL' ||
+      (this.isGlobalScope && !this.globalHeaderSection() && this.selectedScopeFilter() !== 'ALL')
+  );
 
   readonly breadcrumbs: UiBreadcrumbItem[] = [
     { label: 'Administration' },
@@ -89,85 +144,123 @@ export class UserListComponent implements OnInit {
     { key: 'user', label: 'Utilisateur' },
     { key: 'roles', label: 'Rôles' },
     { key: 'sectionScope', label: 'Périmètre' },
-    { key: 'status', label: 'Statut' },
-    { key: 'security', label: 'Sécurité' },
-    { key: 'memberId', label: 'Membre ID' },
+    { key: 'status', label: 'État & Sécurité' },
+    { key: 'lastLogin', label: 'Dernière connexion' },
     { key: 'actions', label: 'Actions', align: 'right' },
   ];
 
-  roleOptions = [
-    { value: 'USER', label: 'Utilisateur' },
-    { value: 'SECRETAIRE_GENERAL', label: 'SG' },
-    { value: 'ADMIN', label: 'Amir / Admin' },
-    { value: 'OPERATEUR_SAISIE', label: 'Opérateur saisie' },
-    { value: 'RESPONSABLE_STRUCTURE', label: 'Responsable' },
-    { value: 'GUEST', label: 'Invité' },
-  ];
+  readonly roleOptions = signal<{ value: string; label: string }[]>([
+    { value: 'ADMIN', label: getRoleLabel('ADMIN') },
+    { value: 'SECRETAIRE_GENERAL', label: getRoleLabel('SECRETAIRE_GENERAL') },
+    { value: 'RESPONSABLE_STRUCTURE', label: getRoleLabel('RESPONSABLE_STRUCTURE') },
+    { value: 'OPERATEUR_SAISIE', label: getRoleLabel('OPERATEUR_SAISIE') },
+    { value: 'USER', label: getRoleLabel('USER') },
+    { value: 'GUEST', label: getRoleLabel('GUEST') },
+  ]);
 
-  currentUser: UserModel | null = null;
-
-  private readonly fb = inject(FormBuilder);
-  private readonly userService = inject(UserService);
-  private readonly roleHttp = inject(RoleHttpService);
-  private readonly toast = inject(ToastService);
-  private readonly router = inject(Router);
-  private readonly sessionService = inject(SessionService);
+  private initialized = false;
+  private lastGlobalSectionSeen: AemudSection | null | undefined = undefined;
 
   constructor() {
-    this.currentUser = this.sessionService.getCurrentUser();
+    effect(() => {
+      const globalSec = this.globalHeaderSection();
+      if (!this.initialized) {
+        this.lastGlobalSectionSeen = globalSec;
+        return;
+      }
+      if (globalSec !== this.lastGlobalSectionSeen) {
+        this.lastGlobalSectionSeen = globalSec;
+        this.page.set(1);
+        this.syncUrlParams();
+        this.loadUsers();
+      }
+    });
   }
 
   canCreateUser(): boolean {
     return this.sessionService.canCreateUser();
   }
 
-  canLockOrUnlock(user: UserResponseDto): boolean {
-    if (!this.currentUser || !this.sessionService.hasPermission('USER_MANAGE')) {
+  canManageUserSecurity(user: UserResponseDto): boolean {
+    const actor = this.sessionService.getCurrentUser();
+    if (!actor || !this.sessionService.hasPermission('USER_MANAGE')) {
       return false;
     }
-    if (user.id === this.currentUser.id) {
+    if (user.id === actor.id) {
       return false;
     }
-
-    const targetIsSuperAdmin = user.roles.includes('SUPER_ADMIN');
-    if (targetIsSuperAdmin) {
+    if (user.roles.includes('SUPER_ADMIN')) {
       return false;
     }
-
     if (this.sessionService.isSuperAdmin()) {
       return true;
     }
-
     const targetIsAdmin = user.roles.includes('ADMIN');
-    const currentUserIsAdminOnly = this.sessionService.isAdmin() && !this.sessionService.isSuperAdmin();
-    if (targetIsAdmin && currentUserIsAdminOnly) {
-      return false;
-    }
-
-    return true;
+    const actorIsAdminOnly = this.sessionService.isAdmin() && !this.sessionService.isSuperAdmin();
+    return !(targetIsAdmin && actorIsAdminOnly);
   }
 
   ngOnInit(): void {
-    this.filterForm = this.fb.group({
-      keyword: [''],
-      roles: [[]],
-      locked: ['all'],
-      forcePasswordChange: ['all'],
-    });
-
     this.loadRolesFilter();
-    this.loadUsers();
-    this.loadStats();
+
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const keyword = params.get('keyword') ?? '';
+        const rolesParam = params.get('roles') ?? '';
+        const roles = rolesParam
+          ? rolesParam
+              .split(',')
+              .map((r) => r.trim())
+              .filter(Boolean)
+          : [];
+        const segmentRaw = params.get('segment') as UserQuickSegment | null;
+        const segment: UserQuickSegment =
+          segmentRaw === 'ACTIVE' || segmentRaw === 'LOCKED' || segmentRaw === 'FORCE_PWD'
+            ? segmentRaw
+            : 'ALL';
+        const scopeParam = params.get('sectionScope') as SectionScope | null;
+        const scopeFilter: SectionScope | 'ALL' =
+          scopeParam === 'GLOBAL' || scopeParam === 'MASCULINE' || scopeParam === 'FEMININE'
+            ? scopeParam
+            : 'ALL';
+        const pageNum = Number(params.get('page') ?? '1');
+        const resolvedPage = !isNaN(pageNum) && pageNum > 0 ? pageNum : 1;
+
+        const changed =
+          !this.initialized ||
+          keyword !== this.searchKeyword() ||
+          JSON.stringify(roles) !== JSON.stringify(this.selectedRoles()) ||
+          segment !== this.activeSegment() ||
+          scopeFilter !== this.selectedScopeFilter() ||
+          resolvedPage !== this.page();
+
+        if (!changed) {
+          return;
+        }
+
+        this.searchKeyword.set(keyword);
+        this.selectedRoles.set(roles);
+        this.activeSegment.set(segment);
+        this.selectedScopeFilter.set(scopeFilter);
+        this.page.set(resolvedPage);
+        this.initialized = true;
+        this.lastGlobalSectionSeen = this.globalHeaderSection();
+        this.loadUsers();
+      });
   }
 
   private loadRolesFilter(): void {
     this.roleHttp.getRoles().subscribe({
-      next: res => {
+      next: (res) => {
         if (res.data && res.data.length > 0) {
-          this.roleOptions = res.data.map(r => ({
-            value: r.name,
-            label: r.name === 'SECRETAIRE_GENERAL' ? 'SG' : r.name,
-          }));
+          const filtered = res.data.filter((r) => r.name !== 'SUPER_ADMIN');
+          this.roleOptions.set(
+            filtered.map((r) => ({
+              value: r.name,
+              label: getRoleLabel(r.name),
+            }))
+          );
         }
       },
       error: () => {
@@ -176,14 +269,26 @@ export class UserListComponent implements OnInit {
     });
   }
 
+  private resolveEffectiveScopeParam(): SectionScope | null {
+    const globalSec = this.globalHeaderSection();
+    if (globalSec) {
+      return globalSec;
+    }
+    if (this.isGlobalScope && this.selectedScopeFilter() !== 'ALL') {
+      return this.selectedScopeFilter() as SectionScope;
+    }
+    return null;
+  }
+
   loadStats(): void {
-    this.userService.getUserStats().subscribe({
-      next: response => {
+    const scopeParam = this.globalHeaderSection() ?? null;
+    this.userService.getUserStats(scopeParam).subscribe({
+      next: (response) => {
         if (response.data) {
           this.userStats.set(response.data);
         }
       },
-      error: err => {
+      error: (err) => {
         console.error('Erreur lors du chargement des statistiques: ', err);
       },
     });
@@ -196,7 +301,7 @@ export class UserListComponent implements OnInit {
     const params = this.buildSearchParams();
 
     this.userService.searchUsers(params).subscribe({
-      next: response => {
+      next: (response) => {
         this.loading.set(false);
         this.users.set(response.items || []);
         this.totalRecords.set(response.records);
@@ -204,9 +309,8 @@ export class UserListComponent implements OnInit {
         this.totalPages.set(response.pages);
         this.loadStats();
       },
-      error: err => {
+      error: () => {
         this.loading.set(false);
-        console.error(err);
         this.errorMessage.set('Erreur lors du chargement des utilisateurs.');
       },
     });
@@ -214,18 +318,43 @@ export class UserListComponent implements OnInit {
 
   applyFilters(): void {
     this.page.set(1);
+    this.syncUrlParams();
     this.loadUsers();
+  }
+
+  setQuickSegment(segment: UserQuickSegment): void {
+    if (this.activeSegment() === segment) return;
+    this.activeSegment.set(segment);
+    this.applyFilters();
+  }
+
+  toggleRole(role: string): void {
+    const current = this.selectedRoles();
+    if (current.includes(role)) {
+      this.selectedRoles.set(current.filter((r) => r !== role));
+    } else {
+      this.selectedRoles.set([...current, role]);
+    }
+    this.applyFilters();
+  }
+
+  isRoleSelected(role: string): boolean {
+    return this.selectedRoles().includes(role);
+  }
+
+  onScopeFilterChange(event: Event): void {
+    const val = (event.target as HTMLSelectElement).value as SectionScope | 'ALL';
+    this.selectedScopeFilter.set(val);
+    this.applyFilters();
   }
 
   resetFilters(): void {
     this.searchKeyword.set('');
-    this.filterForm.reset({
-      keyword: '',
-      roles: [],
-      locked: 'all',
-      forcePasswordChange: 'all',
-    });
+    this.selectedRoles.set([]);
+    this.activeSegment.set('ALL');
+    this.selectedScopeFilter.set('ALL');
     this.page.set(1);
+    this.syncUrlParams();
     this.loadUsers();
   }
 
@@ -234,12 +363,14 @@ export class UserListComponent implements OnInit {
       return;
     }
     this.page.set(page);
+    this.syncUrlParams();
     this.loadUsers();
   }
 
   onPageSizeChange(newRpp: number): void {
     this.rpp.set(newRpp);
     this.page.set(1);
+    this.syncUrlParams();
     this.loadUsers();
   }
 
@@ -248,84 +379,141 @@ export class UserListComponent implements OnInit {
     this.router.navigate(['/users/details', user.id]);
   }
 
-  toggleLock(user: UserResponseDto, event?: Event): void {
+  requestToggleLock(user: UserResponseDto, event?: Event): void {
     event?.stopPropagation();
-    const action$ = user.locked
-      ? this.userService.unlockUser(user.id)
-      : this.userService.lockUser(user.id);
+    if (!this.canManageUserSecurity(user)) return;
 
-    action$.subscribe({
+    if (!user.locked) {
+      this.lockConfirmTarget.set(user);
+      return;
+    }
+
+    this.executeUnlock(user);
+  }
+
+  closeLockConfirm(): void {
+    if (this.lockSubmitting()) return;
+    this.lockConfirmTarget.set(null);
+  }
+
+  confirmLock(): void {
+    const user = this.lockConfirmTarget();
+    if (!user) return;
+    this.lockSubmitting.set(true);
+    this.userService.lockUser(user.id).subscribe({
       next: () => {
-        this.toast.success(user.locked ? 'Utilisateur déverrouillé.' : 'Utilisateur verrouillé.');
+        this.lockSubmitting.set(false);
+        this.lockConfirmTarget.set(null);
+        this.toast.success('Compte utilisateur verrouillé.');
         this.loadUsers();
       },
       error: (err: unknown) => {
-        this.toast.fromApiError(err, 'Erreur lors de la mise à jour du statut de verrouillage.');
+        this.lockSubmitting.set(false);
+        this.toast.fromApiError(err, 'Erreur lors du verrouillage du compte.');
+      },
+    });
+  }
+
+  private executeUnlock(user: UserResponseDto): void {
+    this.userService.unlockUser(user.id).subscribe({
+      next: () => {
+        this.toast.success('Compte utilisateur déverrouillé.');
+        this.loadUsers();
+      },
+      error: (err: unknown) => {
+        this.toast.fromApiError(err, 'Erreur lors du déverrouillage du compte.');
       },
     });
   }
 
   toggleForcePasswordChange(user: UserResponseDto, event?: Event): void {
     event?.stopPropagation();
+    if (!this.canManageUserSecurity(user)) return;
+
     const newValue = !user.forcePasswordChange;
     this.userService.forcePasswordChange(user.id, newValue).subscribe({
       next: () => {
-        this.toast.success('Statut de changement de mot de passe mis à jour.');
+        this.toast.success(
+          newValue
+            ? 'Changement de mot de passe exigé à la prochaine connexion.'
+            : 'Exigence de changement de mot de passe levée.'
+        );
         this.loadUsers();
       },
       error: (err: unknown) => {
-        this.toast.fromApiError(err, 'Erreur lors de la mise à jour du statut de changement de mot de passe.');
+        this.toast.fromApiError(
+          err,
+          'Erreur lors de la mise à jour du statut de changement de mot de passe.'
+        );
       },
     });
   }
 
-  toggleRole(role: string): void {
-    const roles: string[] = this.filterForm.get('roles')?.value || [];
-
-    if (roles.includes(role)) {
-      this.filterForm.get('roles')?.setValue(roles.filter(r => r !== role));
-    } else {
-      this.filterForm.get('roles')?.setValue([...roles, role]);
-    }
+  formatRoleLabel(role: string): string {
+    return getRoleLabel(role);
   }
 
-  isRoleSelected(role: string): boolean {
-    const roles: string[] = this.filterForm.get('roles')?.value || [];
-    return roles.includes(role);
+  getRoleVariant(role: string): UiBadgeVariant {
+    return getRoleBadgeVariant(role);
   }
 
-  getRoleBadgeVariant(role: string): UiBadgeVariant {
-    switch (role) {
-      case 'SUPER_ADMIN':
-        return 'danger';
-      case 'ADMIN':
-        return 'gold';
-      case 'USER':
-        return 'brand';
-      default:
-        return 'neutral';
-    }
+  formatScopeLabel(scope?: SectionScope | null): string {
+    return getSectionScopeLabel(scope);
+  }
+
+  formatScopeShortLabel(scope?: SectionScope | null): string {
+    return getSectionScopeShortLabel(scope);
+  }
+
+  getScopeVariant(scope?: SectionScope | null): UiBadgeVariant {
+    return getSectionScopeBadgeVariant(scope);
+  }
+
+  getLastLoginDate(user: UserResponseDto): Date | null {
+    return parseBackendDateTime(user.userLoginHistoryDTO?.loginTime);
   }
 
   private buildSearchParams(): UserSearchParams {
-    const formValue = this.filterForm.value;
     const trimmedKeyword = this.searchKeyword().trim();
+    const segment = this.activeSegment();
 
     const params: UserSearchParams = {
       page: this.page(),
       rpp: this.rpp(),
       keyword: trimmedKeyword || undefined,
-      roles: formValue.roles && formValue.roles.length ? formValue.roles : undefined,
+      roles: this.selectedRoles().length > 0 ? this.selectedRoles() : undefined,
+      sectionScope: this.resolveEffectiveScopeParam(),
     };
 
-    if (formValue.locked !== 'all') {
-      params.locked = formValue.locked === 'true';
-    }
-
-    if (formValue.forcePasswordChange !== 'all') {
-      params.forcePasswordChange = formValue.forcePasswordChange === 'true';
+    if (segment === 'ACTIVE') {
+      params.locked = false;
+    } else if (segment === 'LOCKED') {
+      params.locked = true;
+    } else if (segment === 'FORCE_PWD') {
+      params.forcePasswordChange = true;
     }
 
     return params;
+  }
+
+  private syncUrlParams(): void {
+    const keyword = this.searchKeyword().trim();
+    const roles = this.selectedRoles();
+    const segment = this.activeSegment();
+    const scopeFilter = !this.globalHeaderSection() ? this.selectedScopeFilter() : 'ALL';
+    const currentPage = this.page();
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        keyword: keyword || null,
+        roles: roles.length > 0 ? roles.join(',') : null,
+        segment: segment !== 'ALL' ? segment : null,
+        sectionScope: scopeFilter !== 'ALL' ? scopeFilter : null,
+        page: currentPage > 1 ? currentPage : null,
+      },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 }

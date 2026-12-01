@@ -1,25 +1,42 @@
-<app-ui-page-shell size="default">
+<app-ui-page-shell>
   <app-ui-page-header
     page-header
     variant="compact"
-    [breadcrumbs]="breadcrumbs"
-    title="Organisation associative"
-    subtitle="Gérez les structures et organes d'engagement des membres : clubs d'activités et commissions de travail."
-  />
-
-  <app-ui-tabs
-    [(activeTab)]="activeTab"
-    variant="underline"
-    [keepAlive]="true"
-    ariaLabel="Structures organisationnelles"
+    title="Organisation"
+    subtitle="Pilotez les clubs et les commissions de l'association."
   >
-    <app-ui-tab id="clubs" label="Clubs">
-      <ng-template appTabIcon><svg lucideUsers [size]="15" /></ng-template>
+    <ng-container actions>
+      @if (canCreateCurrentTab()) {
+        <button
+          type="button"
+          appUiButton
+          variant="primary"
+          size="md"
+          (click)="openCreateModal()"
+        >
+          <svg lucidePlus [size]="16" />
+          <span>{{ createActionLabel() }}</span>
+        </button>
+      }
+    </ng-container>
+  </app-ui-page-header>
+
+  <app-ui-tabs [(activeTab)]="activeTab" variant="underline" [keepAlive]="true">
+    <app-ui-tab id="clubs" label="Clubs" [badge]="clubAdmin()?.clubsCount() ?? null">
+      <ng-template appTabIcon>
+        <svg lucideUsers [size]="16" />
+      </ng-template>
       <app-club-admin />
     </app-ui-tab>
 
-    <app-ui-tab id="commissions" label="Commissions">
-      <ng-template appTabIcon><svg lucideGitBranch [size]="15" /></ng-template>
+    <app-ui-tab
+      id="commissions"
+      label="Commissions"
+      [badge]="commissionAdmin()?.commissionsCount() ?? null"
+    >
+      <ng-template appTabIcon>
+        <svg lucideGitBranch [size]="16" />
+      </ng-template>
       <app-commission-admin />
     </app-ui-tab>
   </app-ui-tabs>

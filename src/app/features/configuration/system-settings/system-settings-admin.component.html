@@ -11,20 +11,55 @@
   <app-ui-error-state [message]="errorMessage()!" (retry)="loadSettings()" />
 } @else {
   <div class="flex flex-col gap-5">
+    @if (!canUpdate()) {
+      <app-ui-callout tone="info" title="Consultation en lecture seule">
+        <span>
+          Votre profil permet de consulter ces paramètres mais requiert la permission
+          <span class="font-mono font-semibold">SETTINGS_UPDATE</span> pour les modifier.
+        </span>
+      </app-ui-callout>
+    } @else if (hasUnsavedChanges()) {
+      <app-ui-callout tone="warning" title="Modifications non enregistrées">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <span>Des changements sur les frais ou les numéros officiels n'ont pas encore été sauvegardés.</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" appUiButton variant="secondary" size="sm" (click)="discardChanges()">
+              <svg lucideRotateCcw [size]="14" />
+              <span>Annuler</span>
+            </button>
+            <button
+              type="button"
+              appUiButton
+              variant="primary"
+              size="sm"
+              [loading]="isSaving()"
+              (click)="saveSettings()"
+            >
+              <svg lucideCheckCircle2 [size]="14" />
+              <span>Enregistrer</span>
+            </button>
+          </div>
+        </div>
+      </app-ui-callout>
+    }
+
     <!-- Section 1 : Tarification des Frais d'Adhésion -->
     <app-ui-section
-      title="Frais d'Adhésion & Inscription (Gouvernance SG)"
-      subtitle="Montants officiels exigés lors de l'enrôlement ou du renouvellement des étudiants."
+      title="Frais d'Adhésion & Inscription"
+      subtitle="Montants officiels exigés lors de l'enrôlement ou du renouvellement des membres."
       surface="bordered"
     >
-      <span section-icon class="h-9 w-9 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+      <span
+        section-icon
+        class="h-9 w-9 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center"
+      >
         <svg lucideCoins [size]="18" />
       </span>
 
       <div class="grid grid-cols-1 @md:grid-cols-2 gap-4">
         <div class="rounded-lg border border-line bg-subtle/40 p-4">
           <app-ui-form-field
-            label="Frais de 1ère Inscription (Nouvel Adhérent)"
+            label="Frais de 1ère inscription"
             htmlFor="initialFeeInput"
             hint="Appliqué automatiquement aux nouveaux étudiants lors de leur première inscription."
             [required]="true"
@@ -36,10 +71,12 @@
                 type="number"
                 min="0"
                 step="500"
+                appUiControl
+                [state]="validationErrors().initialFee ? 'invalid' : 'default'"
+                [disabled]="!canUpdate()"
                 [ngModel]="initialRegistrationFee()"
                 (ngModelChange)="onInitialFeeChange($event)"
-                [class.border-danger]="!!validationErrors().initialFee"
-                class="flex-1 h-11 px-3 rounded-l-md border border-r-0 border-line-strong bg-surface text-base font-mono font-bold text-brand focus:outline-none focus:border-brand transition-colors"
+                class="rounded-r-none border-r-0 font-mono font-bold text-brand"
               />
               <span class="px-3 inline-flex items-center rounded-r-md border border-line-strong bg-subtle text-xs font-mono font-bold text-ink-muted">
                 FCFA
@@ -50,7 +87,7 @@
 
         <div class="rounded-lg border border-line bg-subtle/40 p-4">
           <app-ui-form-field
-            label="Frais de Réinscription (Renouvellement)"
+            label="Frais de réinscription"
             htmlFor="reregistrationFeeInput"
             hint="Appliqué aux anciens membres réactivant leur statut pour une nouvelle phase."
             [required]="true"
@@ -62,10 +99,12 @@
                 type="number"
                 min="0"
                 step="500"
+                appUiControl
+                [state]="validationErrors().reregistrationFee ? 'invalid' : 'default'"
+                [disabled]="!canUpdate()"
                 [ngModel]="reregistrationFee()"
                 (ngModelChange)="onReregistrationFeeChange($event)"
-                [class.border-danger]="!!validationErrors().reregistrationFee"
-                class="flex-1 h-11 px-3 rounded-l-md border border-r-0 border-line-strong bg-surface text-base font-mono font-bold text-brand focus:outline-none focus:border-brand transition-colors"
+                class="rounded-r-none border-r-0 font-mono font-bold text-brand"
               />
               <span class="px-3 inline-flex items-center rounded-r-md border border-line-strong bg-subtle text-xs font-mono font-bold text-ink-muted">
                 FCFA
@@ -78,11 +117,14 @@
 
     <!-- Section 2 : Comptes de Paiement Numérique -->
     <app-ui-section
-      title="Comptes de Paiement Numérique"
+      title="Comptes de Paiement Mobile"
       subtitle="Numéros officiels AEMUD affichés pour les versements Wave et Orange Money."
       surface="bordered"
     >
-      <span section-icon class="h-9 w-9 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+      <span
+        section-icon
+        class="h-9 w-9 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center"
+      >
         <svg lucideWallet [size]="18" />
       </span>
 
@@ -92,7 +134,7 @@
             <app-ui-badge variant="info" size="sm">Wave</app-ui-badge>
           </div>
           <app-ui-form-field
-            label="Numéro Wave Officiel AEMUD"
+            label="Numéro Wave officiel"
             htmlFor="wavePhoneInput"
             hint="Numéro officiel pour la réception des transferts Wave."
             [required]="true"
@@ -107,11 +149,13 @@
               <input
                 id="wavePhoneInput"
                 type="text"
+                appUiControl
+                uiControlClass="pl-9 font-mono"
+                [state]="validationErrors().wavePhone ? 'invalid' : 'default'"
+                [disabled]="!canUpdate()"
                 [ngModel]="wavePaymentPhone()"
                 (ngModelChange)="onWavePhoneChange($event)"
                 placeholder="+221 77 xxx xx xx"
-                [class.border-danger]="!!validationErrors().wavePhone"
-                class="w-full h-11 pl-9 pr-3 rounded-md border border-line-strong bg-surface text-sm font-mono text-ink focus:outline-none focus:border-brand transition-colors"
               />
             </div>
           </app-ui-form-field>
@@ -122,7 +166,7 @@
             <app-ui-badge variant="warning" size="sm">Orange Money</app-ui-badge>
           </div>
           <app-ui-form-field
-            label="Numéro Orange Money Officiel AEMUD"
+            label="Numéro Orange Money officiel"
             htmlFor="omPhoneInput"
             hint="Numéro officiel pour les règlements via Orange Money."
             [required]="true"
@@ -137,11 +181,13 @@
               <input
                 id="omPhoneInput"
                 type="text"
+                appUiControl
+                uiControlClass="pl-9 font-mono"
+                [state]="validationErrors().orangeMoneyPhone ? 'invalid' : 'default'"
+                [disabled]="!canUpdate()"
                 [ngModel]="orangeMoneyPhone()"
                 (ngModelChange)="onOrangeMoneyPhoneChange($event)"
                 placeholder="+221 78 xxx xx xx"
-                [class.border-danger]="!!validationErrors().orangeMoneyPhone"
-                class="w-full h-11 pl-9 pr-3 rounded-md border border-line-strong bg-surface text-sm font-mono text-ink focus:outline-none focus:border-brand transition-colors"
               />
             </div>
           </app-ui-form-field>
@@ -149,19 +195,27 @@
       </div>
     </app-ui-section>
 
-    <!-- Action Bar -->
-    <div class="flex items-center justify-end pt-2 border-t border-line">
-      <button
-        type="button"
-        appUiButton
-        variant="primary"
-        size="md"
-        [loading]="isSaving()"
-        (click)="saveSettings()"
-      >
-        <svg lucideCheckCircle2 [size]="16" />
-        <span>Enregistrer les Paramètres (SG)</span>
-      </button>
-    </div>
+    @if (canUpdate()) {
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-line">
+        @if (hasUnsavedChanges()) {
+          <button type="button" appUiButton variant="secondary" size="md" (click)="discardChanges()">
+            <svg lucideRotateCcw [size]="15" />
+            <span>Annuler les changements</span>
+          </button>
+        }
+        <button
+          type="button"
+          appUiButton
+          variant="primary"
+          size="md"
+          [disabled]="!hasUnsavedChanges() || isSaving()"
+          [loading]="isSaving()"
+          (click)="saveSettings()"
+        >
+          <svg lucideCheckCircle2 [size]="16" />
+          <span>Enregistrer les frais & comptes</span>
+        </button>
+      </div>
+    }
   </div>
 }

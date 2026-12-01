@@ -20,6 +20,7 @@ export interface UserSearchParams {
   roles?: string[];
   locked?: boolean | null;
   forcePasswordChange?: boolean | null;
+  sectionScope?: SectionScope | null;
 }
 
 export interface UserResponseDto {
@@ -32,6 +33,7 @@ export interface UserResponseDto {
   locked: boolean;
   forcePasswordChange: boolean;
   memberId: string;
+  memberFullName?: string;
   sectionScope?: SectionScope;
   userLoginHistoryDTO?: UserLoginHistoryDTO;
 }
@@ -47,6 +49,7 @@ export interface UserStats {
   totalUsers: number;
   activeUsers: number;
   lockedUsers: number;
+  forcePasswordChangeUsers?: number;
 }
 
 
@@ -58,8 +61,12 @@ export class UserService {
   private apiUrl = environment.API_URL;
   private http = inject(HttpClient);
 
-  getUserStats(): Observable<ResponseEntityApi<UserStats>> {
-    return this.http.get<ResponseEntityApi<UserStats>>(`${this.apiUrl}/users/stats`);
+  getUserStats(sectionScope?: SectionScope | null): Observable<ResponseEntityApi<UserStats>> {
+    const params: Record<string, string> = {};
+    if (sectionScope) {
+      params['sectionScope'] = sectionScope;
+    }
+    return this.http.get<ResponseEntityApi<UserStats>>(`${this.apiUrl}/users/stats`, { params });
   }
 
   checkForgottenPasswordEmail(email: string): Observable<ResponseEntityApi<void>> {
@@ -100,6 +107,9 @@ export class UserService {
     }
     if (params.forcePasswordChange !== null && params.forcePasswordChange !== undefined) {
       httpParams.forcePasswordChange = params.forcePasswordChange.toString();
+    }
+    if (params.sectionScope) {
+      httpParams.sectionScope = params.sectionScope;
     }
 
     return this.http.get<ResponsePageableApi<UserResponseDto[]>>(

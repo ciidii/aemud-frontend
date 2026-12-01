@@ -1,11 +1,20 @@
-import {ChangeDetectionStrategy, Component, inject, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, OnInit, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
-import {LucideCheckCircle2, LucideCoins, LucideSmartphone, LucideWallet} from '@lucide/angular';
+import {
+  LucideCheckCircle2,
+  LucideCoins,
+  LucideRotateCcw,
+  LucideSmartphone,
+  LucideWallet,
+} from '@lucide/angular';
+import {SessionService} from '../../../core/services/session.service';
 import {ToastService} from '../../../core/services/toast.service';
 import {parseAndValidatePhone} from '../../../core/utils/phone.utils';
 import {
   UiBadgeComponent,
   UiButtonDirective,
+  UiCalloutComponent,
+  UiControlDirective,
   UiErrorStateComponent,
   UiFormFieldComponent,
   UiSectionComponent,
@@ -20,12 +29,21 @@ interface SystemSettingsErrors {
   orangeMoneyPhone?: string;
 }
 
+interface SystemSettingsSnapshot {
+  initialFee: number | null;
+  reregistrationFee: number | null;
+  wavePhone: string;
+  orangeMoneyPhone: string;
+}
+
 @Component({
   selector: 'app-system-settings-admin',
   imports: [
     FormsModule,
     UiSectionComponent,
     UiFormFieldComponent,
+    UiControlDirective,
+    UiCalloutComponent,
     UiBadgeComponent,
     UiButtonDirective,
     UiSkeletonComponent,
@@ -34,6 +52,7 @@ interface SystemSettingsErrors {
     LucideWallet,
     LucideSmartphone,
     LucideCheckCircle2,
+    LucideRotateCcw,
   ],
   templateUrl: './system-settings-admin.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,6 +60,7 @@ interface SystemSettingsErrors {
 })
 export class SystemSettingsAdminComponent implements OnInit {
   private readonly systemSettingsService = inject(SystemSettingsService);
+  private readonly sessionService = inject(SessionService);
   private readonly toastService = inject(ToastService);
 
   readonly isLoading = signal<boolean>(false);
@@ -53,6 +73,24 @@ export class SystemSettingsAdminComponent implements OnInit {
   readonly wavePaymentPhone = signal<string>('+221 77 123 45 67');
   readonly orangeMoneyPhone = signal<string>('+221 78 123 45 67');
 
+  private readonly savedSnapshot = signal<SystemSettingsSnapshot | null>(null);
+
+  readonly canUpdate = computed(() => {
+    this.sessionService.currentUser();
+    return this.sessionService.hasPermission('SETTINGS_UPDATE');
+  });
+
+  readonly hasUnsavedChanges = computed(() => {
+    const snap = this.savedSnapshot();
+    if (!snap) return false;
+    return (
+      snap.initialFee !== this.initialRegistrationFee() ||
+      snap.reregistrationFee !== this.reregistrationFee() ||
+      snap.wavePhone.trim() !== this.wavePaymentPhone().trim() ||
+      snap.orangeMoneyPhone.trim() !== this.orangeMoneyPhone().trim()
+    );
+  });
+
   ngOnInit(): void {
     this.loadSettings();
   }
@@ -61,15 +99,19 @@ export class SystemSettingsAdminComponent implements OnInit {
     this.isLoading.set(true);
     this.errorMessage.set(null);
     this.systemSettingsService.getAllSettings().subscribe({
-      next: settings => {
+      next: (settings) => {
         this.populateForm(settings);
+        this.captureSnapshot();
         this.validationErrors.set({});
         this.isLoading.set(false);
       },
       error: (err: unknown) => {
         this.isLoading.set(false);
-        this.errorMessage.set('Impossible de charger les paramètres système.');
-        this.toastService.fromApiError(err, 'Impossible de charger les paramètres système.');
+        const parsed = this.toastService.fromApiError(
+          err,
+          'Impossible de charger les paramètres système.'
+        );
+        this.errorMessage.set(parsed.message);
       },
     });
   }
@@ -97,6 +139,25 @@ export class SystemSettingsAdminComponent implements OnInit {
     }
   }
 
+  private captureSnapshot(): void {
+    this.savedSnapshot.set({
+      initialFee: this.initialRegistrationFee(),
+      reregistrationFee: this.reregistrationFee(),
+      wavePhone: this.wavePaymentPhone().trim(),
+      orangeMoneyPhone: this.orangeMoneyPhone().trim(),
+    });
+  }
+
+  discardChanges(): void {
+    const snap = this.savedSnapshot();
+    if (!snap) return;
+    this.initialRegistrationFee.set(snap.initialFee);
+    this.reregistrationFee.set(snap.reregistrationFee);
+    this.wavePaymentPhone.set(snap.wavePhone);
+    this.orangeMoneyPhone.set(snap.orangeMoneyPhone);
+    this.validationErrors.set({});
+  }
+
   onInitialFeeChange(value: number | string | null): void {
     this.initialRegistrationFee.set(value === '' || value === null ? null : Number(value));
     this.clearFieldError('initialFee');
@@ -118,7 +179,7 @@ export class SystemSettingsAdminComponent implements OnInit {
   }
 
   private clearFieldError(field: keyof SystemSettingsErrors): void {
-    this.validationErrors.update(curr => {
+    this.validationErrors.update((curr) => {
       if (!curr[field]) return curr;
       const next = { ...curr };
       delete next[field];
@@ -168,8 +229,11 @@ export class SystemSettingsAdminComponent implements OnInit {
   }
 
   saveSettings(): void {
+    if (!this.canUpdate() || this.isSaving()) return;
     if (!this.validateSettings()) {
-      this.toastService.validationWarning('Veuillez corriger les paramètres invalides avant d\'enregistrer.');
+      this.toastService.validationWarning(
+        "Veuillez corriger les paramètres invalides avant d'enregistrer."
+      );
       return;
     }
 
@@ -201,6 +265,7 @@ export class SystemSettingsAdminComponent implements OnInit {
     this.systemSettingsService.updateAllSettings(settingsToSave).subscribe({
       next: () => {
         this.isSaving.set(false);
+        this.captureSnapshot();
         this.toastService.success('Paramètres mis à jour avec succès.', {
           description: 'Les frais et moyens de paiement ont été enregistrés.',
         });

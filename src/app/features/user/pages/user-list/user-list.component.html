@@ -1,8 +1,8 @@
 @if (!embedded()) {
   <app-ui-page-shell size="default">
-    <!-- Zone 1 : En-tête unifié -->
     <app-ui-page-header
       page-header
+      variant="compact"
       [breadcrumbs]="breadcrumbs"
       title="Gestion des Utilisateurs"
       subtitle="Administrez les comptes, les accès et la sécurité de la plateforme."
@@ -23,92 +23,135 @@
             class="w-full @md:w-auto"
           >
             <svg lucideUserPlus [size]="15" />
-            <span>Nouvel Utilisateur</span>
+            <span>Nouvel utilisateur</span>
           </a>
         }
       </div>
     </app-ui-page-header>
 
-    <!-- Zone 2 : KPIs -->
-    <div page-summary>
-      <ng-container *ngTemplateOutlet="userStatsSummary" />
-    </div>
-
-    <!-- Zone 3 & 4 : Tableau / Liste Unifiée -->
     <ng-container *ngTemplateOutlet="userTableContent" />
   </app-ui-page-shell>
 } @else {
-  <app-ui-section
-    title="Comptes utilisateurs"
-    subtitle="Administrez les comptes applicatifs, les accès et la sécurité des utilisateurs."
-    surface="plain"
-    [divided]="false"
-  >
-    <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
-      <svg lucideUsers [size]="16" />
-    </span>
-
-    <ng-container section-meta>
-      <app-ui-badge variant="brand" [dot]="true" size="sm">
-        {{ totalRecords() }} utilisateur{{ totalRecords() > 1 ? 's' : '' }}
-      </app-ui-badge>
-    </ng-container>
-
-    @if (canCreateUser()) {
-      <a section-actions routerLink="/users/add" appUiButton variant="primary" size="sm">
-        <svg lucideUserPlus [size]="15" />
-        <span>Nouvel Utilisateur</span>
-      </a>
-    }
-
-    <div class="flex flex-col gap-5">
-      <ng-container *ngTemplateOutlet="userStatsSummary" />
-      <ng-container *ngTemplateOutlet="userTableContent" />
-    </div>
-  </app-ui-section>
+  <ng-container *ngTemplateOutlet="userTableContent" />
 }
 
-<ng-template #userStatsSummary>
-  <div class="grid grid-cols-1 @sm:grid-cols-3 gap-3">
-    @let stats = userStats();
-    <app-ui-kpi-card
-      label="Total Utilisateurs"
-      variant="highlight"
-      [value]="stats ? '' + stats.totalUsers : '--'"
-      subtext="Comptes enregistrés"
-    >
-      <span kpi-icon class="h-9 w-9 rounded-md bg-white/10 text-teal-100 inline-flex items-center justify-center">
-        <svg lucideUsers [size]="18" />
-      </span>
-    </app-ui-kpi-card>
-
-    <app-ui-kpi-card
-      label="Comptes Actifs"
-      [value]="stats ? '' + stats.activeUsers : '--'"
-      subtext="Accès autorisés"
-      trendTone="positive"
-    >
-      <span kpi-icon class="h-9 w-9 rounded-md bg-success-50 text-success-700 inline-flex items-center justify-center">
-        <svg lucideShieldCheck [size]="18" />
-      </span>
-    </app-ui-kpi-card>
-
-    <app-ui-kpi-card
-      label="Comptes Verrouillés"
-      [value]="stats ? '' + stats.lockedUsers : '--'"
-      subtext="Accès restreints"
-      trendTone="negative"
-    >
-      <span kpi-icon class="h-9 w-9 rounded-md bg-warning-50 text-warning-700 inline-flex items-center justify-center">
-        <svg lucideLock [size]="18" />
-      </span>
-    </app-ui-kpi-card>
-  </div>
-</ng-template>
-
 <ng-template #userTableContent>
-  <!-- Zone 3 & 4 : Tableau / Liste Unifiée avec Recherche & Filtres Intégrés -->
-  <form [formGroup]="filterForm" (ngSubmit)="applyFilters()">
+  <div class="flex flex-col gap-3">
+    <!-- Barre de segments rapides avec compteurs -->
+    @let stats = userStats();
+    <div
+      class="flex flex-wrap items-center gap-1.5"
+      role="group"
+      aria-label="Filtrer par état de compte"
+    >
+      <button
+        type="button"
+        (click)="setQuickSegment('ALL')"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
+        [class]="
+          activeSegment() === 'ALL'
+            ? 'bg-brand text-white border-brand shadow-ds-xs'
+            : 'bg-surface text-ink-muted border-line hover:text-ink hover:border-line-strong'
+        "
+      >
+        <span>Tous</span>
+        @if (stats) {
+          <span
+            class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+            [class]="activeSegment() === 'ALL' ? 'bg-white/20 text-white' : 'bg-subtle text-ink'"
+          >
+            {{ stats.totalUsers }}
+          </span>
+        }
+      </button>
+
+      <button
+        type="button"
+        (click)="setQuickSegment('ACTIVE')"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
+        [class]="
+          activeSegment() === 'ACTIVE'
+            ? 'bg-brand text-white border-brand shadow-ds-xs'
+            : 'bg-surface text-ink-muted border-line hover:text-ink hover:border-line-strong'
+        "
+      >
+        <span>Actifs</span>
+        @if (stats) {
+          <span
+            class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+            [class]="
+              activeSegment() === 'ACTIVE'
+                ? 'bg-white/20 text-white'
+                : 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-emerald-300'
+            "
+          >
+            {{ stats.activeUsers }}
+          </span>
+        }
+      </button>
+
+      <button
+        type="button"
+        (click)="setQuickSegment('LOCKED')"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
+        [class]="
+          activeSegment() === 'LOCKED'
+            ? 'bg-brand text-white border-brand shadow-ds-xs'
+            : 'bg-surface text-ink-muted border-line hover:text-ink hover:border-line-strong'
+        "
+      >
+        <span>Verrouillés</span>
+        @if (stats) {
+          <span
+            class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+            [class]="
+              activeSegment() === 'LOCKED'
+                ? 'bg-white/20 text-white'
+                : 'bg-danger-50 text-danger-700 dark:bg-danger-500/15 dark:text-red-300'
+            "
+          >
+            {{ stats.lockedUsers }}
+          </span>
+        }
+      </button>
+
+      <button
+        type="button"
+        (click)="setQuickSegment('FORCE_PWD')"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
+        [class]="
+          activeSegment() === 'FORCE_PWD'
+            ? 'bg-brand text-white border-brand shadow-ds-xs'
+            : 'bg-surface text-ink-muted border-line hover:text-ink hover:border-line-strong'
+        "
+      >
+        <span>MDP à changer</span>
+        @if (stats && stats.forcePasswordChangeUsers !== undefined) {
+          <span
+            class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+            [class]="
+              activeSegment() === 'FORCE_PWD'
+                ? 'bg-white/20 text-white'
+                : 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-amber-300'
+            "
+          >
+            {{ stats.forcePasswordChangeUsers }}
+          </span>
+        }
+      </button>
+
+      @if (globalHeaderSection(); as activeSec) {
+        <app-ui-badge
+          [variant]="activeSec === 'FEMININE' ? 'gold' : 'brand'"
+          size="sm"
+          [dot]="true"
+          class="ml-auto"
+        >
+          {{ activeSec === 'FEMININE' ? 'Section Féminine' : 'Section Masculine' }}
+        </app-ui-badge>
+      }
+    </div>
+
     <app-ui-data-table
       [items]="users()"
       [columns]="columns"
@@ -116,7 +159,8 @@
       [error]="errorMessage()"
       [searchable]="true"
       [(searchQuery)]="searchKeyword"
-      searchPlaceholder="Rechercher par email, nom..."
+      [searchDebounceMs]="350"
+      searchPlaceholder="Rechercher par email / identifiant..."
       searchAriaLabel="Rechercher un utilisateur"
       [pagination]="{
         pageIndex: page(),
@@ -126,7 +170,8 @@
       }"
       itemLabel="utilisateurs"
       emptyTitle="Aucun utilisateur trouvé"
-      emptyDescription="Essayez de modifier vos filtres ou créez un nouvel utilisateur."
+      emptyDescription="Ajustez vos filtres ou créez un nouveau compte utilisateur."
+      (searchChange)="applyFilters()"
       (searchSubmit)="applyFilters()"
       (searchClear)="applyFilters()"
       (rowClick)="goToUserDetails($event)"
@@ -135,19 +180,17 @@
       (retry)="loadUsers()"
     >
       <div table-filters class="flex flex-wrap items-center gap-1.5">
-        @for (role of roleOptions; track role.value) {
+        @for (role of roleOptions(); track role.value) {
           @let active = isRoleSelected(role.value);
           <button
             type="button"
             (click)="toggleRole(role.value)"
-            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer"
-            [class.bg-brand]="active"
-            [class.text-white]="active"
-            [class.border-brand]="active"
-            [class.bg-subtle]="!active"
-            [class.text-ink-muted]="!active"
-            [class.border-line]="!active"
-            [class.hover:text-ink]="!active"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer"
+            [class]="
+              active
+                ? 'bg-brand text-white border-brand'
+                : 'bg-subtle text-ink-muted border-line hover:text-ink'
+            "
           >
             @if (active) {
               <svg lucideCheck [size]="12" />
@@ -158,198 +201,119 @@
       </div>
 
       <div table-toolbar-actions class="flex flex-wrap items-center gap-2">
-        <select
-          formControlName="locked"
-          aria-label="Filtrer par statut de verrouillage"
-          class="h-9 px-2.5 rounded-md border border-line-strong bg-surface text-xs font-medium text-ink focus:outline-none focus:border-brand"
-        >
-          <option value="all">Statut (Tous)</option>
-          <option value="true">Verrouillé</option>
-          <option value="false">Actif</option>
-        </select>
-
-        <select
-          formControlName="forcePasswordChange"
-          aria-label="Filtrer par changement de mot de passe"
-          class="h-9 px-2.5 rounded-md border border-line-strong bg-surface text-xs font-medium text-ink focus:outline-none focus:border-brand"
-        >
-          <option value="all">MDP (Tous)</option>
-          <option value="true">Doit changer</option>
-          <option value="false">À jour</option>
-        </select>
-
-        <button
-          type="button"
-          appUiButton
-          variant="secondary"
-          size="icon"
-          (click)="resetFilters()"
-          title="Réinitialiser les filtres"
-          aria-label="Réinitialiser les filtres"
-        >
-          <svg lucideRotateCcw [size]="15" />
-        </button>
-
-        <button type="submit" appUiButton variant="primary" size="sm">
-          Filtrer
-        </button>
-      </div>
-    <!-- Colonne Utilisateur -->
-    <ng-template appTableCell="user" let-user>
-      <div class="flex items-center gap-3 min-w-0">
-        <app-ui-avatar
-          [name]="user.username"
-          size="sm"
-          [status]="user.locked ? 'offline' : 'online'"
-        />
-        <div class="min-w-0">
-          <div class="font-display font-semibold text-sm text-ink truncate">{{ user.username }}</div>
-          <div class="text-[11px] font-mono text-ink-subtle truncate">ID: {{ user.id }}</div>
-        </div>
-      </div>
-    </ng-template>
-
-    <!-- Colonne Rôles -->
-    <ng-template appTableCell="roles" let-user>
-      <div class="flex flex-wrap items-center gap-1">
-        @for (role of user.roles; track role) {
-          <app-ui-badge [variant]="getRoleBadgeVariant(role)" size="sm">
-            {{ role }}
-          </app-ui-badge>
+        @if (isGlobalScope && !globalHeaderSection()) {
+          <select
+            [value]="selectedScopeFilter()"
+            (change)="onScopeFilterChange($event)"
+            aria-label="Filtrer par périmètre section"
+            class="h-9 px-2.5 rounded-md border border-line-strong bg-surface text-xs font-medium text-ink focus:outline-none focus:border-brand"
+          >
+            <option value="ALL">Périmètre (Tous)</option>
+            <option value="GLOBAL">Vue Globale</option>
+            <option value="MASCULINE">Section Masculine</option>
+            <option value="FEMININE">Section Féminine</option>
+          </select>
         }
-      </div>
-    </ng-template>
 
-    <!-- Colonne Périmètre Section -->
-    <ng-template appTableCell="sectionScope" let-user>
-      <app-ui-badge
-        [variant]="user.sectionScope === 'GLOBAL' ? 'brand' : user.sectionScope === 'FEMININE' ? 'info' : 'neutral'"
-        size="sm"
-      >
-        {{ user.sectionScope === 'GLOBAL' ? 'Vue Globale' : user.sectionScope === 'FEMININE' ? 'Section Féminine' : 'Section Masculine' }}
-      </app-ui-badge>
-    </ng-template>
-
-    <!-- Colonne Statut -->
-    <ng-template appTableCell="status" let-user>
-      <app-ui-badge [variant]="user.locked ? 'danger' : 'success'" [dot]="true">
-        {{ user.locked ? 'Verrouillé' : 'Actif' }}
-      </app-ui-badge>
-    </ng-template>
-
-    <!-- Colonne Sécurité -->
-    <ng-template appTableCell="security" let-user>
-      <app-ui-badge [variant]="user.forcePasswordChange ? 'warning' : 'neutral'" size="sm">
-        {{ user.forcePasswordChange ? 'Changement requis' : 'Sécurisé' }}
-      </app-ui-badge>
-    </ng-template>
-
-    <!-- Colonne Membre ID -->
-    <ng-template appTableCell="memberId" let-user>
-      @if (user.memberId) {
-        <a
-          [routerLink]="['/members/details', user.memberId]"
-          (click)="$event.stopPropagation()"
-          class="text-xs font-mono font-medium text-brand hover:underline"
-          title="Ouvrir la fiche membre"
-        >
-          {{ user.memberId }}
-        </a>
-      } @else {
-        <span class="text-xs font-mono text-ink-subtle">—</span>
-      }
-    </ng-template>
-
-    <!-- Colonne Actions -->
-    <ng-template appTableCell="actions" let-user>
-      <div class="inline-flex items-center justify-end gap-1">
-        <button
-          type="button"
-          appUiButton
-          variant="ghost"
-          size="icon"
-          (click)="goToUserDetails(user, $event)"
-          title="Voir détails"
-          aria-label="Voir détails"
-        >
-          <svg lucideEye [size]="15" />
-        </button>
-
-        <button
-          type="button"
-          appUiButton
-          [variant]="user.locked ? 'accent' : 'ghost'"
-          size="icon"
-          [disabled]="!canLockOrUnlock(user)"
-          (click)="toggleLock(user, $event)"
-          [title]="user.locked ? 'Déverrouiller' : 'Verrouiller'"
-          [attr.aria-label]="user.locked ? 'Déverrouiller' : 'Verrouiller'"
-        >
-          @if (user.locked) {
-            <svg lucideLockOpen [size]="15" />
-          } @else {
-            <svg lucideLock [size]="15" />
-          }
-        </button>
-
-        <button
-          type="button"
-          appUiButton
-          variant="ghost"
-          size="icon"
-          (click)="toggleForcePasswordChange(user, $event)"
-          title="Forcer changement MDP"
-          aria-label="Forcer changement MDP"
-        >
-          <svg lucideKeyRound [size]="15" />
-        </button>
-      </div>
-    </ng-template>
-
-    <!-- Vue Carte Mobile (< 768px) -->
-    <ng-template appTableMobileCard let-user>
-      <div class="flex flex-col gap-3">
-        <div class="flex items-start justify-between gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <app-ui-avatar
-              [name]="user.username"
-              size="md"
-              [status]="user.locked ? 'offline' : 'online'"
-            />
-            <div class="min-w-0">
-              <div class="font-display font-bold text-sm text-ink truncate">{{ user.username }}</div>
-              <div class="text-[11px] font-mono text-ink-subtle truncate">ID: {{ user.id }}</div>
-            </div>
-          </div>
-
-          <app-ui-badge [variant]="user.locked ? 'danger' : 'success'" [dot]="true" size="sm">
-            {{ user.locked ? 'Verrouillé' : 'Actif' }}
-          </app-ui-badge>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-1.5">
-          @for (role of user.roles; track role) {
-            <app-ui-badge [variant]="getRoleBadgeVariant(role)" size="sm">
-              {{ role }}
-            </app-ui-badge>
-          }
-          <app-ui-badge [variant]="user.forcePasswordChange ? 'warning' : 'neutral'" size="sm">
-            {{ user.forcePasswordChange ? 'MDP à changer' : 'Sécurisé' }}
-          </app-ui-badge>
-        </div>
-
-        <div
-          class="pt-2 border-t border-line flex flex-wrap items-center justify-end gap-1.5"
-        >
+        @if (hasActiveFilters()) {
           <button
             type="button"
             appUiButton
             variant="secondary"
             size="sm"
-            (click)="goToUserDetails(user, $event)"
+            (click)="resetFilters()"
+            title="Réinitialiser les filtres"
           >
-            <svg lucideEye [size]="14" />
-            <span>Détails</span>
+            <svg lucideRotateCcw [size]="14" />
+            <span>Réinitialiser</span>
+          </button>
+        }
+      </div>
+
+      <!-- Colonne Utilisateur -->
+      <ng-template appTableCell="user" let-user>
+        <div class="flex items-center gap-3 min-w-0">
+          <app-ui-avatar
+            [name]="user.memberFullName || user.username"
+            size="sm"
+            [status]="user.locked ? 'offline' : 'online'"
+          />
+          <div class="min-w-0">
+            <div class="font-display font-semibold text-sm text-ink truncate">
+              {{ user.memberFullName || user.username }}
+            </div>
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted">
+              @if (user.memberFullName) {
+                <span class="truncate">{{ user.username }}</span>
+              }
+              @if (user.memberId && canAccessMembers) {
+                <a
+                  [routerLink]="['/members/details', user.memberId]"
+                  (click)="$event.stopPropagation()"
+                  class="text-[11px] font-medium text-brand hover:underline no-underline"
+                >
+                  Fiche membre →
+                </a>
+              }
+            </div>
+          </div>
+        </div>
+      </ng-template>
+
+      <!-- Colonne Rôles -->
+      <ng-template appTableCell="roles" let-user>
+        <div class="flex flex-wrap items-center gap-1">
+          @for (role of user.roles; track role) {
+            <app-ui-badge [variant]="getRoleVariant(role)" size="sm">
+              {{ formatRoleLabel(role) }}
+            </app-ui-badge>
+          }
+        </div>
+      </ng-template>
+
+      <!-- Colonne Périmètre -->
+      <ng-template appTableCell="sectionScope" let-user>
+        <app-ui-badge [variant]="getScopeVariant(user.sectionScope)" size="sm" [dot]="true">
+          {{ formatScopeShortLabel(user.sectionScope) }}
+        </app-ui-badge>
+      </ng-template>
+
+      <!-- Colonne État & Sécurité -->
+      <ng-template appTableCell="status" let-user>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <app-ui-badge [variant]="user.locked ? 'danger' : 'success'" size="sm" [dot]="true">
+            {{ user.locked ? 'Verrouillé' : 'Actif' }}
+          </app-ui-badge>
+          @if (user.forcePasswordChange) {
+            <app-ui-badge variant="warning" size="sm">MDP requis</app-ui-badge>
+          }
+        </div>
+      </ng-template>
+
+      <!-- Colonne Dernière connexion -->
+      <ng-template appTableCell="lastLogin" let-user>
+        @if (getLastLoginDate(user); as loginDate) {
+          <span class="text-xs text-ink-muted tabular-nums">
+            {{ loginDate | date : 'dd/MM/yyyy · HH:mm' }}
+          </span>
+        } @else {
+          <span class="text-xs text-ink-subtle italic">Jamais connecté</span>
+        }
+      </ng-template>
+
+      <!-- Colonne Actions -->
+      <ng-template appTableCell="actions" let-user>
+        <div class="inline-flex items-center justify-end gap-1">
+          <button
+            type="button"
+            appUiButton
+            variant="ghost"
+            size="icon"
+            (click)="goToUserDetails(user, $event)"
+            title="Ouvrir le dossier"
+            aria-label="Ouvrir le dossier"
+          >
+            <svg lucideEye [size]="15" />
           </button>
 
           <button
@@ -357,8 +321,8 @@
             appUiButton
             [variant]="user.locked ? 'accent' : 'ghost'"
             size="icon"
-            [disabled]="!canLockOrUnlock(user)"
-            (click)="toggleLock(user, $event)"
+            [disabled]="!canManageUserSecurity(user)"
+            (click)="requestToggleLock(user, $event)"
             [title]="user.locked ? 'Déverrouiller' : 'Verrouiller'"
             [attr.aria-label]="user.locked ? 'Déverrouiller' : 'Verrouiller'"
           >
@@ -372,25 +336,181 @@
           <button
             type="button"
             appUiButton
-            variant="ghost"
+            [variant]="user.forcePasswordChange ? 'accent' : 'ghost'"
             size="icon"
+            [disabled]="!canManageUserSecurity(user)"
             (click)="toggleForcePasswordChange(user, $event)"
-            title="Forcer changement MDP"
-            aria-label="Forcer changement MDP"
+            [title]="
+              user.forcePasswordChange
+                ? 'Lever l’obligation de changement MDP'
+                : 'Forcer le changement de MDP'
+            "
+            [attr.aria-label]="
+              user.forcePasswordChange
+                ? 'Lever l’obligation de changement MDP'
+                : 'Forcer le changement de MDP'
+            "
           >
             <svg lucideKeyRound [size]="15" />
           </button>
         </div>
-      </div>
-    </ng-template>
+      </ng-template>
 
-    <!-- Actions Empty State -->
-    <div empty-actions>
-      <a routerLink="/users/add" appUiButton variant="primary" size="sm">
-        <svg lucideUserPlus [size]="15" />
-        <span>Ajouter un utilisateur</span>
-      </a>
-    </div>
-  </app-ui-data-table>
-  </form>
+      <!-- Vue Carte Mobile (< 768px) -->
+      <ng-template appTableMobileCard let-user>
+        <div class="flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <app-ui-avatar
+                [name]="user.memberFullName || user.username"
+                size="md"
+                [status]="user.locked ? 'offline' : 'online'"
+              />
+              <div class="min-w-0">
+                <div class="font-display font-bold text-sm text-ink truncate">
+                  {{ user.memberFullName || user.username }}
+                </div>
+                @if (user.memberFullName) {
+                  <div class="text-xs text-ink-muted truncate">{{ user.username }}</div>
+                }
+              </div>
+            </div>
+
+            <app-ui-badge [variant]="user.locked ? 'danger' : 'success'" [dot]="true" size="sm">
+              {{ user.locked ? 'Verrouillé' : 'Actif' }}
+            </app-ui-badge>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            @for (role of user.roles; track role) {
+              <app-ui-badge [variant]="getRoleVariant(role)" size="sm">
+                {{ formatRoleLabel(role) }}
+              </app-ui-badge>
+            }
+            <app-ui-badge [variant]="getScopeVariant(user.sectionScope)" size="sm" [dot]="true">
+              {{ formatScopeLabel(user.sectionScope) }}
+            </app-ui-badge>
+            @if (user.forcePasswordChange) {
+              <app-ui-badge variant="warning" size="sm">MDP à changer</app-ui-badge>
+            }
+          </div>
+
+          <div class="pt-2 border-t border-line flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] text-ink-muted">
+              @if (getLastLoginDate(user); as loginDate) {
+                Dernière connexion : {{ loginDate | date : 'dd/MM/yyyy HH:mm' }}
+              } @else {
+                Jamais connecté
+              }
+            </span>
+
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                appUiButton
+                variant="secondary"
+                size="sm"
+                (click)="goToUserDetails(user, $event)"
+              >
+                <svg lucideEye [size]="14" />
+                <span>Détails</span>
+              </button>
+
+              <button
+                type="button"
+                appUiButton
+                [variant]="user.locked ? 'accent' : 'ghost'"
+                size="icon"
+                [disabled]="!canManageUserSecurity(user)"
+                (click)="requestToggleLock(user, $event)"
+                [title]="user.locked ? 'Déverrouiller' : 'Verrouiller'"
+                [attr.aria-label]="user.locked ? 'Déverrouiller' : 'Verrouiller'"
+              >
+                @if (user.locked) {
+                  <svg lucideLockOpen [size]="15" />
+                } @else {
+                  <svg lucideLock [size]="15" />
+                }
+              </button>
+
+              <button
+                type="button"
+                appUiButton
+                [variant]="user.forcePasswordChange ? 'accent' : 'ghost'"
+                size="icon"
+                [disabled]="!canManageUserSecurity(user)"
+                (click)="toggleForcePasswordChange(user, $event)"
+                title="Forcer changement MDP"
+                aria-label="Forcer changement MDP"
+              >
+                <svg lucideKeyRound [size]="15" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </ng-template>
+
+      <div empty-actions class="flex flex-wrap items-center justify-center gap-2">
+        @if (hasActiveFilters()) {
+          <button type="button" appUiButton variant="secondary" size="sm" (click)="resetFilters()">
+            <svg lucideRotateCcw [size]="14" />
+            <span>Réinitialiser les filtres</span>
+          </button>
+        } @else if (canCreateUser()) {
+          <a routerLink="/users/add" appUiButton variant="primary" size="sm">
+            <svg lucideUserPlus [size]="15" />
+            <span>Nouvel utilisateur</span>
+          </a>
+        }
+      </div>
+    </app-ui-data-table>
+  </div>
 </ng-template>
+
+<!-- Modale Confirmation Verrouillage -->
+@if (lockConfirmTarget(); as target) {
+  <div
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
+    (click)="$event.target === $event.currentTarget && closeLockConfirm()"
+    (keydown.escape)="closeLockConfirm()"
+  >
+    <div class="w-full md:max-w-[440px]">
+      <app-ui-dialog-shell
+        title="Verrouiller ce compte ?"
+        subtitle="La session active sera immédiatement révoquée."
+        [closable]="true"
+        (closed)="closeLockConfirm()"
+      >
+        <p class="text-sm text-ink-muted m-0 leading-relaxed">
+          <strong class="text-ink">{{ target.memberFullName || target.username }}</strong>
+          ne pourra plus se connecter à la plateforme tant que le compte ne sera pas déverrouillé.
+        </p>
+
+        <ng-container dialog-footer>
+          <button
+            type="button"
+            appUiButton
+            variant="secondary"
+            size="sm"
+            (click)="closeLockConfirm()"
+          >
+            Annuler
+          </button>
+          <button
+            type="button"
+            appUiButton
+            variant="danger"
+            size="sm"
+            [loading]="lockSubmitting()"
+            (click)="confirmLock()"
+          >
+            Verrouiller le compte
+          </button>
+        </ng-container>
+      </app-ui-dialog-shell>
+    </div>
+  </div>
+}

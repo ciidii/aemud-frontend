@@ -40,6 +40,7 @@ describe('UserDetailsComponent Mon Espace & Apparence', () => {
       'getUserById',
       'lockUser',
       'unlockUser',
+      'forcePasswordChange',
       'changePassword',
       'deleteUser',
       'updatePermissionOverrides',
@@ -84,6 +85,7 @@ describe('UserDetailsComponent Mon Espace & Apparence', () => {
           useValue: {
             getCurrentUser: () => mockUser,
             isSuperAdmin: () => false,
+            isAdmin: () => false,
             canManageUsers: () => true,
             hasPermission: () => false,
             canManageUserPermissions: () => false,
@@ -132,5 +134,31 @@ describe('UserDetailsComponent Mon Espace & Apparence', () => {
 
     expect(component.isSelfProfile()).toBeFalse();
     expect(fixture.nativeElement.textContent).not.toContain("Apparence de l'interface");
+  });
+
+  it('displays memberFullName in header and separates Permissions fines tab', async () => {
+    await configureTestingModule({}, { id: 'user-2' }, { tab: 'permissions' });
+    userServiceSpy.getUserById.and.returnValue(
+      of({
+        status: 'OK',
+        result: 'SUCCESS',
+        error: null,
+        data: buildUserDto({
+          id: 'user-2',
+          username: 'amina.diallo@aemud.org',
+          memberFullName: 'Amina Diallo',
+          sectionScope: 'FEMININE',
+        }),
+      })
+    );
+
+    const fixture: ComponentFixture<UserDetailsComponent> = TestBed.createComponent(UserDetailsComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(component.activeTab()).toBe('permissions');
+    const html = fixture.nativeElement.textContent as string;
+    expect(html).toContain('Amina Diallo');
+    expect(html).toContain('Permissions fines');
   });
 });

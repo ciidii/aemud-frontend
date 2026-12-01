@@ -4,18 +4,27 @@
   [attr.data-scope]="sectionScope"
   class="sidebar-container"
 >
-  <!-- 1. Brand Header (Logo AEMUD officiel épuré) -->
+  <!-- 1. Brand Header (Logo AEMUD officiel transparent sur fond sombre) -->
   <div class="brand-header">
-    <a class="logo-area" [routerLink]="defaultLandingRoute()" (click)="onNavItemClick()">
-      <div class="logo-badge">
+    <a
+      class="logo-area"
+      [routerLink]="defaultLandingRoute()"
+      (click)="onNavItemClick()"
+      aria-label="AEMUD — Accueil"
+    >
+      <img
+        src="assets/background/logo_aemud_dark.png"
+        alt="AEMUD — Association des Etudiants Musulmans de Dakar"
+        class="logo-full"
+        decoding="async"
+      />
+      <div class="logo-badge" aria-hidden="true">
         <img
           src="assets/background/icone_Plan_de_travail_1.png"
-          alt="Logo AEMUD"
+          alt=""
           class="logo-img"
+          decoding="async"
         />
-      </div>
-      <div class="brand-text">
-        <span class="app-name">AEMUD</span>
       </div>
     </a>
 

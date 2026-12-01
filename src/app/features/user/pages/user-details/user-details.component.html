@@ -5,18 +5,26 @@
       [eyebrow]="backEyebrow()"
       [backLink]="backRoute()"
       [breadcrumbs]="breadcrumbs()"
-      [title]="isSelfProfile() ? 'Mon Espace' : u.username"
-      [subtitle]="isSelfProfile()
-        ? 'Consultez votre compte, sécurisez votre accès et personnalisez votre thème d’affichage.'
-        : 'Gérez les informations, rôles et accès de ce compte utilisateur.'"
+      [title]="isSelfProfile() ? 'Mon Espace' : u.memberFullName || u.username"
+      [subtitle]="
+        isSelfProfile()
+          ? 'Consultez votre compte, sécurisez votre accès et personnalisez votre thème d’affichage.'
+          : u.memberFullName
+            ? u.username + ' · Compte applicatif'
+            : 'Gérez les informations, rôles et accès de ce compte utilisateur.'
+      "
     >
       <ng-container title-meta>
-        <app-ui-avatar [name]="u.username" size="sm" [status]="u.locked ? 'offline' : 'online'" />
+        <app-ui-avatar
+          [name]="u.memberFullName || u.username"
+          size="sm"
+          [status]="u.locked ? 'offline' : 'online'"
+        />
         <app-ui-badge [variant]="u.locked ? 'danger' : 'success'" [dot]="true">
           {{ u.locked ? 'Compte Verrouillé' : 'Compte Actif' }}
         </app-ui-badge>
-        <app-ui-badge [variant]="u.sectionScope === 'GLOBAL' ? 'brand' : u.sectionScope === 'FEMININE' ? 'info' : 'neutral'" size="sm">
-          {{ u.sectionScope === 'GLOBAL' ? 'Vue Globale' : u.sectionScope === 'FEMININE' ? 'Section Féminine' : 'Section Masculine' }}
+        <app-ui-badge [variant]="getScopeVariant(u.sectionScope)" size="sm" [dot]="true">
+          {{ formatScopeLabel(u.sectionScope) }}
         </app-ui-badge>
         @if (u.forcePasswordChange) {
           <app-ui-badge variant="warning">Changement MDP requis</app-ui-badge>
@@ -24,13 +32,13 @@
       </ng-container>
 
       <div actions class="flex flex-wrap items-center gap-2 w-full @md:w-auto">
-        @if (canManageStatus()) {
+        @if (canManageStatus() && !isSelfProfile()) {
           <button
             type="button"
             appUiButton
             [variant]="u.locked ? 'accent' : 'secondary'"
             size="sm"
-            [disabled]="!canLockOrUnlockOrChangePassword()"
+            [disabled]="!canLockOrUnlockOrChangePassword() || isUpdatingSecurity()"
             (click)="toggleLock()"
           >
             @if (u.locked) {
@@ -95,8 +103,6 @@
       </a>
     </div>
   } @else if (user(); as u) {
-
-    <!-- Bandeau d'alerte sécurité si applicable -->
     <div class="flex flex-col gap-4">
       @if (u.locked) {
         <app-ui-callout tone="danger" title="Compte actuellement verrouillé">
@@ -108,29 +114,41 @@
         </app-ui-callout>
       }
 
-      <!-- Dossier Épuré en Onglets -->
       <app-ui-tabs
         [(activeTab)]="activeTab"
         variant="underline"
         ariaLabel="Détails du compte utilisateur"
       >
-        <!-- Onglet 1 : Compte, Membre & Rôles -->
-        <app-ui-tab id="compte" label="Compte & Rôles">
+        <!-- Onglet 1 : Profil & Rôles -->
+        <app-ui-tab id="compte" label="Profil & Rôles">
           <ng-template appTabIcon><svg lucideUserCheck [size]="15" /></ng-template>
 
           <div class="rounded-lg border border-line bg-surface p-4 @md:p-6 flex flex-col gap-6">
-            <app-ui-section title="Informations du Compte" surface="plain">
-              <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+            <app-ui-section title="Identité & Rattachement" surface="plain">
+              <span
+                section-icon
+                class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center"
+              >
                 <svg lucideUserCheck [size]="16" />
               </span>
 
               <app-ui-description-list layout="rows">
-                <app-ui-description-item label="Nom d'utilisateur" [value]="u.username" />
-                <app-ui-description-item label="Identifiant compte" [value]="u.id" [mono]="true" [copyable]="true" />
-                <app-ui-description-item label="Membre associé">
+                @if (u.memberFullName) {
+                  <app-ui-description-item label="Titulaire" [value]="u.memberFullName" />
+                }
+                <app-ui-description-item
+                  label="Identifiant (Email)"
+                  [value]="u.username"
+                  [copyable]="true"
+                />
+                <app-ui-description-item label="Périmètre d'accès">
+                  <app-ui-badge [variant]="getScopeVariant(u.sectionScope)" size="sm" [dot]="true">
+                    {{ formatScopeLabel(u.sectionScope) }}
+                  </app-ui-badge>
+                </app-ui-description-item>
+                <app-ui-description-item label="Fiche membre">
                   @if (u.memberId) {
                     <div class="flex flex-wrap items-center gap-2">
-                      <span class="font-mono text-xs text-ink">{{ u.memberId }}</span>
                       @if (canAccessMembers()) {
                         <button
                           type="button"
@@ -140,20 +158,31 @@
                           (click)="redirectToMemberDetail(u.memberId)"
                           title="Voir la fiche membre"
                         >
-                          <span>Voir la fiche membre</span>
+                          <span>Ouvrir la fiche membre</span>
                           <svg lucideExternalLink [size]="13" />
                         </button>
+                      } @else {
+                        <span class="text-xs text-ink-muted">Rattaché à un dossier membre</span>
                       }
                     </div>
                   } @else {
                     <span class="text-ink-subtle italic">Aucun membre rattaché</span>
                   }
                 </app-ui-description-item>
+                <app-ui-description-item
+                  label="Référence technique"
+                  [value]="u.id"
+                  [mono]="true"
+                  [copyable]="true"
+                />
               </app-ui-description-list>
             </app-ui-section>
 
-            <app-ui-section title="Rôles & Permissions" surface="plain">
-              <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+            <app-ui-section title="Rôles attribués" surface="plain" [divided]="false">
+              <span
+                section-icon
+                class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center"
+              >
                 <svg lucideShieldCheck [size]="16" />
               </span>
 
@@ -167,96 +196,201 @@
                   (click)="onRoleModify(u.id)"
                 >
                   <svg lucidePencil [size]="14" />
-                  <span>Modifier</span>
+                  <span>Modifier rôles & périmètre</span>
                 </button>
               }
 
-              <app-ui-list variant="divided" [bordered]="false">
-                @for (role of u.roles; track role) {
-                  <app-ui-list-row [title]="getRoleLabel(role)" [subtitle]="getRoleDescription(role)">
-                    <span
-                      row-leading
-                      class="h-8 w-8 rounded-md bg-subtle border border-line text-brand inline-flex items-center justify-center"
+              <div class="flex flex-col gap-4">
+                <app-ui-list variant="divided" [bordered]="false">
+                  @for (role of u.roles; track role) {
+                    <app-ui-list-row
+                      [title]="getRoleLabel(role)"
+                      [subtitle]="getRoleDescription(role)"
                     >
-                      @switch (role) {
-                        @case ('ADMIN') {
-                          <svg lucideShieldLock [size]="15" />
+                      <span
+                        row-leading
+                        class="h-8 w-8 rounded-md bg-subtle border border-line text-brand inline-flex items-center justify-center"
+                      >
+                        @switch (role) {
+                          @case ('ADMIN') {
+                            <svg lucideShieldLock [size]="15" />
+                          }
+                          @case ('SUPER_ADMIN') {
+                            <svg lucideShield [size]="15" />
+                          }
+                          @case ('GUEST') {
+                            <svg lucideEye [size]="15" />
+                          }
+                          @default {
+                            <svg lucideUser [size]="15" />
+                          }
                         }
-                        @case ('SUPER_ADMIN') {
-                          <svg lucideShield [size]="15" />
-                        }
-                        @case ('GUEST') {
-                          <svg lucideEye [size]="15" />
-                        }
-                        @default {
-                          <svg lucideUser [size]="15" />
-                        }
+                      </span>
+
+                      <app-ui-badge row-meta [variant]="getRoleVariant(role)" size="sm">
+                        {{ role }}
+                      </app-ui-badge>
+                    </app-ui-list-row>
+                  }
+                </app-ui-list>
+
+                @if (!u.roles.includes('SUPER_ADMIN')) {
+                  <div class="rounded-lg border border-line bg-subtle/40 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                      <app-ui-badge variant="brand" size="sm">
+                        {{ (u.permissions ?? []).length }} permission(s) effective(s)
+                      </app-ui-badge>
+                      @if (overrideCount() > 0) {
+                        <app-ui-badge variant="warning" size="sm">
+                          {{ overrideCount() }} surcharge(s) active(s)
+                        </app-ui-badge>
                       }
-                    </span>
+                    </div>
 
-                    <app-ui-badge row-meta variant="brand" size="sm">{{ role }}</app-ui-badge>
-                  </app-ui-list-row>
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                      (click)="activeTab.set('permissions')"
+                    >
+                      <span>{{
+                        canEditOverrides(u) ? 'Gérer les permissions fines' : 'Consulter les permissions fines'
+                      }}</span>
+                      <svg lucideArrowRight [size]="14" />
+                    </button>
+                  </div>
                 }
-              </app-ui-list>
+              </div>
             </app-ui-section>
+          </div>
+        </app-ui-tab>
 
-            <!-- Section 3 : Permissions individuelles (Accord / Retrait unitaire) -->
-            <app-ui-section
-              title="Permissions individuelles & effectives"
-              subtitle="Permissions héritées des rôles et surcharges unitaires (+ Accorder / - Retirer)."
-              surface="plain"
-              [divided]="false"
-            >
-              <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
-                <svg lucideShieldCheck [size]="16" />
-              </span>
+        <!-- Onglet 2 : Permissions fines (Surcharges individuelles) -->
+        @if (!u.roles.includes('SUPER_ADMIN')) {
+          <app-ui-tab
+            id="permissions"
+            label="Permissions fines"
+            [badge]="overrideCount() > 0 ? overrideCount() : null"
+          >
+            <ng-template appTabIcon><svg lucideShieldCheck [size]="15" /></ng-template>
 
-              <ng-container section-meta>
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <app-ui-badge variant="brand" size="sm">
-                    {{ (u.permissions ?? []).length }} effective(s)
-                  </app-ui-badge>
-                  @if (overrideCount() > 0) {
-                    <app-ui-badge variant="warning" size="sm">
-                      {{ overrideCount() }} surcharge(s)
-                    </app-ui-badge>
+            <div class="rounded-lg border border-line bg-surface p-4 @md:p-6 flex flex-col gap-4">
+              <div class="flex flex-col gap-3 pb-3 border-b border-line @lg:flex-row @lg:items-center @lg:justify-between">
+                <div>
+                  <h2 class="font-display text-base font-bold text-ink m-0">
+                    Permissions individuelles & effectives
+                  </h2>
+                  <p class="text-xs text-ink-muted m-0 mt-0.5">
+                    Permissions héritées des rôles et surcharges unitaires (+ Accorder / - Retirer).
+                  </p>
+                </div>
+
+                @if (canEditOverrides(u) && hasUnsavedOverrides()) {
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      appUiButton
+                      variant="secondary"
+                      size="sm"
+                      [disabled]="isSavingOverrides()"
+                      (click)="resetOverrideDraft()"
+                    >
+                      <svg lucideRotateCcw [size]="14" />
+                      <span>Annuler</span>
+                    </button>
+                    <button
+                      type="button"
+                      appUiButton
+                      variant="primary"
+                      size="sm"
+                      [loading]="isSavingOverrides()"
+                      (click)="savePermissionOverrides()"
+                    >
+                      <svg lucideCheck [size]="14" />
+                      <span>Enregistrer</span>
+                    </button>
+                  </div>
+                }
+              </div>
+
+              <!-- Barre de recherche & filtre module -->
+              <div class="flex flex-col gap-2.5 @md:flex-row @md:items-center @md:justify-between">
+                <div class="relative w-full @md:max-w-sm">
+                  <svg
+                    lucideSearch
+                    [size]="15"
+                    class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
+                  />
+                  <input
+                    type="search"
+                    appUiControl
+                    size="sm"
+                    uiControlClass="pl-9 pr-8"
+                    placeholder="Rechercher une permission ou un module..."
+                    [value]="permissionSearch()"
+                    (input)="permissionSearch.set($any($event.target).value)"
+                  />
+                  @if (permissionSearch()) {
+                    <button
+                      type="button"
+                      class="absolute right-2 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full text-ink-subtle hover:text-ink hover:bg-subtle inline-flex items-center justify-center border-0 bg-transparent cursor-pointer"
+                      aria-label="Effacer"
+                      (click)="permissionSearch.set('')"
+                    >
+                      <svg lucideX [size]="13" />
+                    </button>
                   }
                 </div>
-              </ng-container>
 
-              @if (canEditOverrides(u) && hasUnsavedOverrides()) {
-                <div section-actions class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
-                    appUiButton
-                    variant="secondary"
-                    size="sm"
-                    [disabled]="isSavingOverrides()"
-                    (click)="resetOverrideDraft()"
+                    (click)="selectedPermissionModule.set('ALL')"
+                    class="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
+                    [class]="
+                      selectedPermissionModule() === 'ALL'
+                        ? 'bg-brand text-white border-brand'
+                        : 'bg-subtle text-ink-muted border-line hover:text-ink'
+                    "
                   >
-                    <svg lucideRotateCcw [size]="14" />
-                    <span>Annuler</span>
+                    Tous
                   </button>
-                  <button
-                    type="button"
-                    appUiButton
-                    variant="primary"
-                    size="sm"
-                    [loading]="isSavingOverrides()"
-                    (click)="savePermissionOverrides()"
-                  >
-                    <svg lucideCheck [size]="14" />
-                    <span>Enregistrer</span>
-                  </button>
+                  @for (mod of availablePermissionModules(); track mod) {
+                    <button
+                      type="button"
+                      (click)="selectedPermissionModule.set(mod)"
+                      class="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
+                      [class]="
+                        selectedPermissionModule() === mod
+                          ? 'bg-brand text-white border-brand'
+                          : 'bg-subtle text-ink-muted border-line hover:text-ink'
+                      "
+                    >
+                      {{ mod }}
+                    </button>
+                  }
                 </div>
-              }
+              </div>
 
-              @if (u.roles.includes('SUPER_ADMIN')) {
-                <app-ui-callout tone="info" title="Accès complet Super Admin">
-                  <span>Ce compte bénéficie automatiquement de toutes les permissions du système. Aucune surcharge unitaire n'est applicable.</span>
-                </app-ui-callout>
-              } @else if (isLoadingPermissions()) {
+              @if (isLoadingPermissions()) {
                 <app-ui-skeleton variant="text" [lines]="5" />
+              } @else if (groupedPermissions().length === 0) {
+                <app-ui-empty-state
+                  title="Aucune permission trouvée"
+                  description="Aucune permission ne correspond à votre filtre actuel."
+                >
+                  <div actions>
+                    <button
+                      type="button"
+                      appUiButton
+                      variant="secondary"
+                      size="sm"
+                      (click)="resetPermissionFilters()"
+                    >
+                      <svg lucideRotateCcw [size]="14" />
+                      <span>Réinitialiser</span>
+                    </button>
+                  </div>
+                </app-ui-empty-state>
               } @else {
                 <div class="flex flex-col gap-4">
                   @for (group of groupedPermissions(); track group.module) {
@@ -306,7 +440,11 @@
                               }
 
                               @if (canEditOverrides(u)) {
-                                <div class="inline-flex rounded-md border border-line bg-subtle p-0.5 gap-0.5" role="group" [attr.aria-label]="'Surcharge pour ' + perm.label">
+                                <div
+                                  class="inline-flex rounded-md border border-line bg-subtle p-0.5 gap-0.5"
+                                  role="group"
+                                  [attr.aria-label]="'Surcharge pour ' + perm.label"
+                                >
                                   <button
                                     type="button"
                                     [disabled]="!editable || isSavingOverrides()"
@@ -357,40 +495,13 @@
                       </div>
                     </div>
                   }
-
-                  @if (canEditOverrides(u) && hasUnsavedOverrides()) {
-                    <div class="flex items-center justify-end gap-2 pt-2">
-                      <button
-                        type="button"
-                        appUiButton
-                        variant="secondary"
-                        size="sm"
-                        [disabled]="isSavingOverrides()"
-                        (click)="resetOverrideDraft()"
-                      >
-                        <svg lucideRotateCcw [size]="14" />
-                        <span>Annuler les changements</span>
-                      </button>
-                      <button
-                        type="button"
-                        appUiButton
-                        variant="primary"
-                        size="sm"
-                        [loading]="isSavingOverrides()"
-                        (click)="savePermissionOverrides()"
-                      >
-                        <svg lucideCheck [size]="14" />
-                        <span>Enregistrer les surcharges</span>
-                      </button>
-                    </div>
-                  }
                 </div>
               }
-            </app-ui-section>
-          </div>
-        </app-ui-tab>
+            </div>
+          </app-ui-tab>
+        }
 
-        <!-- Onglet 2 : Activité & Sécurité Système -->
+        <!-- Onglet 3 : Activité & Sécurité Système -->
         <app-ui-tab id="systeme" label="Activité & Sécurité">
           <ng-template appTabIcon><svg lucideCpu [size]="15" /></ng-template>
 
@@ -400,7 +511,10 @@
               subtitle="Télémétrie issue du dernier accès authentifié."
               surface="plain"
             >
-              <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+              <span
+                section-icon
+                class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center"
+              >
                 <svg lucideCpu [size]="16" />
               </span>
 
@@ -422,24 +536,68 @@
               </app-ui-description-list>
             </app-ui-section>
 
-            <app-ui-section title="Contrôles de Sécurité" surface="plain">
+            <app-ui-section title="Contrôles de Sécurité" surface="plain" [divided]="false">
               <app-ui-description-list layout="rows">
                 <app-ui-description-item label="Verrouillage">
-                  <app-ui-badge [variant]="u.locked ? 'danger' : 'success'" size="sm">
-                    {{ u.locked ? 'Verrouillé' : 'Actif' }}
-                  </app-ui-badge>
+                  <div class="flex flex-wrap items-center gap-3">
+                    <app-ui-badge [variant]="u.locked ? 'danger' : 'success'" size="sm" [dot]="true">
+                      {{ u.locked ? 'Verrouillé' : 'Actif' }}
+                    </app-ui-badge>
+                    @if (canManageStatus() && !isSelfProfile() && canLockOrUnlockOrChangePassword()) {
+                      <button
+                        type="button"
+                        appUiButton
+                        [variant]="u.locked ? 'accent' : 'secondary'"
+                        size="sm"
+                        [disabled]="isUpdatingSecurity()"
+                        (click)="toggleLock()"
+                      >
+                        @if (u.locked) {
+                          <svg lucideLockOpen [size]="13" />
+                          <span>Déverrouiller le compte</span>
+                        } @else {
+                          <svg lucideLock [size]="13" />
+                          <span>Verrouiller le compte</span>
+                        }
+                      </button>
+                    }
+                  </div>
                 </app-ui-description-item>
+
                 <app-ui-description-item label="Politique mot de passe">
-                  <app-ui-badge [variant]="u.forcePasswordChange ? 'warning' : 'neutral'" size="sm">
-                    {{ u.forcePasswordChange ? 'Changement obligatoire au prochain login' : 'Standard' }}
-                  </app-ui-badge>
+                  <div class="flex flex-wrap items-center gap-3">
+                    <app-ui-badge [variant]="u.forcePasswordChange ? 'warning' : 'neutral'" size="sm">
+                      {{
+                        u.forcePasswordChange
+                          ? 'Changement obligatoire au prochain login'
+                          : 'Standard (à jour)'
+                      }}
+                    </app-ui-badge>
+                    @if (canManageStatus() && !isSelfProfile() && canLockOrUnlockOrChangePassword()) {
+                      <button
+                        type="button"
+                        appUiButton
+                        variant="secondary"
+                        size="sm"
+                        [disabled]="isUpdatingSecurity()"
+                        (click)="toggleForcePasswordChange()"
+                      >
+                        <svg lucideKeyRound [size]="13" />
+                        <span>{{
+                          u.forcePasswordChange
+                            ? 'Lever l’obligation'
+                            : 'Exiger un changement de MDP'
+                        }}</span>
+                      </button>
+                    }
+                  </div>
                 </app-ui-description-item>
               </app-ui-description-list>
             </app-ui-section>
           </div>
         </app-ui-tab>
 
-        <!-- Onglet 3 : Préférences d'apparence (Mon Espace uniquement) -->
+        <!-- Onglet 4 : Préférences d'apparence (Mon Espace uniquement) -->
         @if (isSelfProfile()) {
           <app-ui-tab id="apparence" label="Apparence">
             <ng-template appTabIcon><svg lucidePalette [size]="15" /></ng-template>
@@ -521,6 +679,8 @@
       <app-ui-dialog-shell
         title="Changer le mot de passe"
         subtitle="Sécurisez ce compte avec un nouveau mot de passe."
+        [closable]="true"
+        (closed)="closePasswordModal()"
       >
         <form [formGroup]="passwordForm" (ngSubmit)="submitPasswordChange()" class="flex flex-col gap-4">
           @let oldErr = getPasswordFieldError('oldPassword', 'Ancien mot de passe');
@@ -609,10 +769,15 @@
     (keydown.escape)="closeDeleteModal()"
   >
     <div class="w-full md:max-w-[440px]">
-      <app-ui-dialog-shell title="Supprimer l'utilisateur" subtitle="Cette action est irréversible.">
+      <app-ui-dialog-shell
+        title="Supprimer l'utilisateur"
+        subtitle="Cette action est irréversible."
+        [closable]="true"
+        (closed)="closeDeleteModal()"
+      >
         <p class="text-sm text-ink-muted m-0 leading-relaxed">
           Confirmez-vous la suppression définitive du compte
-          <strong class="text-ink">{{ user()?.username }}</strong> ?
+          <strong class="text-ink">{{ user()?.memberFullName || user()?.username }}</strong> ?
         </p>
 
         <ng-container dialog-footer>

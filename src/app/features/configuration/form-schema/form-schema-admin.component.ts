@@ -1,15 +1,17 @@
-import {ChangeDetectionStrategy, Component, inject, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, OnInit, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {
   LucideArrowDown,
+  LucideArrowLeft,
+  LucideArrowRight,
   LucideArrowUp,
   LucideCloudUpload,
   LucideEye,
   LucideFolderPlus,
+  LucideLayers,
   LucidePencil,
   LucidePlus,
   LucideRotateCcw,
-  LucideSlidersHorizontal,
   LucideTrash2,
 } from '@lucide/angular';
 import {
@@ -25,17 +27,18 @@ import {SessionService} from '../../../core/services/session.service';
 import {ToastService} from '../../../core/services/toast.service';
 import {DynamicFormComponent} from '../../../shared/components/dynamic-form/dynamic-form.component';
 import {
-  UiAccordionComponent,
-  UiAccordionItemComponent,
   UiBadgeComponent,
   UiBadgeVariant,
   UiButtonDirective,
+  UiCalloutComponent,
+  UiControlDirective,
   UiDialogShellComponent,
   UiEmptyStateComponent,
   UiErrorStateComponent,
   UiFormFieldComponent,
-  UiSectionComponent,
   UiSkeletonComponent,
+  UiTabComponent,
+  UiTabsComponent,
 } from '../../../shared/ui';
 
 type VisibilityTarget = 'ALL' | 'STUDENT' | 'ALUMNI';
@@ -78,22 +81,25 @@ interface ConfirmDialogState {
   imports: [
     FormsModule,
     DynamicFormComponent,
-    UiSectionComponent,
-    UiAccordionComponent,
-    UiAccordionItemComponent,
     UiBadgeComponent,
     UiButtonDirective,
+    UiCalloutComponent,
+    UiControlDirective,
     UiDialogShellComponent,
     UiFormFieldComponent,
     UiSkeletonComponent,
     UiEmptyStateComponent,
     UiErrorStateComponent,
-    LucideSlidersHorizontal,
+    UiTabsComponent,
+    UiTabComponent,
     LucideRotateCcw,
     LucideEye,
     LucideFolderPlus,
+    LucideLayers,
     LucidePlus,
     LucideCloudUpload,
+    LucideArrowLeft,
+    LucideArrowRight,
     LucideArrowUp,
     LucideArrowDown,
     LucidePencil,
@@ -107,13 +113,40 @@ export class FormSchemaAdminComponent implements OnInit {
   private readonly formSchemaService = inject(FormSchemaService);
   private readonly sessionService = inject(SessionService);
   readonly toastService = inject(ToastService);
-  readonly isSuperAdmin = this.sessionService.isSuperAdmin();
 
+  readonly canUpdate = computed(() => {
+    this.sessionService.currentUser();
+    return this.sessionService.hasPermission('FORM_SCHEMA_UPDATE');
+  });
+  readonly canReset = computed(() => {
+    this.sessionService.currentUser();
+    return this.sessionService.hasPermission('FORM_SCHEMA_RESET');
+  });
+
+  readonly viewMode = signal<'editor' | 'preview'>('editor');
+  readonly selectedGroupCode = signal<string>('');
   readonly schema = signal<FormSchema | null>(null);
+  private readonly savedSnapshot = signal<string>('');
   readonly isLoading = signal<boolean>(true);
   readonly loadError = signal<string | null>(null);
   readonly isSaving = signal<boolean>(false);
-  readonly isPreviewModalOpen = signal<boolean>(false);
+
+  readonly sectionsCount = computed(() => this.schema()?.groups.length ?? null);
+  readonly totalFieldsCount = computed(() =>
+    (this.schema()?.groups ?? []).reduce((sum, g) => sum + g.fields.length, 0)
+  );
+  readonly activeGroupCode = computed(() => {
+    const groups = this.schema()?.groups ?? [];
+    if (groups.length === 0) return '';
+    const current = this.selectedGroupCode();
+    return groups.some((g) => g.code === current) ? current : groups[0].code;
+  });
+  readonly hasUnsavedChanges = computed(() => {
+    const current = this.schema();
+    const baseline = this.savedSnapshot();
+    if (!current || !baseline) return false;
+    return JSON.stringify(current) !== baseline;
+  });
 
   readonly groupModal = signal<GroupModalForm | null>(null);
   readonly groupModalError = signal<string | null>(null);
@@ -142,6 +175,7 @@ export class FormSchemaAdminComponent implements OnInit {
     this.formSchemaService.getFormSchema().subscribe({
       next: (data: FormSchema) => {
         this.schema.set(data);
+        this.savedSnapshot.set(JSON.stringify(data));
         this.isLoading.set(false);
       },
       error: (err: unknown) => {
@@ -154,12 +188,13 @@ export class FormSchemaAdminComponent implements OnInit {
 
   saveSchema(): void {
     const current = this.schema();
-    if (!current) return;
+    if (!current || !this.canUpdate() || this.isSaving()) return;
 
     this.isSaving.set(true);
     this.formSchemaService.updateFormSchema(current).subscribe({
       next: (updated: FormSchema) => {
         this.schema.set(updated);
+        this.savedSnapshot.set(JSON.stringify(updated));
         this.isSaving.set(false);
         this.toastService.success('Schéma de formulaire enregistré avec succès !');
       },
@@ -170,7 +205,15 @@ export class FormSchemaAdminComponent implements OnInit {
     });
   }
 
+  discardChanges(): void {
+    const baseline = this.savedSnapshot();
+    if (!baseline) return;
+    this.schema.set(JSON.parse(baseline) as FormSchema);
+    this.toastService.info('Modifications non enregistrées annulées.');
+  }
+
   requestResetToDefault(): void {
+    if (!this.canReset()) return;
     this.confirmDialog.set({
       title: "Réinitialiser aux valeurs d'usine",
       subtitle: 'Action irréversible sur le schéma non publié',
@@ -187,6 +230,7 @@ export class FormSchemaAdminComponent implements OnInit {
     this.formSchemaService.resetFormSchema().subscribe({
       next: (resetSchema: FormSchema) => {
         this.schema.set(resetSchema);
+        this.savedSnapshot.set(JSON.stringify(resetSchema));
         this.isSaving.set(false);
         this.toastService.success("Formulaire réinitialisé aux valeurs d'usine.");
       },
@@ -286,6 +330,7 @@ export class FormSchemaAdminComponent implements OnInit {
         ...current,
         groups: [...current.groups, groupToAdd],
       });
+      this.selectedGroupCode.set(groupToAdd.code);
       this.closeGroupModal();
       this.toastService.success(`Section "${groupToAdd.title}" créée avec succès.`, {
         description: 'Vous pouvez maintenant y ajouter des champs.',
@@ -588,12 +633,14 @@ export class FormSchemaAdminComponent implements OnInit {
 
   // ================= PRÉVISUALISATION & CONFIRMATIONS =================
 
-  openPreviewModal(): void {
-    this.isPreviewModalOpen.set(true);
+  setViewMode(mode: 'editor' | 'preview'): void {
+    this.viewMode.set(mode);
   }
 
-  closePreviewModal(): void {
-    this.isPreviewModalOpen.set(false);
+  onGroupTabChange(code: string): void {
+    if (code) {
+      this.selectedGroupCode.set(code);
+    }
   }
 
   closeConfirmDialog(): void {

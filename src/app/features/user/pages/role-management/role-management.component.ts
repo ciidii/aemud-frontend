@@ -1,15 +1,29 @@
 import {NgTemplateOutlet} from '@angular/common';
-import {ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal} from '@angular/core';
-import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  OnInit,
+  signal,
+} from '@angular/core';
+import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
+import {RouterLink} from '@angular/router';
+import {
+  LucideArrowRight,
+  LucideArrowUpDown,
   LucideCheck,
   LucideKeyRound,
   LucideLock,
   LucidePencil,
   LucidePlus,
+  LucideRotateCcw,
+  LucideSearch,
   LucideShield,
   LucideShieldCheck,
   LucideTrash,
+  LucideX,
 } from '@lucide/angular';
 import {forkJoin} from 'rxjs';
 import {PermissionDto, RoleDto, RoleRequestDto} from '../../../../core/models/user.model';
@@ -20,49 +34,59 @@ import {
   UiBreadcrumbItem,
   UiButtonDirective,
   UiCalloutComponent,
+  UiCardComponent,
   UiControlDirective,
-  UiDataTableComponent,
   UiDialogShellComponent,
+  UiEmptyStateComponent,
+  UiErrorStateComponent,
   UiFormFieldComponent,
   UiPageHeaderComponent,
   UiPageShellComponent,
-  UiSectionComponent,
-  UiTableCellDirective,
-  UiTableColumn,
-  UiTableMobileCardDirective,
+  UiSkeletonComponent,
+  UiToolbarComponent,
 } from '../../../../shared/ui';
 import {RoleHttpService} from '../../services/role.service';
+import {getRoleLabel} from '../../utils/user-display.utils';
 
 interface PermissionGroup {
   module: string;
   permissions: PermissionDto[];
 }
 
+type RoleNatureFilter = 'ALL' | 'SYSTEM' | 'CUSTOM';
+
 @Component({
   selector: 'app-role-management',
   imports: [
     NgTemplateOutlet,
     ReactiveFormsModule,
+    RouterLink,
     UiPageShellComponent,
     UiPageHeaderComponent,
-    UiSectionComponent,
-    UiDataTableComponent,
-    UiTableCellDirective,
-    UiTableMobileCardDirective,
+    UiCardComponent,
+    UiToolbarComponent,
+    UiSkeletonComponent,
+    UiEmptyStateComponent,
+    UiErrorStateComponent,
     UiDialogShellComponent,
     UiFormFieldComponent,
     UiControlDirective,
     UiBadgeComponent,
     UiButtonDirective,
     UiCalloutComponent,
+    LucideArrowRight,
+    LucideArrowUpDown,
     LucideShield,
     LucideShieldCheck,
     LucideKeyRound,
     LucidePlus,
     LucidePencil,
+    LucideRotateCcw,
+    LucideSearch,
     LucideTrash,
     LucideLock,
     LucideCheck,
+    LucideX,
   ],
   templateUrl: './role-management.component.html',
   styleUrls: ['./role-management.component.scss'],
@@ -80,6 +104,8 @@ export class RoleManagementComponent implements OnInit {
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly searchQuery = signal('');
+  readonly natureFilter = signal<RoleNatureFilter>('ALL');
+  readonly sortDirection = signal<'asc' | 'desc'>('asc');
 
   readonly showRoleModal = signal(false);
   readonly showDeleteModal = signal(false);
@@ -87,11 +113,31 @@ export class RoleManagementComponent implements OnInit {
   readonly editingRole = signal<RoleDto | null>(null);
   readonly deletingRole = signal<RoleDto | null>(null);
   readonly selectedPermissions = signal<Set<string>>(new Set());
+  readonly modalPermissionQuery = signal('');
 
   readonly canManageRoles = computed(() => {
     this.sessionService.currentUser();
     return this.sessionService.canEditRoles();
   });
+
+  readonly canReadUsers = computed(() => {
+    this.sessionService.currentUser();
+    return this.sessionService.canManageUsers();
+  });
+
+  readonly rolesCount = computed(() => this.roles().length);
+
+  readonly hasLocalFilters = computed(
+    () => Boolean(this.searchQuery().trim()) || this.natureFilter() !== 'ALL'
+  );
+
+  readonly natureOptions: { value: RoleNatureFilter; label: string }[] = [
+    { value: 'ALL', label: 'Tous' },
+    { value: 'SYSTEM', label: 'Système' },
+    { value: 'CUSTOM', label: 'Personnalisés' },
+  ];
+
+  readonly skeletonPlaceholders = [1, 2, 3, 4, 5, 6];
 
   readonly breadcrumbs: UiBreadcrumbItem[] = [
     { label: 'Administration' },
@@ -99,26 +145,43 @@ export class RoleManagementComponent implements OnInit {
     { label: 'Rôles & Permissions' },
   ];
 
-  readonly columns: UiTableColumn[] = [
-    { key: 'name', label: 'Rôle' },
-    { key: 'type', label: 'Nature' },
-    { key: 'permissionsCount', label: 'Permissions' },
-    { key: 'usersCount', label: 'Utilisateurs' },
-    { key: 'actions', label: 'Actions', align: 'right' },
-  ];
-
   readonly filteredRoles = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
-    const list = this.roles();
-    if (!q) return list;
-    return list.filter(
-      r => r.name.toLowerCase().includes(q) || (r.description ?? '').toLowerCase().includes(q)
-    );
+    const nature = this.natureFilter();
+    const dir = this.sortDirection() === 'asc' ? 1 : -1;
+
+    return this.roles()
+      .filter((r) => {
+        if (nature === 'SYSTEM' && !r.systemRole) return false;
+        if (nature === 'CUSTOM' && r.systemRole) return false;
+        if (!q) return true;
+        const readableLabel = getRoleLabel(r.name).toLowerCase();
+        return (
+          r.name.toLowerCase().includes(q) ||
+          readableLabel.includes(q) ||
+          (r.description ?? '').toLowerCase().includes(q)
+        );
+      })
+      .slice()
+      .sort((a, b) => {
+        if (a.name === 'SUPER_ADMIN') return -1;
+        if (b.name === 'SUPER_ADMIN') return 1;
+        return getRoleLabel(a.name).localeCompare(getRoleLabel(b.name), 'fr', { sensitivity: 'base' }) * dir;
+      });
   });
 
   readonly permissionGroups = computed<PermissionGroup[]>(() => {
+    const query = this.modalPermissionQuery().trim().toLowerCase();
     const groups = new Map<string, PermissionDto[]>();
     for (const perm of this.permissionsCatalog()) {
+      if (
+        query &&
+        !perm.code.toLowerCase().includes(query) &&
+        !perm.label.toLowerCase().includes(query) &&
+        !perm.module.toLowerCase().includes(query)
+      ) {
+        continue;
+      }
       const existing = groups.get(perm.module) ?? [];
       existing.push(perm);
       groups.set(perm.module, existing);
@@ -150,12 +213,33 @@ export class RoleManagementComponent implements OnInit {
         this.permissionsCatalog.set(permissions.data ?? []);
         this.loading.set(false);
       },
-      error: err => {
-        console.error(err);
-        this.errorMessage.set('Impossible de charger les rôles et permissions.');
+      error: (err: unknown) => {
+        const parsed = this.toast.fromApiError(err, 'Impossible de charger les rôles et permissions.');
+        this.errorMessage.set(parsed.message);
         this.loading.set(false);
       },
     });
+  }
+
+  onSearchInput(event: Event): void {
+    this.searchQuery.set((event.target as HTMLInputElement).value ?? '');
+  }
+
+  clearSearch(): void {
+    this.searchQuery.set('');
+  }
+
+  resetLocalFilters(): void {
+    this.searchQuery.set('');
+    this.natureFilter.set('ALL');
+  }
+
+  toggleSortDirection(): void {
+    this.sortDirection.update((d) => (d === 'asc' ? 'desc' : 'asc'));
+  }
+
+  formatRoleLabel(roleName: string): string {
+    return getRoleLabel(roleName);
   }
 
   canEditRole(role: RoleDto): boolean {
@@ -171,6 +255,7 @@ export class RoleManagementComponent implements OnInit {
     this.roleForm.reset({ name: '', description: '' });
     this.roleForm.get('name')?.enable();
     this.selectedPermissions.set(new Set());
+    this.modalPermissionQuery.set('');
     this.showRoleModal.set(true);
   }
 
@@ -186,10 +271,12 @@ export class RoleManagementComponent implements OnInit {
       this.roleForm.get('name')?.enable();
     }
     this.selectedPermissions.set(new Set(role.permissions ?? []));
+    this.modalPermissionQuery.set('');
     this.showRoleModal.set(true);
   }
 
   closeRoleModal(): void {
+    if (this.saving()) return;
     this.showRoleModal.set(false);
   }
 
@@ -209,15 +296,15 @@ export class RoleManagementComponent implements OnInit {
 
   isGroupFullySelected(group: PermissionGroup): boolean {
     const selected = this.selectedPermissions();
-    return group.permissions.length > 0 && group.permissions.every(p => selected.has(p.code));
+    return group.permissions.length > 0 && group.permissions.every((p) => selected.has(p.code));
   }
 
   toggleGroup(group: PermissionGroup): void {
     const next = new Set(this.selectedPermissions());
     if (this.isGroupFullySelected(group)) {
-      group.permissions.forEach(p => next.delete(p.code));
+      group.permissions.forEach((p) => next.delete(p.code));
     } else {
-      group.permissions.forEach(p => next.add(p.code));
+      group.permissions.forEach((p) => next.add(p.code));
     }
     this.selectedPermissions.set(next);
   }
@@ -248,10 +335,9 @@ export class RoleManagementComponent implements OnInit {
         this.toast.success(editing ? 'Rôle mis à jour avec succès.' : 'Rôle créé avec succès.');
         this.loadData();
       },
-      error: err => {
+      error: (err: unknown) => {
         this.saving.set(false);
-        console.error(err);
-        this.toast.error(err?.error?.message ?? "Erreur lors de l'enregistrement du rôle.");
+        this.toast.fromApiError(err, "Erreur lors de l'enregistrement du rôle.");
       },
     });
   }
@@ -262,6 +348,7 @@ export class RoleManagementComponent implements OnInit {
   }
 
   closeDeleteModal(): void {
+    if (this.saving()) return;
     this.showDeleteModal.set(false);
     this.deletingRole.set(null);
   }
@@ -278,10 +365,9 @@ export class RoleManagementComponent implements OnInit {
         this.toast.success(`Rôle « ${role.name} » supprimé.`);
         this.loadData();
       },
-      error: err => {
+      error: (err: unknown) => {
         this.saving.set(false);
-        console.error(err);
-        this.toast.error(err?.error?.message ?? 'Impossible de supprimer ce rôle.');
+        this.toast.fromApiError(err, 'Impossible de supprimer ce rôle.');
       },
     });
   }
