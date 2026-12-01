@@ -18,7 +18,7 @@ import {UiButtonDirective} from '../button/ui-button.directive';
         tabindex="-1"
         [attr.aria-label]="title()"
         class="fixed inset-0 z-50 flex items-end md:items-stretch md:justify-end aemud-dialog-backdrop"
-        (click)="$event.target === $event.currentTarget && closed.emit()"
+        (click)="onBackdropClick($event)"
         (keydown.escape)="closed.emit()"
       >
         <div class="aemud-drawer-panel bg-elevated text-ink border-t md:border-t-0 md:border-l border-line shadow-ds-lg rounded-t-xl md:rounded-none flex flex-col overflow-hidden">
@@ -63,4 +63,10 @@ export class UiDrawerComponent {
   readonly subtitle = input<string>('');
 
   readonly closed = output<void>();
+
+  protected onBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.closed.emit();
+    }
+  }
 }

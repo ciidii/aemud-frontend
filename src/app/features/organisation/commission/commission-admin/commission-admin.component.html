@@ -238,7 +238,7 @@
     aria-modal="true"
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget && closeCommissionModal()"
+    (click)="$event.target === $event.currentTarget ? closeCommissionModal() : null"
     (keydown.escape)="closeCommissionModal()"
   >
     <div class="w-full md:max-w-[500px]">
@@ -268,7 +268,7 @@
     aria-modal="true"
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget && closeDeleteConfirm()"
+    (click)="$event.target === $event.currentTarget ? closeDeleteConfirm() : null"
     (keydown.escape)="closeDeleteConfirm()"
   >
     <div class="w-full md:max-w-[440px]">

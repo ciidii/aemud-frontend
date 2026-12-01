@@ -759,7 +759,7 @@
     aria-modal="true"
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget && closeEditFullMemberModal()"
+    (click)="$event.target === $event.currentTarget ? closeEditFullMemberModal() : null"
     (keydown.escape)="closeEditFullMemberModal()"
   >
     <div class="w-full md:max-w-[820px]">
@@ -795,7 +795,7 @@
     aria-modal="true"
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget && closePayFeeModal()"
+    (click)="$event.target === $event.currentTarget ? closePayFeeModal() : null"
     (keydown.escape)="closePayFeeModal()"
   >
     <div class="w-full md:max-w-[500px]">
@@ -884,7 +884,7 @@
     aria-modal="true"
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget && closeReceiptModal()"
+    (click)="$event.target === $event.currentTarget ? closeReceiptModal() : null"
     (keydown.escape)="closeReceiptModal()"
   >
     <div class="w-full md:max-w-[480px]">
@@ -952,7 +952,7 @@
     aria-modal="true"
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget && closeChangeStatusModal()"
+    (click)="$event.target === $event.currentTarget ? closeChangeStatusModal() : null"
     (keydown.escape)="closeChangeStatusModal()"
   >
     <div class="w-full md:max-w-[480px]">

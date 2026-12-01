@@ -672,7 +672,7 @@
     aria-modal="true"
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget && closePasswordModal()"
+    (click)="$event.target === $event.currentTarget ? closePasswordModal() : null"
     (keydown.escape)="closePasswordModal()"
   >
     <div class="w-full md:max-w-[460px]">
@@ -765,7 +765,7 @@
     aria-modal="true"
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget && closeDeleteModal()"
+    (click)="$event.target === $event.currentTarget ? closeDeleteModal() : null"
     (keydown.escape)="closeDeleteModal()"
   >
     <div class="w-full md:max-w-[440px]">

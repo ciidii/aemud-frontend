@@ -17,8 +17,9 @@ describe('ConfigurationPageComponent RBAC & IA', () => {
   let schemaSpy: jasmine.SpyObj<FormSchemaService>;
 
   function configure(grantedPermissions: string[], initialTab: string | null = null) {
-    bourseSpy = jasmine.createSpyObj<BourseService>('BourseService', ['getAllBourses']);
+    bourseSpy = jasmine.createSpyObj<BourseService>('BourseService', ['getAllBourses', 'createBourse']);
     bourseSpy.getAllBourses.and.returnValue(of([]));
+    bourseSpy.createBourse.and.returnValue(of({ id: 10, libelle: 'Excellence', montant: 50000 }));
 
     settingsSpy = jasmine.createSpyObj<SystemSettingsService>('SystemSettingsService', ['getAllSettings']);
     settingsSpy.getAllSettings.and.returnValue(of([]));
@@ -95,5 +96,46 @@ describe('ConfigurationPageComponent RBAC & IA', () => {
     expect(component.showSettingsRail()).toBeTrue();
     expect(fixture.nativeElement.querySelector('aside')).not.toBeNull();
     expect(settingsSpy.getAllSettings).toHaveBeenCalled();
+  });
+
+  it('opens Ajouter une bourse modal and submits createBourse via DOM clicks', async () => {
+    await configure(['BOURSE_MANAGE'], 'bourses');
+
+    const fixture: ComponentFixture<ConfigurationPageComponent> = TestBed.createComponent(
+      ConfigurationPageComponent
+    );
+    fixture.detectChanges();
+
+    const addBtn = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>
+    ).find((b) => b.textContent?.includes('Ajouter une bourse'));
+    expect(addBtn).toBeTruthy();
+    addBtn!.click();
+    fixture.detectChanges();
+
+    const dialog = fixture.nativeElement.querySelector('[role="dialog"]');
+    expect(dialog).toBeTruthy();
+
+    const libelleInput = dialog.querySelector('#bourseLibelleInput') as HTMLInputElement;
+    const montantInput = dialog.querySelector('#bourseMontantInput') as HTMLInputElement;
+    libelleInput.value = 'Bourse Excellence';
+    libelleInput.dispatchEvent(new Event('input'));
+    montantInput.value = '50000';
+    montantInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const saveBtn = Array.from(
+      dialog.querySelectorAll('button') as NodeListOf<HTMLButtonElement>
+    ).find((b) => b.textContent?.includes('Enregistrer'));
+    expect(saveBtn).toBeTruthy();
+    expect(saveBtn!.disabled).toBeFalse();
+    saveBtn!.click();
+    fixture.detectChanges();
+
+    expect(bourseSpy.createBourse).toHaveBeenCalledWith({
+      id: 0,
+      libelle: 'Bourse Excellence',
+      montant: 50000,
+    });
   });
 });

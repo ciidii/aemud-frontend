@@ -510,7 +510,7 @@
     aria-modal="true"
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget && closeGroupModal()"
+    (click)="$event.target === $event.currentTarget ? closeGroupModal() : null"
     (keydown.escape)="closeGroupModal()"
   >
     <div class="w-full md:max-w-[500px]">
@@ -581,7 +581,7 @@
     aria-modal="true"
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget && closeFieldModal()"
+    (click)="$event.target === $event.currentTarget ? closeFieldModal() : null"
     (keydown.escape)="closeFieldModal()"
   >
     <div class="w-full md:max-w-[600px]">
@@ -697,7 +697,7 @@
     aria-modal="true"
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget && closeConfirmDialog()"
+    (click)="$event.target === $event.currentTarget ? closeConfirmDialog() : null"
     (keydown.escape)="closeConfirmDialog()"
   >
     <div class="w-full md:max-w-[460px]">

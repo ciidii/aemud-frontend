@@ -175,7 +175,7 @@
     aria-modal="true"
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget && closeClubModal()"
+    (click)="$event.target === $event.currentTarget ? closeClubModal() : null"
     (keydown.escape)="closeClubModal()"
   >
     <div class="w-full md:max-w-[460px]">
@@ -205,7 +205,7 @@
     aria-modal="true"
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget && closeDeleteConfirm()"
+    (click)="$event.target === $event.currentTarget ? closeDeleteConfirm() : null"
     (keydown.escape)="closeDeleteConfirm()"
   >
     <div class="w-full md:max-w-[440px]">
