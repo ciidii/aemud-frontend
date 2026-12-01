@@ -1,9 +1,10 @@
-import { inject, Injectable } from '@angular/core';
-import { BehaviorSubject, map, tap } from 'rxjs';
-import { MemberHttpService, MemberSegmentsSummary } from './member.http.service';
-import { MemberDataResponse } from '../../../core/models/member-data.model';
-import { MemberSegment, SearchParams } from '../../../core/models/SearchParams';
-import { AemudSection } from '../../../core/models/user.model';
+import {inject, Injectable} from '@angular/core';
+import {BehaviorSubject, map, tap} from 'rxjs';
+import {MemberHttpService, MemberSegmentsSummary} from './member.http.service';
+import {MemberDataResponse} from '../../../core/models/member-data.model';
+import {MemberSegment, SearchParams} from '../../../core/models/SearchParams';
+import {AemudSection} from '../../../core/models/user.model';
+import {AppStateService} from '../../../core/services/app-state.service';
 
 export type SortDirection = 'asc' | 'desc' | '';
 
@@ -48,6 +49,7 @@ export class MemberStateService {
   readonly activeStatusTab$ = this.searchMemberParamsObject$.pipe(map(params => params.status ?? null));
 
   private memberHttpService = inject(MemberHttpService);
+  private appStateService = inject(AppStateService);
   private readonly _paginatedMemberSubject = new BehaviorSubject<MemberDataResponse[]>([]);
   readonly paginatedMembers$ = this._paginatedMemberSubject.asObservable();
 
@@ -86,8 +88,11 @@ export class MemberStateService {
   }
 
   fetchSegmentsSummary() {
-    const currentSection = this._searchMemberParamsObject$.getValue().section ?? null;
-    return this.memberHttpService.getSegmentsSummary(currentSection).pipe(
+    const params = this._searchMemberParamsObject$.getValue();
+    const currentSection = params.section ?? null;
+    const explicitMandatId = params.mandatIds?.length === 1 ? params.mandatIds[0] : null;
+    const activeMandatId = explicitMandatId ?? this.appStateService.getActiveMandatValue()?.id ?? null;
+    return this.memberHttpService.getSegmentsSummary(currentSection, activeMandatId).pipe(
       tap(summary => this._segmentsSummarySubject.next(summary))
     );
   }

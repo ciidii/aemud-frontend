@@ -1,14 +1,6 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  forwardRef,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
-import { LucideCheck, LucideCopy } from '@lucide/angular';
-import { ToastService } from '../../../core/services/toast.service';
+import {ChangeDetectionStrategy, Component, computed, forwardRef, inject, input, signal,} from '@angular/core';
+import {LucideCheck, LucideCopy} from '@lucide/angular';
+import {ToastService} from '../../../core/services/toast.service';
 
 export type UiDescriptionLayout = 'grid' | 'rows';
 export type UiDescriptionColumns = 1 | 2 | 3;

@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { LucideX } from '@lucide/angular';
-import { UiButtonDirective } from '../button/ui-button.directive';
+import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
+import {LucideX} from '@lucide/angular';
+import {UiButtonDirective} from '../button/ui-button.directive';
 
 /**
  * Responsive slide-over drawer: renders from the right on desktop (`>= 768px`)

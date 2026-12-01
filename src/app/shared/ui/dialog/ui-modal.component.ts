@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { UiDialogShellComponent } from './ui-dialog-shell.component';
+import {ChangeDetectionStrategy, Component, computed, input, output} from '@angular/core';
+import {UiDialogShellComponent} from './ui-dialog-shell.component';
 
 export type UiModalSize = 'sm' | 'md' | 'lg' | 'xl';
 

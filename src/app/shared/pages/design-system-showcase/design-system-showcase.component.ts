@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
+import {RouterLink} from '@angular/router';
 import {
   LucideArrowLeft,
   LucideCalendarRange,
@@ -22,8 +22,8 @@ import {
   LucideUser,
   LucideUsers,
 } from '@lucide/angular';
-import { ThemeService } from '../../../core/services/theme.service';
-import { ToastService } from '../../../core/services/toast.service';
+import {ThemeService} from '../../../core/services/theme.service';
+import {ToastService} from '../../../core/services/toast.service';
 import {
   UiAccordionComponent,
   UiAccordionItemComponent,
@@ -60,7 +60,7 @@ import {
   UiTabsComponent,
   UiToolbarComponent,
 } from '../../ui';
-import { DesignSystemDemoDialogComponent } from './design-system-demo-dialog.component';
+import {DesignSystemDemoDialogComponent} from './design-system-demo-dialog.component';
 
 type PreviewViewport = 'desktop' | 'tablet' | 'mobile';
 type ShowcaseSection = 'all' | 'structure' | 'display' | 'foundations' | 'atoms' | 'feedback' | 'patterns';
@@ -128,7 +128,7 @@ type ShowcaseSection = 'all' | 'structure' | 'display' | 'foundations' | 'atoms'
         <div class="max-w-[1400px] mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <a
-              routerLink="/members/list-members"
+              routerLink="/accueil"
               appUiButton
               variant="ghost"
               size="sm"
@@ -194,6 +194,16 @@ type ShowcaseSection = 'all' | 'structure' | 'display' | 'foundations' | 'atoms'
               </button>
             </div>
 
+            <a
+              routerLink="/maquette-ux"
+              appUiButton
+              variant="secondary"
+              size="sm"
+            >
+              <svg lucideTrendingUp [size]="15" />
+              <span class="hidden sm:inline">Maquette UX Bureau</span>
+            </a>
+
             <!-- Theme Preview Toggle -->
             <button
               type="button"
@@ -242,141 +252,197 @@ type ShowcaseSection = 'all' | 'structure' | 'display' | 'foundations' | 'atoms'
                 <app-ui-badge variant="brand" size="sm">app-ui-page-shell</app-ui-badge>
               </div>
 
-              <!-- Maquette vivante utilisant les vrais composants de structure -->
-              <div class="rounded-xl border border-dashed border-line-strong bg-subtle/30 p-3 @md:p-5">
-                <app-ui-page-shell>
-                  <!-- Zone 1 : Header uniforme -->
-                  <app-ui-page-header
-                    page-header
-                    backLink="/members/dashboard"
-                    [breadcrumbs]="demoBreadcrumbs"
-                    title="Annuaire des Membres"
-                    subtitle="Structure type partagée : Fil d'Ariane, Onglets, KPIs, Barre d'outils, Contenu adaptatif et Pied de page."
-                  >
-                    <ng-container title-meta>
-                      <app-ui-badge variant="brand" [dot]="true">148 membres</app-ui-badge>
-                      <app-ui-badge variant="gold">Mandat 2025-2026</app-ui-badge>
-                    </ng-container>
-                    <div actions class="flex items-center gap-2 w-full @md:w-auto">
-                      <button type="button" appUiButton variant="secondary" size="sm">Exporter</button>
-                      <button type="button" appUiButton variant="primary" size="sm" class="flex-1 @md:flex-initial">
-                        <svg lucidePlus [size]="15" />
-                        <span>Nouveau Membre</span>
-                      </button>
+              <!-- Maquette vivante : Zone 0 (Shell Contextuel Section x Mandat) + Page Header Compact + Onglets 2 niveaux -->
+              <div class="rounded-xl border border-dashed border-line-strong bg-subtle/30 overflow-hidden">
+                <!-- Zone 0 : Simulation du Top Header Global (54px) -->
+                <div class="h-[54px] px-3 @md:px-5 bg-surface border-b border-line flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="inline-flex items-center gap-1 h-8 px-2 rounded-md text-xs font-medium text-ink-muted hover:bg-subtle">
+                      <svg lucideArrowLeft [size]="14" />
+                      <span class="hidden @sm:inline">Retour</span>
+                    </span>
+                    <div class="flex items-center gap-1.5 text-xs min-w-0">
+                      <span class="text-ink-muted hidden @sm:inline">Membres</span>
+                      <span class="text-ink-subtle hidden @sm:inline">›</span>
+                      <span class="font-semibold text-ink truncate">
+                        {{ demoSpaceView() === 'stats' ? 'Statistiques' : 'Annuaire' }}
+                      </span>
                     </div>
-                  </app-ui-page-header>
-
-                  <!-- Zone 2 : Onglets de page unifiés ([page-tabs]) -->
-                  <app-ui-tabs
-                    page-tabs
-                    variant="underline"
-                    [navOnly]="true"
-                    [(activeTab)]="demoPageTab"
-                    ariaLabel="Filtres principaux"
-                  >
-                    <app-ui-tab id="all" label="Tous les membres" [badge]="148">
-                      <ng-template appTabIcon><svg lucideUsers [size]="15" /></ng-template>
-                    </app-ui-tab>
-                    <app-ui-tab id="students" label="Étudiants" [badge]="116">
-                      <ng-template appTabIcon><svg lucideCalendarRange [size]="15" /></ng-template>
-                    </app-ui-tab>
-                    <app-ui-tab id="alumni" label="Alumni" [badge]="32">
-                      <ng-template appTabIcon><svg lucideShieldCheck [size]="15" /></ng-template>
-                    </app-ui-tab>
-                  </app-ui-tabs>
-
-                  <!-- Zone 3 : Bandeau KPI uniforme -->
-                  <div page-summary class="grid grid-cols-1 @sm:grid-cols-2 @xl:grid-cols-4 gap-3">
-                    <app-ui-kpi-card
-                      variant="highlight"
-                      label="Total Inscrits"
-                      value="148"
-                      unit="membres"
-                      subtext="Mandat en cours"
-                      trend="+12%"
-                    >
-                      <span kpi-icon class="h-8 w-8 rounded-md bg-white/15 text-gold-300 inline-flex items-center justify-center">
-                        <svg lucideUsers [size]="16" />
-                      </span>
-                    </app-ui-kpi-card>
-
-                    <app-ui-kpi-card
-                      label="Inscriptions Validées"
-                      value="124"
-                      subtext="Sur 148 enregistrés"
-                      trend="83%"
-                      trendTone="positive"
-                    >
-                      <span kpi-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
-                        <svg lucideShieldCheck [size]="16" />
-                      </span>
-                    </app-ui-kpi-card>
-
-                    <app-ui-kpi-card
-                      label="En Attente"
-                      value="14"
-                      subtext="Validation requise"
-                      trend="-3"
-                      trendTone="negative"
-                    />
-
-                    <app-ui-kpi-card
-                      label="Alumni & Anciens"
-                      value="32"
-                      subtext="Recensement actif"
-                      trend="Stable"
-                    />
                   </div>
 
-                  <!-- Zone 3 : Barre d'outils uniforme -->
-                  <app-ui-toolbar page-toolbar>
-                    <div search class="relative">
-                      <svg lucideSearch [size]="16" class="text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        type="search"
-                        placeholder="Rechercher un membre..."
-                        class="w-full h-10 pl-9 pr-3 rounded-md border border-line-strong bg-surface text-ink text-sm focus:outline-none focus:border-brand"
-                      />
-                    </div>
-                    <div filters class="flex items-center gap-1.5">
-                      <app-ui-badge variant="brand">Tous</app-ui-badge>
-                      <app-ui-badge variant="neutral">À jour</app-ui-badge>
-                      <app-ui-badge variant="neutral">En attente</app-ui-badge>
-                    </div>
-                    <button toolbar-actions type="button" appUiButton variant="secondary" size="sm">
-                      <svg lucideSlidersHorizontal [size]="14" />
-                      <span>Filtres (2)</span>
-                    </button>
-                  </app-ui-toolbar>
+                  <!-- Double axe contextuel persistant en listes déroulantes : Section x Mandat -->
+                  <div class="flex items-center gap-2 shrink-0">
+                    <select
+                      aria-label="Contexte de section global"
+                      [value]="demoSectionScope()"
+                      (change)="demoSectionScope.set($any($event.target).value)"
+                      class="h-8 px-2.5 rounded-md border border-line bg-surface text-xs font-semibold text-ink cursor-pointer focus:outline-none focus:border-brand"
+                    >
+                      <option value="GLOBAL">Toutes sections</option>
+                      <option value="MASCULINE">Section Masculine</option>
+                      <option value="FEMININE">Section Féminine</option>
+                    </select>
 
-                  <!-- Zone 4 & 5 : Tableau unifié (Desktop Table + Cartes Mobile + Pagination) -->
-                  <app-ui-data-table
-                    [items]="demoRows"
-                    [columns]="demoColumns"
-                    [selectable]="true"
-                    [selectedIds]="demoSelectedIds()"
-                    [pagination]="{ pageIndex: 1, pageSize: 10, totalItems: 148, totalPages: 15 }"
-                    itemLabel="membres"
-                    (toggleRowSelect)="toggleDemoRow($event)"
-                    (toggleSelectAll)="toggleAllDemoRows()"
-                    (clearSelection)="demoSelectedIds.set([])"
-                  >
-                    <ng-template appTableCell="name" let-row>
-                      <div class="flex items-center gap-2.5">
-                        <app-ui-avatar [name]="row.name" size="sm" />
-                        <div class="min-w-0">
-                          <div class="font-display text-sm font-bold text-ink truncate">{{ row.name }}</div>
-                          <div class="text-xs text-ink-muted truncate">{{ row.faculty }}</div>
-                        </div>
+                    <span class="hidden @md:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-line bg-surface text-xs font-semibold text-ink">
+                      <svg lucideCalendarRange [size]="14" class="text-brand" />
+                      <span>2025-2026</span>
+                    </span>
+                  </div>
+                </div>
+
+                <div class="p-3 @md:p-5">
+                  <app-ui-page-shell>
+                    <!-- Zone 1 : Page Header Compact (1 ligne + tooltip sous-titre + vues N1/actions) -->
+                    <app-ui-page-header
+                      page-header
+                      variant="compact"
+                      title="Répertoire des Membres"
+                      subtitle="Consultez et pilotez vos adhérents par segment métier : étudiants, encaissements et alumni."
+                    >
+                      <ng-container title-meta>
+                        <app-ui-badge variant="brand" [dot]="true">{{ filteredDemoRows().length }} membres</app-ui-badge>
+                        @if (demoSectionScope() !== 'GLOBAL') {
+                          <app-ui-badge variant="info" size="sm">
+                            {{ demoSectionScope() === 'MASCULINE' ? 'Section Masculine' : 'Section Féminine' }}
+                          </app-ui-badge>
+                        }
+                      </ng-container>
+
+                      <div actions class="flex flex-wrap items-center gap-2 w-full @md:w-auto">
+                        <button type="button" appUiButton variant="secondary" size="sm">Exporter</button>
+                        <button type="button" appUiButton variant="primary" size="sm" class="flex-1 @md:flex-initial">
+                          <svg lucidePlus [size]="15" />
+                          <span>Enrôler / Réinscrire</span>
+                        </button>
                       </div>
-                    </ng-template>
-                    <ng-template appTableCell="status" let-row>
-                      <app-ui-badge [variant]="row.status === 'À jour' ? 'success' : 'warning'" [dot]="true" size="sm">
-                        {{ row.status }}
-                      </app-ui-badge>
-                    </ng-template>
-                  </app-ui-data-table>
-                </app-ui-page-shell>
+                    </app-ui-page-header>
+
+                    <!-- Zone 2A : Onglets Niveau 1 (Vues de l'espace : Underline) -->
+                    <div page-tabs class="flex flex-col gap-3">
+                      <app-ui-tabs
+                        variant="underline"
+                        [navOnly]="true"
+                        [(activeTab)]="demoSpaceView"
+                        ariaLabel="Vues de l'espace Membres (Niveau 1)"
+                      >
+                        <app-ui-tab id="directory" label="Annuaire">
+                          <ng-template appTabIcon><svg lucideUsers [size]="15" /></ng-template>
+                        </app-ui-tab>
+                        <app-ui-tab id="stats" label="Statistiques">
+                          <ng-template appTabIcon><svg lucideTrendingUp [size]="15" /></ng-template>
+                        </app-ui-tab>
+                      </app-ui-tabs>
+
+                      <!-- Zone 2B : Onglets Niveau 2 (Segmentation métier : Pills, jamais double underline) -->
+                      @if (demoSpaceView() === 'directory') {
+                        <app-ui-tabs
+                          variant="pills"
+                          size="sm"
+                          [navOnly]="true"
+                          [(activeTab)]="demoPageTab"
+                          ariaLabel="Segments métier (Niveau 2)"
+                        >
+                          <app-ui-tab id="all" label="Répertoire complet" [badge]="filteredDemoRows().length" />
+                          <app-ui-tab id="students" label="Étudiants Actifs" [badge]="filteredDemoRows().length" />
+                          <app-ui-tab id="unpaid" label="À encaisser" [badge]="1" />
+                          <app-ui-tab id="alumni" label="Réseau Alumni" [badge]="0" />
+                        </app-ui-tabs>
+                      }
+                    </div>
+
+                    @if (demoSpaceView() === 'stats') {
+                      <!-- Zone 3 : Bandeau KPI uniforme -->
+                      <div page-summary class="grid grid-cols-1 @sm:grid-cols-2 @xl:grid-cols-4 gap-3">
+                        <app-ui-kpi-card
+                          variant="highlight"
+                          label="Total Inscrits"
+                          [value]="'' + filteredDemoRows().length"
+                          unit="membres"
+                          subtext="Mandat 2025-2026"
+                          trend="+12%"
+                        >
+                          <span kpi-icon class="h-8 w-8 rounded-md bg-white/15 text-gold-300 inline-flex items-center justify-center">
+                            <svg lucideUsers [size]="16" />
+                          </span>
+                        </app-ui-kpi-card>
+
+                        <app-ui-kpi-card
+                          label="Inscriptions Validées"
+                          value="2"
+                          subtext="Cotisation à jour"
+                          trend="67%"
+                          trendTone="positive"
+                        >
+                          <span kpi-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+                            <svg lucideShieldCheck [size]="16" />
+                          </span>
+                        </app-ui-kpi-card>
+
+                        <app-ui-kpi-card
+                          label="À encaisser"
+                          value="1"
+                          subtext="Relance recommandée"
+                          trend="-1"
+                          trendTone="negative"
+                        />
+
+                        <app-ui-kpi-card
+                          label="Section active"
+                          [value]="demoSectionScope() === 'GLOBAL' ? 'Global' : demoSectionScope() === 'MASCULINE' ? 'Masculine' : 'Féminine'"
+                          subtext="Synchronisé avec Zone 0"
+                        />
+                      </div>
+                    }
+
+                    @if (demoSpaceView() === 'directory') {
+                      <!-- Zone 4 : Barre d'outils uniforme -->
+                      <app-ui-toolbar page-toolbar>
+                        <div search class="relative">
+                          <svg lucideSearch [size]="16" class="text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            type="search"
+                            placeholder="Rechercher un membre..."
+                            class="w-full h-10 pl-9 pr-3 rounded-md border border-line-strong bg-surface text-ink text-sm focus:outline-none focus:border-brand"
+                          />
+                        </div>
+                        <button toolbar-actions type="button" appUiButton variant="secondary" size="sm" (click)="isDemoDrawerOpen.set(true)">
+                          <svg lucideSlidersHorizontal [size]="14" />
+                          <span>Filtres</span>
+                        </button>
+                      </app-ui-toolbar>
+                    }
+
+                    @if (demoSpaceView() === 'directory') {
+                      <!-- Zone 5 : Tableau unifié (Desktop Table + Cartes Mobile + Pagination) -->
+                      <app-ui-data-table
+                        [items]="filteredDemoRows()"
+                        [columns]="demoColumns"
+                        [selectable]="true"
+                        [selectedIds]="demoSelectedIds()"
+                        [pagination]="{ pageIndex: 1, pageSize: 10, totalItems: filteredDemoRows().length, totalPages: 1 }"
+                        itemLabel="membres"
+                        (toggleRowSelect)="toggleDemoRow($event)"
+                        (toggleSelectAll)="toggleAllDemoRows()"
+                        (clearSelection)="demoSelectedIds.set([])"
+                      >
+                        <ng-template appTableCell="name" let-row>
+                          <div class="flex items-center gap-2.5">
+                            <app-ui-avatar [name]="row.name" size="sm" />
+                            <div class="min-w-0">
+                              <div class="font-display text-sm font-bold text-ink truncate">{{ row.name }}</div>
+                              <div class="text-xs text-ink-muted truncate">{{ row.faculty }}</div>
+                            </div>
+                          </div>
+                        </ng-template>
+                        <ng-template appTableCell="status" let-row>
+                          <app-ui-badge [variant]="row.status === 'À jour' ? 'success' : 'warning'" [dot]="true" size="sm">
+                            {{ row.status }}
+                          </app-ui-badge>
+                        </ng-template>
+                      </app-ui-data-table>
+                    }
+                  </app-ui-page-shell>
+                </div>
               </div>
 
               <!-- Aperçu dédié : Variantes d'Onglets -->
@@ -826,7 +892,7 @@ type ShowcaseSection = 'all' | 'structure' | 'display' | 'foundations' | 'atoms'
     </div>
   `,
 })
-export class DesignSystemShowcaseComponent {
+export class  DesignSystemShowcaseComponent {
   readonly themeService = inject(ThemeService);
   readonly toast = inject(ToastService);
   private readonly dialogService = inject(UiDialogService);
@@ -834,6 +900,8 @@ export class DesignSystemShowcaseComponent {
   readonly isSimulatingLoad = signal(false);
   readonly viewport = signal<PreviewViewport>('desktop');
   readonly activeSection = signal<string>('all');
+  readonly demoSectionScope = signal<'GLOBAL' | 'MASCULINE' | 'FEMININE'>('GLOBAL');
+  readonly demoSpaceView = signal<string>('directory');
   readonly demoPageTab = signal<string>('all');
   readonly demoTabsUnderline = signal<string>('profil');
   readonly demoTabsSegmented = signal<string>('month');
@@ -857,9 +925,16 @@ export class DesignSystemShowcaseComponent {
   ];
 
   readonly demoRows = [
-    { id: '1', name: 'Fatou Diagne', faculty: 'Master 2 Info • UCAD', phone: '+221 77 123 45 67', status: 'À jour' },
-    { id: '2', name: 'Ibrahima Fall', faculty: 'Licence 3 Droit • UCAD', phone: '+221 78 456 12 89', status: 'Partiel' },
+    { id: '1', name: 'Fatou Diagne', section: 'FEMININE' as const, faculty: 'Master 2 Info • UCAD', phone: '+221 77 123 45 67', status: 'À jour' },
+    { id: '2', name: 'Ibrahima Fall', section: 'MASCULINE' as const, faculty: 'Licence 3 Droit • UCAD', phone: '+221 78 456 12 89', status: 'Partiel' },
+    { id: '3', name: 'Awa Ndiaye', section: 'FEMININE' as const, faculty: 'Licence 2 Médecine • UCAD', phone: '+221 76 987 65 43', status: 'À jour' },
   ];
+
+  readonly filteredDemoRows = computed(() => {
+    const sec = this.demoSectionScope();
+    if (sec === 'GLOBAL') return this.demoRows;
+    return this.demoRows.filter(row => row.section === sec);
+  });
 
   toggleDemoRow(id: string): void {
     this.demoSelectedIds.update(ids =>

@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { LucideCircleX, LucideRefreshCw } from '@lucide/angular';
-import { UiButtonDirective } from '../button/ui-button.directive';
+import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
+import {LucideCircleX, LucideRefreshCw} from '@lucide/angular';
+import {UiButtonDirective} from '../button/ui-button.directive';
 
 @Component({
   selector: 'app-ui-error-state',

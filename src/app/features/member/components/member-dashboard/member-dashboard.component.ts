@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import {ChangeDetectionStrategy, Component, DestroyRef, effect, inject, OnDestroy, OnInit, signal} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {Router, RouterLink} from '@angular/router';
 import {
   LucideArrowRight,
   LucideAward,
@@ -12,12 +12,13 @@ import {
   LucideUserPlus,
   LucideUsers,
 } from '@lucide/angular';
-import { catchError, forkJoin, of } from 'rxjs';
-import { MemberDataResponse } from '../../../../core/models/member-data.model';
-import { SearchParams } from '../../../../core/models/SearchParams';
-import { AppStateService } from '../../../../core/services/app-state.service';
-import { FormReferentialsService } from '../../../../core/services/form-referentials.service';
-import { ToastService } from '../../../../core/services/toast.service';
+import {catchError, forkJoin, of} from 'rxjs';
+import {MemberDataResponse} from '../../../../core/models/member-data.model';
+import {SearchParams} from '../../../../core/models/SearchParams';
+import {AppStateService} from '../../../../core/services/app-state.service';
+import {FormReferentialsService} from '../../../../core/services/form-referentials.service';
+import {SessionService} from '../../../../core/services/session.service';
+import {ToastService} from '../../../../core/services/toast.service';
 import {
   UiAvatarComponent,
   UiBadgeComponent,
@@ -33,13 +34,15 @@ import {
   UiTableColumn,
   UiTableMobileCardDirective,
 } from '../../../../shared/ui';
-import { PeriodeMandatDto } from '../../../configuration/periode-mandat/models/periode-mandat.model';
-import { MemberHttpService } from '../../services/member.http.service';
+import {PeriodeMandatDto} from '../../../configuration/periode-mandat/models/periode-mandat.model';
+import {MemberHttpService} from '../../services/member.http.service';
+import {MemberSpaceNavComponent} from '../member-space-nav/member-space-nav.component';
 
 @Component({
   selector: 'app-member-dashboard',
   imports: [
     RouterLink,
+    MemberSpaceNavComponent,
     UiPageShellComponent,
     UiPageHeaderComponent,
     UiKpiCardComponent,
@@ -64,7 +67,7 @@ import { MemberHttpService } from '../../services/member.http.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './member-dashboard.component.css',
 })
-export class MemberDashboardComponent implements OnInit {
+export class MemberDashboardComponent implements OnInit, OnDestroy {
   readonly isLoading = signal(true);
   readonly errorMessage = signal<string | null>(null);
 
@@ -76,7 +79,8 @@ export class MemberDashboardComponent implements OnInit {
   readonly activeMandat = signal<PeriodeMandatDto | null>(null);
 
   readonly breadcrumbs: UiBreadcrumbItem[] = [
-    { label: 'Tableau de bord' },
+    { label: 'Membres', link: '/members/list-members' },
+    { label: 'Statistiques' },
   ];
 
   readonly columns: UiTableColumn[] = [
@@ -88,25 +92,49 @@ export class MemberDashboardComponent implements OnInit {
   private readonly memberHttpService = inject(MemberHttpService);
   private readonly formReferentialsService = inject(FormReferentialsService);
   private readonly appStateService = inject(AppStateService);
+  private readonly sessionService = inject(SessionService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly canCreateMember = this.sessionService.canCreateMember();
+  readonly canAccessConfigurations = this.sessionService.canAccessConfigurations();
+
+  private initialized = false;
+
+  constructor() {
+    effect(() => {
+      this.appStateService.restrictedSection();
+      if (this.initialized) {
+        this.loadDashboard();
+      }
+    });
+  }
+
   ngOnInit(): void {
+    this.initialized = true;
     this.appStateService.activeMandat$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(m => this.activeMandat.set(m));
     this.loadDashboard();
   }
 
+  ngOnDestroy(): void {
+    this.appStateService.clearHeaderPageContext();
+  }
+
   loadDashboard(): void {
     this.isLoading.set(true);
     this.errorMessage.set(null);
+    const section = this.sessionService.isGlobalScope()
+      ? this.appStateService.restrictedSection()
+      : this.sessionService.getRestrictedSection();
 
     const baseSearch = (overrides: Partial<SearchParams>): SearchParams => ({
       page: 1,
       rpp: 1,
       keyword: null,
+      section,
       status: null,
       club: [],
       commission: [],
@@ -128,7 +156,11 @@ export class MemberDashboardComponent implements OnInit {
       referentials: this.formReferentialsService.getFormReferentials().pipe(catchError(() => of(null))),
     }).subscribe({
       next: ({ all, active, alumni, referentials }) => {
-        this.totalMembers.set(all.records || 0);
+        const total = all.records || 0;
+        this.totalMembers.set(total);
+        this.appStateService.setHeaderPageContext({
+          countLabel: `${total} membre${total > 1 ? 's' : ''}`,
+        });
         this.recentMembers.set(all.items || []);
         this.activeStudents.set(active.records || 0);
         this.alumniCount.set(alumni.records || 0);

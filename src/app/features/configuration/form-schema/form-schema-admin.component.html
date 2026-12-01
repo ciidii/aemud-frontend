@@ -10,369 +10,497 @@
 } @else if (loadError()) {
   <app-ui-error-state [message]="loadError()!" (retry)="loadSchema()" />
 } @else if (schema(); as currentSchema) {
-  <app-ui-section
-    title="Formulaire d'Inscription"
-    subtitle="Organisez les sections, ajoutez des questions personnalisées et adaptez le parcours."
-    surface="plain"
-    [divided]="true"
-  >
-    <span section-icon class="h-9 w-9 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
-      <svg lucideSlidersHorizontal [size]="18" />
-    </span>
+  <div class="flex flex-col gap-4">
+    <!-- Barre Studio compacte : Mode Éditeur / Aperçu + Outils -->
+    <div class="rounded-lg border border-line bg-surface p-3 shadow-ds-xs flex flex-col gap-3 @lg:flex-row @lg:items-center @lg:justify-between">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div
+          role="group"
+          aria-label="Mode d'affichage du formulaire"
+          class="inline-flex items-center rounded-lg border border-line bg-subtle p-1 gap-1"
+        >
+          <button
+            type="button"
+            (click)="setViewMode('editor')"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border-0 transition-colors cursor-pointer whitespace-nowrap"
+            [class]="
+              viewMode() === 'editor'
+                ? 'bg-surface text-brand shadow-ds-xs'
+                : 'bg-transparent text-ink-muted hover:text-ink'
+            "
+          >
+            <svg lucideLayers [size]="14" />
+            <span>Éditeur par sections</span>
+          </button>
 
-    <ng-container section-meta>
-      <app-ui-badge variant="info" size="sm">v{{ currentSchema.version }}</app-ui-badge>
-      <app-ui-badge variant="neutral" size="sm">{{ currentSchema.groups.length }} sections</app-ui-badge>
-    </ng-container>
+          <button
+            type="button"
+            (click)="setViewMode('preview')"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border-0 transition-colors cursor-pointer whitespace-nowrap"
+            [class]="
+              viewMode() === 'preview'
+                ? 'bg-surface text-brand shadow-ds-xs'
+                : 'bg-transparent text-ink-muted hover:text-ink'
+            "
+          >
+            <svg lucideEye [size]="14" />
+            <span>Aperçu en direct</span>
+          </button>
+        </div>
 
-    <div section-actions class="flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        appUiButton
-        variant="danger-soft"
-        size="sm"
-        [disabled]="isSaving()"
-        (click)="requestResetToDefault()"
-        title="Restaurer le schéma initial officiel"
-      >
-        <svg lucideRotateCcw [size]="14" />
-        <span>Réinitialiser</span>
-      </button>
+        <app-ui-badge variant="info" size="sm">v{{ currentSchema.version }}</app-ui-badge>
+        <span class="text-xs text-ink-muted whitespace-nowrap">
+          {{ currentSchema.groups.length }} section{{ currentSchema.groups.length > 1 ? 's' : '' }}
+          · {{ totalFieldsCount() }} champ{{ totalFieldsCount() > 1 ? 's' : '' }}
+        </span>
+      </div>
 
-      <button type="button" appUiButton variant="secondary" size="sm" (click)="openPreviewModal()">
-        <svg lucideEye [size]="14" />
-        <span>Aperçu</span>
-      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        @if (viewMode() === 'editor' && canUpdate()) {
+          <button type="button" appUiButton variant="secondary" size="sm" (click)="openAddGroupModal()">
+            <svg lucideFolderPlus [size]="14" />
+            <span>Nouvelle section</span>
+          </button>
+        }
 
-      <button type="button" appUiButton variant="secondary" size="sm" (click)="openAddGroupModal()">
-        <svg lucideFolderPlus [size]="14" />
-        <span>Nouvelle Section</span>
-      </button>
-
-      <button type="button" appUiButton variant="secondary" size="sm" (click)="openAddFieldModal()">
-        <svg lucidePlus [size]="14" />
-        <span>Nouveau Champ</span>
-      </button>
-
-      <button
-        type="button"
-        appUiButton
-        variant="primary"
-        size="sm"
-        [loading]="isSaving()"
-        (click)="saveSchema()"
-      >
-        <svg lucideCloudUpload [size]="14" />
-        <span>Enregistrer</span>
-      </button>
+        @if (canReset()) {
+          <button
+            type="button"
+            appUiButton
+            variant="danger-soft"
+            size="sm"
+            [disabled]="isSaving()"
+            (click)="requestResetToDefault()"
+            title="Restaurer le schéma initial officiel"
+          >
+            <svg lucideRotateCcw [size]="14" />
+            <span>Réinitialiser (usine)</span>
+          </button>
+        }
+      </div>
     </div>
 
-    <!-- Sections en Accordéon Unifié -->
-    <app-ui-accordion variant="separated" [multiple]="false">
-      @for (group of currentSchema.groups; track group.code; let gIdx = $index) {
-        @let groupActive = isGroupActive(group);
-        <app-ui-accordion-item
-          [title]="group.title"
-          [subtitle]="group.description || ''"
-          [badge]="group.fields.length + ' champs'"
-          [expanded]="gIdx === 0"
+    @if (hasUnsavedChanges() && canUpdate()) {
+      <app-ui-callout tone="warning" title="Modifications en attente de publication">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <span>
+            Vos changements de sections ou champs ne seront appliqués à l'enrôlement qu'après
+            enregistrement.
+          </span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              appUiButton
+              variant="secondary"
+              size="sm"
+              [disabled]="isSaving()"
+              (click)="discardChanges()"
+            >
+              <span>Annuler</span>
+            </button>
+            <button
+              type="button"
+              appUiButton
+              variant="primary"
+              size="sm"
+              [loading]="isSaving()"
+              (click)="saveSchema()"
+            >
+              <svg lucideCloudUpload [size]="14" />
+              <span>Enregistrer</span>
+            </button>
+          </div>
+        </div>
+      </app-ui-callout>
+    }
+
+    @if (viewMode() === 'editor') {
+      @if (currentSchema.groups.length === 0) {
+        <app-ui-empty-state
+          title="Aucune section dans ce formulaire"
+          description="Créez une première section pour structurer les questions du formulaire."
         >
-          <div accordion-leading class="flex items-center gap-1.5">
-            <span
-              class="h-2.5 w-2.5 rounded-full shrink-0"
-              [class.bg-brand]="groupActive"
-              [class.bg-line-strong]="!groupActive"
-              [attr.aria-label]="groupActive ? 'Section active' : 'Section désactivée'"
-            ></span>
-
-            <div class="inline-flex items-center border border-line rounded-md overflow-hidden bg-surface">
-              <button
-                type="button"
-                class="h-7 w-7 inline-flex items-center justify-center text-ink-muted hover:bg-subtle hover:text-ink disabled:opacity-35 disabled:cursor-not-allowed bg-transparent border-0 cursor-pointer"
-                [disabled]="gIdx === 0"
-                (click)="moveGroup(gIdx, -1)"
-                title="Monter cette section"
-                aria-label="Monter cette section"
-              >
-                <svg lucideArrowUp [size]="13" />
-              </button>
-              <button
-                type="button"
-                class="h-7 w-7 inline-flex items-center justify-center text-ink-muted hover:bg-subtle hover:text-ink disabled:opacity-35 disabled:cursor-not-allowed bg-transparent border-0 border-l border-line cursor-pointer"
-                [disabled]="gIdx === currentSchema.groups.length - 1"
-                (click)="moveGroup(gIdx, 1)"
-                title="Descendre cette section"
-                aria-label="Descendre cette section"
-              >
-                <svg lucideArrowDown [size]="13" />
-              </button>
-            </div>
-          </div>
-
-          <div accordion-actions class="flex items-center gap-1.5">
-            @if (group.visibilityCondition) {
-              <app-ui-badge variant="warning" size="sm" class="hidden @md:inline-flex">
-                {{ getVisibilityConditionLabel(group.visibilityCondition) }}
-              </app-ui-badge>
-            }
-
+          @if (canUpdate()) {
             <button
+              actions
               type="button"
               appUiButton
-              variant="ghost"
-              size="icon"
-              (click)="openEditGroupModal(group)"
-              title="Modifier le nom ou la visibilité de la section"
-              aria-label="Modifier la section"
+              variant="primary"
+              size="sm"
+              (click)="openAddGroupModal()"
             >
-              <svg lucidePencil [size]="14" />
+              <svg lucideFolderPlus [size]="14" />
+              <span>Nouvelle section</span>
             </button>
-
-            <button
-              type="button"
-              appUiButton
-              variant="danger-soft"
-              size="icon"
-              [disabled]="isCoreGroup(group)"
-              (click)="requestDeleteGroup(group)"
-              [title]="
-                isCoreGroup(group)
-                  ? 'Les sections contenant des champs système ne peuvent pas être supprimées'
-                  : 'Supprimer cette section'
-              "
-              aria-label="Supprimer la section"
+          }
+        </app-ui-empty-state>
+      } @else {
+        <!-- Onglets = Sections réelles du formulaire -->
+        <app-ui-tabs
+          [activeTab]="activeGroupCode()"
+          (activeTabChange)="onGroupTabChange($event)"
+          variant="underline"
+          ariaLabel="Sections du formulaire d'inscription"
+        >
+          @for (group of currentSchema.groups; track group.code; let gIdx = $index) {
+            @let groupActive = isGroupActive(group);
+            <app-ui-tab
+              [id]="group.code"
+              [label]="gIdx + 1 + '. ' + group.title"
+              [badge]="group.fields.length"
             >
-              <svg lucideTrash2 [size]="14" />
-            </button>
-
-            <label
-              class="inline-flex items-center cursor-pointer ml-1"
-              [title]="groupActive ? 'Désactiver cette section' : 'Activer cette section'"
-            >
-              <input
-                type="checkbox"
-                class="h-4 w-4 rounded border-line-strong accent-teal-600 cursor-pointer"
-                [checked]="groupActive"
-                (change)="onGroupActiveToggle(group.code, $event)"
-                [attr.aria-label]="'Activer la section ' + group.title"
-              />
-            </label>
-          </div>
-
-          <!-- Contenu de la Section : Questions / Champs -->
-          @if (group.fields.length === 0) {
-            <app-ui-empty-state
-              title="Aucune question dans cette section"
-              description="Ajoutez un premier champ personnalisé pour cette section."
-            >
-              <button
-                actions
-                type="button"
-                appUiButton
-                variant="secondary"
-                size="sm"
-                (click)="openAddFieldModal(group.code)"
-              >
-                <svg lucidePlus [size]="14" />
-                <span>Ajouter un champ</span>
-              </button>
-            </app-ui-empty-state>
-          } @else {
-            <!-- Vue Tableau Desktop -->
-            <div class="hidden @md:block overflow-x-auto rounded-md border border-line bg-surface">
-              <table class="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr class="border-b border-line bg-subtle text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                    <th class="py-2.5 pl-3 pr-2 w-20">Ordre</th>
-                    <th class="py-2.5 px-3">Question / Champ</th>
-                    <th class="py-2.5 px-3">Catégorie</th>
-                    <th class="py-2.5 px-3">Type</th>
-                    <th class="py-2.5 px-3">Obligation</th>
-                    <th class="py-2.5 pl-3 pr-3 text-right w-24">Actions</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-line">
-                  @for (field of group.fields; track field.key; let fIdx = $index) {
-                    <tr class="hover:bg-subtle/40 transition-colors">
-                      <td class="py-2.5 pl-3 pr-2">
-                        <div class="inline-flex items-center border border-line rounded overflow-hidden bg-surface">
-                          <button
-                            type="button"
-                            class="h-7 w-7 inline-flex items-center justify-center text-ink-muted hover:bg-subtle disabled:opacity-35 bg-transparent border-0 cursor-pointer"
-                            [disabled]="fIdx === 0"
-                            (click)="moveField(group.code, fIdx, -1)"
-                            title="Monter"
-                            aria-label="Monter la question"
-                          >
-                            <svg lucideArrowUp [size]="12" />
-                          </button>
-                          <button
-                            type="button"
-                            class="h-7 w-7 inline-flex items-center justify-center text-ink-muted hover:bg-subtle disabled:opacity-35 bg-transparent border-0 border-l border-line cursor-pointer"
-                            [disabled]="fIdx === group.fields.length - 1"
-                            (click)="moveField(group.code, fIdx, 1)"
-                            title="Descendre"
-                            aria-label="Descendre la question"
-                          >
-                            <svg lucideArrowDown [size]="12" />
-                          </button>
-                        </div>
-                      </td>
-
-                      <td class="py-2.5 px-3">
-                        <div class="font-semibold text-sm text-ink">{{ field.label }}</div>
-                        @if (field.placeholder) {
-                          <div class="text-xs text-ink-muted">Ex : {{ field.placeholder }}</div>
-                        }
-                      </td>
-
-                      <td class="py-2.5 px-3">
-                        <app-ui-badge [variant]="getCategoryBadgeVariant(field.category)" size="sm">
-                          {{ getCategoryLabel(field.category) }}
+              <div class="flex flex-col gap-4">
+                <!-- Carte d'en-tête & actions de la section active -->
+                <div class="rounded-lg border border-line bg-surface p-4 shadow-ds-xs flex flex-col gap-3 @lg:flex-row @lg:items-center @lg:justify-between">
+                  <div class="min-w-0 flex flex-col gap-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span
+                        class="h-2.5 w-2.5 rounded-full shrink-0"
+                        [class.bg-brand]="groupActive"
+                        [class.bg-line-strong]="!groupActive"
+                        [title]="groupActive ? 'Section visible' : 'Section masquée'"
+                      ></span>
+                      <h2 class="font-display text-base font-bold text-ink m-0">
+                        {{ group.title }}
+                      </h2>
+                      <app-ui-badge [variant]="groupActive ? 'success' : 'neutral'" size="sm">
+                        {{ groupActive ? 'Visible' : 'Masquée' }}
+                      </app-ui-badge>
+                      @if (group.visibilityCondition) {
+                        <app-ui-badge variant="warning" size="sm">
+                          {{ getVisibilityConditionLabel(group.visibilityCondition) }}
                         </app-ui-badge>
-                      </td>
-
-                      <td class="py-2.5 px-3">
-                        <app-ui-badge variant="neutral" size="sm">
-                          {{ getTypeLabel(field.type) }}
-                        </app-ui-badge>
-                        @if (field.options?.length) {
-                          <div class="text-[11px] text-ink-muted mt-0.5">
-                            {{ field.options!.length }} choix
-                          </div>
-                        }
-                      </td>
-
-                      <td class="py-2.5 px-3">
-                        <app-ui-badge [variant]="isFieldMandatory(field) ? 'danger' : 'neutral'" size="sm">
-                          {{ isFieldMandatory(field) ? 'Obligatoire' : 'Facultatif' }}
-                        </app-ui-badge>
-                      </td>
-
-                      <td class="py-2.5 pl-3 pr-3 text-right">
-                        <div class="inline-flex items-center justify-end gap-1">
-                          <button
-                            type="button"
-                            appUiButton
-                            variant="ghost"
-                            size="icon"
-                            title="Modifier le champ"
-                            aria-label="Modifier le champ"
-                            (click)="openEditFieldModal(group.code, field)"
-                          >
-                            <svg lucidePencil [size]="14" />
-                          </button>
-                          <button
-                            type="button"
-                            appUiButton
-                            variant="danger-soft"
-                            size="icon"
-                            [disabled]="field.category === 'CORE'"
-                            (click)="requestDeleteField(group, field)"
-                            [title]="
-                              field.category === 'CORE'
-                                ? 'Les champs Système indispensables ne peuvent pas être supprimés'
-                                : 'Supprimer'
-                            "
-                            aria-label="Supprimer le champ"
-                          >
-                            <svg lucideTrash2 [size]="14" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-
-            <!-- Vue Mobile -->
-            <div class="@md:hidden flex flex-col gap-2">
-              @for (field of group.fields; track field.key; let fIdx = $index) {
-                <div class="rounded-md border border-line bg-surface p-3 flex flex-col gap-2">
-                  <div class="flex items-start justify-between gap-2">
-                    <div class="min-w-0">
-                      <div class="font-semibold text-sm text-ink">{{ field.label }}</div>
-                      @if (field.placeholder) {
-                        <div class="text-xs text-ink-muted">Ex : {{ field.placeholder }}</div>
                       }
                     </div>
-                    <div class="flex items-center gap-1 shrink-0">
+                    @if (group.description) {
+                      <p class="text-xs text-ink-muted m-0">{{ group.description }}</p>
+                    }
+                  </div>
+
+                  @if (canUpdate()) {
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                      <div
+                        class="inline-flex items-center border border-line rounded-md overflow-hidden bg-surface"
+                        title="Réordonner la section"
+                      >
+                        <button
+                          type="button"
+                          class="h-8 w-8 inline-flex items-center justify-center text-ink-muted hover:bg-subtle hover:text-ink disabled:opacity-35 disabled:cursor-not-allowed bg-transparent border-0 cursor-pointer"
+                          [disabled]="gIdx === 0"
+                          (click)="moveGroup(gIdx, -1)"
+                          title="Déplacer vers la gauche"
+                          aria-label="Déplacer la section vers la gauche"
+                        >
+                          <svg lucideArrowLeft [size]="14" />
+                        </button>
+                        <button
+                          type="button"
+                          class="h-8 w-8 inline-flex items-center justify-center text-ink-muted hover:bg-subtle hover:text-ink disabled:opacity-35 disabled:cursor-not-allowed bg-transparent border-0 border-l border-line cursor-pointer"
+                          [disabled]="gIdx === currentSchema.groups.length - 1"
+                          (click)="moveGroup(gIdx, 1)"
+                          title="Déplacer vers la droite"
+                          aria-label="Déplacer la section vers la droite"
+                        >
+                          <svg lucideArrowRight [size]="14" />
+                        </button>
+                      </div>
+
+                      <label
+                        class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-md border border-line bg-subtle/50 text-xs font-medium text-ink cursor-pointer"
+                        [title]="groupActive ? 'Désactiver cette section' : 'Activer cette section'"
+                      >
+                        <input
+                          type="checkbox"
+                          class="h-3.5 w-3.5 rounded border-line-strong accent-teal-600 cursor-pointer"
+                          [checked]="groupActive"
+                          (change)="onGroupActiveToggle(group.code, $event)"
+                        />
+                        <span>Active</span>
+                      </label>
+
                       <button
                         type="button"
                         appUiButton
                         variant="ghost"
                         size="icon"
-                        aria-label="Modifier le champ"
-                        (click)="openEditFieldModal(group.code, field)"
+                        (click)="openEditGroupModal(group)"
+                        title="Modifier le nom ou la visibilité de la section"
+                        aria-label="Modifier la section"
                       >
                         <svg lucidePencil [size]="14" />
                       </button>
+
                       <button
                         type="button"
                         appUiButton
                         variant="danger-soft"
                         size="icon"
-                        [disabled]="field.category === 'CORE'"
-                        aria-label="Supprimer le champ"
-                        (click)="requestDeleteField(group, field)"
+                        [disabled]="isCoreGroup(group)"
+                        (click)="requestDeleteGroup(group)"
+                        [title]="
+                          isCoreGroup(group)
+                            ? 'Les sections contenant des champs système ne peuvent pas être supprimées'
+                            : 'Supprimer cette section'
+                        "
+                        aria-label="Supprimer la section"
                       >
                         <svg lucideTrash2 [size]="14" />
                       </button>
-                    </div>
-                  </div>
-                  <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
-                    <div class="flex flex-wrap items-center gap-1">
-                      <app-ui-badge [variant]="getCategoryBadgeVariant(field.category)" size="sm">
-                        {{ getCategoryLabel(field.category) }}
-                      </app-ui-badge>
-                      <app-ui-badge variant="neutral" size="sm">{{ getTypeLabel(field.type) }}</app-ui-badge>
-                      <app-ui-badge [variant]="isFieldMandatory(field) ? 'danger' : 'neutral'" size="sm">
-                        {{ isFieldMandatory(field) ? 'Obligatoire' : 'Facultatif' }}
-                      </app-ui-badge>
-                    </div>
-                    <div class="inline-flex items-center border border-line rounded overflow-hidden">
-                      <button
-                        type="button"
-                        class="h-7 w-7 inline-flex items-center justify-center text-ink-muted disabled:opacity-35 bg-transparent border-0 cursor-pointer"
-                        [disabled]="fIdx === 0"
-                        (click)="moveField(group.code, fIdx, -1)"
-                        aria-label="Monter"
-                      >
-                        <svg lucideArrowUp [size]="12" />
-                      </button>
-                      <button
-                        type="button"
-                        class="h-7 w-7 inline-flex items-center justify-center text-ink-muted disabled:opacity-35 bg-transparent border-0 border-l border-line cursor-pointer"
-                        [disabled]="fIdx === group.fields.length - 1"
-                        (click)="moveField(group.code, fIdx, 1)"
-                        aria-label="Descendre"
-                      >
-                        <svg lucideArrowDown [size]="12" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              }
-            </div>
 
-            <div class="mt-3 flex justify-end">
-              <button
-                type="button"
-                appUiButton
-                variant="secondary"
-                size="sm"
-                (click)="openAddFieldModal(group.code)"
-              >
-                <svg lucidePlus [size]="14" />
-                <span>Ajouter un champ dans cette section</span>
-              </button>
-            </div>
+                      <button
+                        type="button"
+                        appUiButton
+                        variant="primary"
+                        size="sm"
+                        (click)="openAddFieldModal(group.code)"
+                      >
+                        <svg lucidePlus [size]="14" />
+                        <span>Ajouter un champ</span>
+                      </button>
+                    </div>
+                  }
+                </div>
+
+                <!-- Contenu de la Section : Questions / Champs -->
+                @if (group.fields.length === 0) {
+                  <app-ui-empty-state
+                    title="Aucune question dans cette section"
+                    description="Ajoutez un premier champ personnalisé pour cette section."
+                  >
+                    @if (canUpdate()) {
+                      <button
+                        actions
+                        type="button"
+                        appUiButton
+                        variant="secondary"
+                        size="sm"
+                        (click)="openAddFieldModal(group.code)"
+                      >
+                        <svg lucidePlus [size]="14" />
+                        <span>Ajouter un champ</span>
+                      </button>
+                    }
+                  </app-ui-empty-state>
+                } @else {
+                  <!-- Vue Tableau Desktop -->
+                  <div class="hidden @md:block overflow-x-auto rounded-lg border border-line bg-surface shadow-ds-xs">
+                    <table class="w-full border-collapse text-left text-sm">
+                      <thead>
+                        <tr class="border-b border-line bg-subtle text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                          @if (canUpdate()) {
+                            <th class="py-2.5 pl-3 pr-2 w-20">Ordre</th>
+                          }
+                          <th class="py-2.5 px-3">Question / Champ</th>
+                          <th class="py-2.5 px-3">Catégorie</th>
+                          <th class="py-2.5 px-3">Type</th>
+                          <th class="py-2.5 px-3">Obligation</th>
+                          @if (canUpdate()) {
+                            <th class="py-2.5 pl-3 pr-3 text-right w-24">Actions</th>
+                          }
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-line">
+                        @for (field of group.fields; track field.key; let fIdx = $index) {
+                          <tr class="hover:bg-subtle/40 transition-colors">
+                            @if (canUpdate()) {
+                              <td class="py-2.5 pl-3 pr-2">
+                                <div class="inline-flex items-center border border-line rounded overflow-hidden bg-surface">
+                                  <button
+                                    type="button"
+                                    class="h-7 w-7 inline-flex items-center justify-center text-ink-muted hover:bg-subtle disabled:opacity-35 bg-transparent border-0 cursor-pointer"
+                                    [disabled]="fIdx === 0"
+                                    (click)="moveField(group.code, fIdx, -1)"
+                                    title="Monter"
+                                    aria-label="Monter la question"
+                                  >
+                                    <svg lucideArrowUp [size]="12" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="h-7 w-7 inline-flex items-center justify-center text-ink-muted hover:bg-subtle disabled:opacity-35 bg-transparent border-0 border-l border-line cursor-pointer"
+                                    [disabled]="fIdx === group.fields.length - 1"
+                                    (click)="moveField(group.code, fIdx, 1)"
+                                    title="Descendre"
+                                    aria-label="Descendre la question"
+                                  >
+                                    <svg lucideArrowDown [size]="12" />
+                                  </button>
+                                </div>
+                              </td>
+                            }
+
+                            <td class="py-2.5 px-3">
+                              <div class="font-semibold text-sm text-ink">{{ field.label }}</div>
+                              @if (field.placeholder) {
+                                <div class="text-xs text-ink-muted">Ex : {{ field.placeholder }}</div>
+                              }
+                            </td>
+
+                            <td class="py-2.5 px-3">
+                              <app-ui-badge [variant]="getCategoryBadgeVariant(field.category)" size="sm">
+                                {{ getCategoryLabel(field.category) }}
+                              </app-ui-badge>
+                            </td>
+
+                            <td class="py-2.5 px-3">
+                              <app-ui-badge variant="neutral" size="sm">
+                                {{ getTypeLabel(field.type) }}
+                              </app-ui-badge>
+                              @if (field.options?.length) {
+                                <div class="text-[11px] text-ink-muted mt-0.5">
+                                  {{ field.options!.length }} choix
+                                </div>
+                              }
+                            </td>
+
+                            <td class="py-2.5 px-3">
+                              <app-ui-badge [variant]="isFieldMandatory(field) ? 'danger' : 'neutral'" size="sm">
+                                {{ isFieldMandatory(field) ? 'Obligatoire' : 'Facultatif' }}
+                              </app-ui-badge>
+                            </td>
+
+                            @if (canUpdate()) {
+                              <td class="py-2.5 pl-3 pr-3 text-right">
+                                <div class="inline-flex items-center justify-end gap-1">
+                                  <button
+                                    type="button"
+                                    appUiButton
+                                    variant="ghost"
+                                    size="icon"
+                                    title="Modifier le champ"
+                                    aria-label="Modifier le champ"
+                                    (click)="openEditFieldModal(group.code, field)"
+                                  >
+                                    <svg lucidePencil [size]="14" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    appUiButton
+                                    variant="danger-soft"
+                                    size="icon"
+                                    [disabled]="field.category === 'CORE'"
+                                    (click)="requestDeleteField(group, field)"
+                                    [title]="
+                                      field.category === 'CORE'
+                                        ? 'Les champs Système indispensables ne peuvent pas être supprimés'
+                                        : 'Supprimer'
+                                    "
+                                    aria-label="Supprimer le champ"
+                                  >
+                                    <svg lucideTrash2 [size]="14" />
+                                  </button>
+                                </div>
+                              </td>
+                            }
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <!-- Vue Mobile -->
+                  <div class="@md:hidden flex flex-col gap-2">
+                    @for (field of group.fields; track field.key; let fIdx = $index) {
+                      <div class="rounded-md border border-line bg-surface p-3 flex flex-col gap-2">
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="min-w-0">
+                            <div class="font-semibold text-sm text-ink">{{ field.label }}</div>
+                            @if (field.placeholder) {
+                              <div class="text-xs text-ink-muted">Ex : {{ field.placeholder }}</div>
+                            }
+                          </div>
+                          @if (canUpdate()) {
+                            <div class="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                appUiButton
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Modifier le champ"
+                                (click)="openEditFieldModal(group.code, field)"
+                              >
+                                <svg lucidePencil [size]="14" />
+                              </button>
+                              <button
+                                type="button"
+                                appUiButton
+                                variant="danger-soft"
+                                size="icon"
+                                [disabled]="field.category === 'CORE'"
+                                aria-label="Supprimer le champ"
+                                (click)="requestDeleteField(group, field)"
+                              >
+                                <svg lucideTrash2 [size]="14" />
+                              </button>
+                            </div>
+                          }
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
+                          <div class="flex flex-wrap items-center gap-1">
+                            <app-ui-badge [variant]="getCategoryBadgeVariant(field.category)" size="sm">
+                              {{ getCategoryLabel(field.category) }}
+                            </app-ui-badge>
+                            <app-ui-badge variant="neutral" size="sm">{{ getTypeLabel(field.type) }}</app-ui-badge>
+                            <app-ui-badge [variant]="isFieldMandatory(field) ? 'danger' : 'neutral'" size="sm">
+                              {{ isFieldMandatory(field) ? 'Obligatoire' : 'Facultatif' }}
+                            </app-ui-badge>
+                          </div>
+                          @if (canUpdate()) {
+                            <div class="inline-flex items-center border border-line rounded overflow-hidden">
+                              <button
+                                type="button"
+                                class="h-7 w-7 inline-flex items-center justify-center text-ink-muted disabled:opacity-35 bg-transparent border-0 cursor-pointer"
+                                [disabled]="fIdx === 0"
+                                (click)="moveField(group.code, fIdx, -1)"
+                                aria-label="Monter"
+                              >
+                                <svg lucideArrowUp [size]="12" />
+                              </button>
+                              <button
+                                type="button"
+                                class="h-7 w-7 inline-flex items-center justify-center text-ink-muted disabled:opacity-35 bg-transparent border-0 border-l border-line cursor-pointer"
+                                [disabled]="fIdx === group.fields.length - 1"
+                                (click)="moveField(group.code, fIdx, 1)"
+                                aria-label="Descendre"
+                              >
+                                <svg lucideArrowDown [size]="12" />
+                              </button>
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </app-ui-tab>
           }
-        </app-ui-accordion-item>
+        </app-ui-tabs>
       }
-    </app-ui-accordion>
-  </app-ui-section>
+    } @else {
+      <!-- Mode Aperçu & Test en direct pleine largeur -->
+      <div class="flex flex-col gap-4">
+        <app-ui-callout tone="info" title="Simulation en conditions réelles">
+          <span>
+            Testez le rendu exact et les règles de validation appliqués lors d'un enrôlement ou d'une
+            mise à jour de fiche membre (inclut vos modifications en brouillon).
+          </span>
+        </app-ui-callout>
+
+        <div class="rounded-lg border border-line bg-surface p-4 @md:p-6 shadow-ds-sm">
+          <app-dynamic-form
+            [schema]="currentSchema"
+            submitButtonText="Tester la validation du formulaire"
+            (formSubmit)="
+              toastService.success('Formulaire validé avec succès !', {
+                description: 'Format du payload conforme.'
+              })
+            "
+          />
+        </div>
+      </div>
+    }
+  </div>
 }
 
 <!-- MODAL CRÉATION / MODIFICATION DE SECTION -->
@@ -389,15 +517,24 @@
       <app-ui-dialog-shell
         [title]="modal.mode === 'create' ? 'Créer une Nouvelle Section' : 'Modifier la Section'"
         subtitle="Paramétrez le titre et la visibilité conditionnelle."
+        [closable]="true"
+        (closed)="closeGroupModal()"
       >
         <div class="flex flex-col gap-4">
-          <app-ui-form-field label="Titre de la section" htmlFor="groupTitleInput" [required]="true">
+          <app-ui-form-field
+            label="Titre de la section"
+            htmlFor="groupTitleInput"
+            [required]="true"
+            [error]="groupModalError()"
+          >
             <input
               id="groupTitleInput"
               type="text"
-              [(ngModel)]="modal.title"
+              appUiControl
+              [state]="groupModalError() ? 'invalid' : 'default'"
+              [ngModel]="modal.title"
+              (ngModelChange)="onGroupTitleChange($event)"
               placeholder="Ex: Besoins pour le Séminaire..."
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
             />
           </app-ui-form-field>
 
@@ -405,17 +542,17 @@
             <input
               id="groupDescInput"
               type="text"
+              appUiControl
               [(ngModel)]="modal.description"
               placeholder="Ex: Informations pratiques et logistiques"
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
             />
           </app-ui-form-field>
 
           <app-ui-form-field label="Public cible" htmlFor="groupVisibilitySelect">
             <select
               id="groupVisibilitySelect"
+              appUiControl
               [(ngModel)]="modal.visibilityTarget"
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
             >
               <option value="ALL">Tout le monde (Étudiants et Diplômés)</option>
               <option value="STUDENT">Uniquement les étudiants actifs</option>
@@ -451,27 +588,31 @@
       <app-ui-dialog-shell
         [title]="modal.mode === 'create' ? 'Ajouter une Question / un Champ' : 'Modifier la Question'"
         [subtitle]="modal.mode === 'edit' ? modal.label : 'Configurez la question et son format de réponse.'"
+        [closable]="true"
+        (closed)="closeFieldModal()"
       >
         <div class="flex flex-col gap-4">
-          <app-ui-form-field label="Intitulé de la question" htmlFor="fieldLabelInput" [required]="true">
+          <app-ui-form-field
+            label="Intitulé de la question"
+            htmlFor="fieldLabelInput"
+            [required]="true"
+            [error]="fieldModalErrors().label || null"
+          >
             <input
               id="fieldLabelInput"
               type="text"
+              appUiControl
+              [state]="fieldModalErrors().label ? 'invalid' : 'default'"
               [ngModel]="modal.label"
               (ngModelChange)="onFieldLabelChange($event)"
               placeholder="Ex: Quelle est votre taille de t-shirt ?"
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
             />
           </app-ui-form-field>
 
           @if (modal.mode === 'create') {
             <div class="grid grid-cols-1 @sm:grid-cols-2 gap-3">
               <app-ui-form-field label="Section de destination" htmlFor="fieldGroupSelect">
-                <select
-                  id="fieldGroupSelect"
-                  [(ngModel)]="modal.groupCode"
-                  class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-                >
+                <select id="fieldGroupSelect" appUiControl [(ngModel)]="modal.groupCode">
                   @for (g of schema()?.groups || []; track g.code) {
                     <option [value]="g.code">{{ g.title }}</option>
                   }
@@ -479,11 +620,7 @@
               </app-ui-form-field>
 
               <app-ui-form-field label="Type de réponse" htmlFor="fieldTypeSelect">
-                <select
-                  id="fieldTypeSelect"
-                  [(ngModel)]="modal.type"
-                  class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-                >
+                <select id="fieldTypeSelect" appUiControl [(ngModel)]="modal.type">
                   @for (t of availableFieldTypes; track t.value) {
                     <option [value]="t.value">{{ t.label }}</option>
                   }
@@ -497,9 +634,9 @@
               <input
                 id="fieldPlaceholderInput"
                 type="text"
+                appUiControl
                 [(ngModel)]="modal.placeholder"
                 placeholder="Ex: Saisissez votre réponse ici..."
-                class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
               />
             </app-ui-form-field>
           }
@@ -509,13 +646,17 @@
               label="Choix possibles (un choix par ligne)"
               htmlFor="fieldOptionsTextarea"
               hint="Chaque ligne représentera une option sélectionnable par l'adhérent."
+              [required]="true"
+              [error]="fieldModalErrors().options || null"
             >
               <textarea
                 id="fieldOptionsTextarea"
                 rows="4"
-                [(ngModel)]="modal.optionsInput"
+                appUiControl
+                [state]="fieldModalErrors().options ? 'invalid' : 'default'"
+                [ngModel]="modal.optionsInput"
+                (ngModelChange)="onFieldOptionsChange($event)"
                 placeholder="Choix 1&#10;Choix 2&#10;Choix 3"
-                class="w-full p-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
               ></textarea>
             </app-ui-form-field>
           }
@@ -549,39 +690,6 @@
   </div>
 }
 
-<!-- MODAL PRÉVISUALISATION -->
-@if (isPreviewModalOpen()) {
-  <div
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget && closePreviewModal()"
-    (keydown.escape)="closePreviewModal()"
-  >
-    <div class="w-full md:max-w-[920px]">
-      <app-ui-dialog-shell
-        title="Prévisualisation en Direct du Formulaire"
-        subtitle="Rendu interactif en conditions réelles"
-      >
-        @if (schema(); as previewSchema) {
-          <app-dynamic-form
-            [schema]="previewSchema"
-            submitButtonText="Tester la validation en direct"
-            (formSubmit)="toastr.success('Formulaire validé avec succès ! Format du payload conforme.', 'Test Réussi')"
-          />
-        }
-
-        <ng-container dialog-footer>
-          <button type="button" appUiButton variant="secondary" size="sm" (click)="closePreviewModal()">
-            Fermer l'aperçu
-          </button>
-        </ng-container>
-      </app-ui-dialog-shell>
-    </div>
-  </div>
-}
-
 <!-- MODAL CONFIRMATION (Suppression / Réinitialisation) -->
 @if (confirmDialog(); as confirm) {
   <div
@@ -593,7 +701,12 @@
     (keydown.escape)="closeConfirmDialog()"
   >
     <div class="w-full md:max-w-[460px]">
-      <app-ui-dialog-shell [title]="confirm.title" [subtitle]="confirm.subtitle">
+      <app-ui-dialog-shell
+        [title]="confirm.title"
+        [subtitle]="confirm.subtitle"
+        [closable]="true"
+        (closed)="closeConfirmDialog()"
+      >
         <p class="text-sm text-ink-muted m-0 leading-relaxed">{{ confirm.message }}</p>
 
         <ng-container dialog-footer>

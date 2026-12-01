@@ -1,4 +1,4 @@
-import { NgTemplateOutlet } from '@angular/common';
+import {NgTemplateOutlet} from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,7 +11,7 @@ import {
   output,
   viewChildren,
 } from '@angular/core';
-import { UiTabComponent } from './ui-tab.component';
+import {UiTabComponent} from './ui-tab.component';
 
 export type UiTabsVariant = 'underline' | 'pills' | 'segmented';
 export type UiTabsSize = 'sm' | 'md';
@@ -25,6 +25,9 @@ export type UiTabsSize = 'sm' | 'md';
   selector: 'app-ui-tabs',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet],
+  host: {
+    class: 'block w-full min-w-0',
+  },
   template: `
     <div class="@container flex flex-col gap-4 w-full">
       <div
@@ -143,6 +146,8 @@ export class UiTabsComponent {
     effect(() => {
       const list = this.tabs();
       if (list.length === 0) return;
+      // Attend que tous les onglets projetés via @for aient reçu leur [id] dynamique.
+      if (list.some(t => !t.id())) return;
 
       const currentId = this.activeTab();
       const match = list.find(t => t.id() === currentId && !t.disabled());

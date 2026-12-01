@@ -66,6 +66,7 @@ export interface AcademicInfoRequest {
 export interface AddressInfoRequest {
   addressInDakar: string;
   addressToCampus: string;
+  holidayAddress?: string;
 }
 
 export interface ContactInfoRequest {
@@ -122,10 +123,11 @@ export enum ArabicProficiency {
 }
 
 export interface ReligiousKnowledge {
-  arabicProficiency: ArabicProficiency;
-  coranLevel: CORAN_LEVEL;
+  arabicProficiency: ArabicProficiency | string;
+  coranLevel: CORAN_LEVEL | string;
   aqida: Knowledge[];
-  fiqh: Knowledge[];
+  fiqh?: Knowledge[];
+  fiqhs?: Knowledge[];
 }
 
 export interface Knowledge {
@@ -153,6 +155,7 @@ export enum TypeInscription {
 }
 
 export enum CORAN_LEVEL {
+  NONE = 'NONE',
   AMMAH = 'AMMAH',
   TABAARAKA = 'TABAARAKA',
   MUDJADALA = 'MUDJADALA',

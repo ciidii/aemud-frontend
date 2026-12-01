@@ -39,18 +39,9 @@
               "src/styles/tokens.css",
               "src/styles/tailwind.css",
               "src/styles/ui-primitives.css",
-              "src/styles.scss",
-              "node_modules/ngx-toastr/toastr.css"
+              "src/styles.scss"
             ],
-            "scripts": [
-              "node_modules/bootstrap/dist/js/bootstrap.bundle.js"
-            ],
-            "stylePreprocessorOptions": {
-              "includePaths": [
-                "src/assets/scss",
-                "."
-              ]
-            },
+            "scripts": [],
             "browser": "src/main.ts"
           },
           "configurations": {
@@ -127,6 +118,7 @@
               "zone.js/testing"
             ],
             "tsConfig": "tsconfig.spec.json",
+            "karmaConfig": "karma.conf.js",
             "assets": [
               "src/favicon.ico",
               "src/assets"
@@ -144,17 +136,9 @@
               "src/styles/tokens.css",
               "src/styles/tailwind.css",
               "src/styles/ui-primitives.css",
-              "src/styles.scss",
-              "node_modules/ngx-toastr/toastr.css"
+              "src/styles.scss"
             ],
-            "scripts": [
-              "node_modules/bootstrap/dist/js/bootstrap.bundle.js"
-            ],
-            "stylePreprocessorOptions": {
-              "includePaths": [
-                "src/assets/scss"
-              ]
-            }
+            "scripts": []
           }
         },
         "lint": {

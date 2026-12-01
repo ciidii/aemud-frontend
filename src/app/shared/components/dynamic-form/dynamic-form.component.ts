@@ -4,6 +4,7 @@ import {
   Component,
   ElementRef,
   EventEmitter,
+  inject,
   Input,
   OnChanges,
   OnDestroy,
@@ -11,7 +12,6 @@ import {
   Output,
   SimpleChanges,
   ViewChild,
-  inject,
 } from '@angular/core';
 import {
   AsyncValidatorFn,
@@ -29,14 +29,19 @@ import {
   LucideCheckCircle2,
   LucideGraduationCap,
   LucidePencil,
+  LucideRotateCcw,
+  LucideSave,
 } from '@lucide/angular';
-import { Subscription } from 'rxjs';
-import { filter, take } from 'rxjs/operators';
-import { FormFieldDefinition, FormGroupDefinition, FormSchema } from '../../../core/models/form-schema.model';
-import { AemudSection } from '../../../core/models/user.model';
-import { MemberContactValidationService } from '../../../core/services/member-contact-validation.service';
-import { SessionService } from '../../../core/services/session.service';
-import { normalizePhoneToE164, phoneValidator } from '../../../core/utils/phone.utils';
+import {Subscription} from 'rxjs';
+import {debounceTime, filter, take} from 'rxjs/operators';
+import {FormFieldDefinition, FormGroupDefinition, FormSchema} from '../../../core/models/form-schema.model';
+import {AemudSection} from '../../../core/models/user.model';
+import {MemberContactValidationService} from '../../../core/services/member-contact-validation.service';
+import {FormErrorService} from '../../../core/services/form-error.service';
+import {SessionService} from '../../../core/services/session.service';
+import {ToastService} from '../../../core/services/toast.service';
+import {focusFirstInvalidControl, ParsedApiError} from '../../../core/utils/form-error.utils';
+import {normalizePhoneToE164, phoneValidator} from '../../../core/utils/phone.utils';
 import {
   UiBadgeComponent,
   UiButtonDirective,
@@ -47,7 +52,7 @@ import {
   UiStepperComponent,
   UiStepperStep,
 } from '../../ui';
-import { DynamicFieldComponent } from './dynamic-field/dynamic-field.component';
+import {DynamicFieldComponent} from './dynamic-field/dynamic-field.component';
 
 export interface WizardStep {
   id: string;
@@ -75,6 +80,8 @@ export interface WizardStep {
     LucideGraduationCap,
     LucideBriefcase,
     LucidePencil,
+    LucideSave,
+    LucideRotateCcw,
   ],
   templateUrl: './dynamic-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,10 +92,13 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly contactValidationService = inject(MemberContactValidationService);
   private readonly sessionService = inject(SessionService);
+  private readonly toastService = inject(ToastService);
+  private readonly formErrorService = inject(FormErrorService);
 
   @Input() schema!: FormSchema;
   @Input() initialValues?: Record<string, unknown>;
   @Input() excludeMemberId?: string;
+  @Input() draftStorageKey?: string;
   @Input() submitButtonText = 'Enregistrer';
   @Input() isSubmitting = false;
   @Input() isStepper = true;
@@ -99,6 +109,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
 
   form!: FormGroup;
   currentStepIndex = 0;
+  draftSavedAt: string | null = null;
   private valueChangeSubscriptions: Subscription[] = [];
   private pendingNavSub?: Subscription;
 
@@ -254,6 +265,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     });
 
     this.form = this.fb.group(groupControls);
+    const restoredStep = this.restoreDraftIfAvailable();
     this.applySectionGenderConstraints();
 
     this.valueChangeSubscriptions.push(
@@ -262,14 +274,115 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       })
     );
 
+    if (this.draftStorageKey && !this.initialValues) {
+      this.valueChangeSubscriptions.push(
+        this.form.valueChanges.pipe(debounceTime(450)).subscribe(() => {
+          this.persistDraft();
+        })
+      );
+    }
+
     this.setupConditionalVisibilityListeners();
     this.setupGenderCommissionSync();
     this.updateConditionalValidators();
 
-    if (this.currentStepIndex >= this.wizardSteps.length) {
+    if (restoredStep !== null && restoredStep >= 0 && restoredStep < this.wizardSteps.length) {
+      this.currentStepIndex = restoredStep;
+    } else if (this.currentStepIndex >= this.wizardSteps.length) {
       this.currentStepIndex = Math.max(0, this.wizardSteps.length - 1);
     }
     this.cdr.markForCheck();
+  }
+
+  public clearDraft(resetFormValues = false): void {
+    if (this.draftStorageKey) {
+      try {
+        localStorage.removeItem(this.draftStorageKey);
+      } catch {
+        // ignore storage access issues
+      }
+    }
+    this.draftSavedAt = null;
+    if (resetFormValues) {
+      this.currentStepIndex = 0;
+      this.buildForm();
+      this.toastService.info('Brouillon réinitialisé.');
+    } else {
+      this.cdr.markForCheck();
+    }
+  }
+
+  private restoreDraftIfAvailable(): number | null {
+    if (!this.draftStorageKey || this.initialValues || !this.form) {
+      this.draftSavedAt = null;
+      return null;
+    }
+
+    try {
+      const raw = localStorage.getItem(this.draftStorageKey);
+      if (!raw) {
+        this.draftSavedAt = null;
+        return null;
+      }
+      const parsed = JSON.parse(raw) as {
+        values?: Record<string, unknown>;
+        stepIndex?: number;
+        savedAt?: string;
+      };
+      if (!parsed?.values || typeof parsed.values !== 'object') {
+        return null;
+      }
+
+      const patch: Record<string, unknown> = {};
+      Object.keys(parsed.values).forEach(key => {
+        if (this.form.contains(key) && parsed.values![key] !== undefined) {
+          patch[key] = parsed.values![key];
+        }
+      });
+
+      if (Object.keys(patch).length > 0) {
+        this.form.patchValue(patch, {emitEvent: false});
+        this.draftSavedAt = parsed.savedAt ?? 'enregistré';
+        return typeof parsed.stepIndex === 'number' ? parsed.stepIndex : null;
+      }
+    } catch {
+      this.draftSavedAt = null;
+    }
+    return null;
+  }
+
+  private persistDraft(): void {
+    if (!this.draftStorageKey || this.initialValues || !this.form) return;
+
+    const rawValues = this.form.getRawValue() as Record<string, unknown>;
+    const hasMeaningfulInput = Object.entries(rawValues).some(([key, val]) => {
+      if (key === 'isStudent' || key === 'gender') return false;
+      if (Array.isArray(val)) return val.length > 0;
+      if (typeof val === 'boolean') return val;
+      return val !== null && val !== undefined && String(val).trim() !== '';
+    });
+
+    if (!hasMeaningfulInput) {
+      this.clearDraft(false);
+      return;
+    }
+
+    const now = new Date();
+    const savedAt = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    try {
+      localStorage.setItem(
+        this.draftStorageKey,
+        JSON.stringify({
+          values: rawValues,
+          stepIndex: this.currentStepIndex,
+          savedAt,
+        })
+      );
+      this.draftSavedAt = savedAt;
+      this.cdr.markForCheck();
+    } catch {
+      // ignore storage quota exceeded
+    }
   }
 
   private getInitialValue(field: FormFieldDefinition): unknown {
@@ -505,7 +618,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  private validateStep(step: WizardStep): boolean {
+  private validateStep(step: WizardStep, notify = true): boolean {
     if (!step || !this.form || step.isReview) return true;
 
     let hasErrors = false;
@@ -521,6 +634,16 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
         }
       });
     });
+
+    if (hasErrors) {
+      this.cdr.markForCheck();
+      if (notify) {
+        this.toastService.validationWarning(
+          'Veuillez remplir les champs obligatoires de cette étape avant de continuer.'
+        );
+        queueMicrotask(() => focusFirstInvalidControl(this.stepperTopRef?.nativeElement));
+      }
+    }
 
     return !hasErrors;
   }
@@ -608,6 +731,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   onSubmit(): void {
+    this.formErrorService.clearServerErrors(this.form);
     const step = this.currentStep;
     if (step && !step.isReview && !this.validateStep(step)) {
       return;
@@ -634,6 +758,9 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
         this.currentStepIndex = firstInvalidStepIndex;
         this.scrollToTop();
       }
+      this.cdr.markForCheck();
+      this.toastService.validationWarning();
+      queueMicrotask(() => focusFirstInvalidControl(this.stepperTopRef?.nativeElement));
       return;
     }
 
@@ -665,11 +792,34 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
 
+  public applyServerErrors(error: unknown): ParsedApiError {
+    const parsed = this.formErrorService.handleServerErrors(error, this.form, {
+      showToast: true,
+      focusInvalid: false,
+      rootElement: this.stepperTopRef?.nativeElement,
+    });
+
+    const errorStepIndex = this.formSteps.findIndex(step =>
+      step.groups.some(group =>
+        group.fields.some(field => Boolean(this.form?.get(field.key)?.errors?.['serverError']))
+      )
+    );
+    if (errorStepIndex !== -1) {
+      this.currentStepIndex = errorStepIndex;
+      this.scrollToTop();
+    }
+
+    this.cdr.markForCheck();
+    queueMicrotask(() => focusFirstInvalidControl(this.stepperTopRef?.nativeElement));
+    return parsed;
+  }
+
   private markAllAsTouched(): void {
     Object.values(this.form.controls).forEach(control => {
       control.markAsTouched();
       control.markAsDirty();
     });
+    this.cdr.markForCheck();
   }
 
   getFieldForRender(field: FormFieldDefinition): FormFieldDefinition {

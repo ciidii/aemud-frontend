@@ -6,8 +6,25 @@
   (closed)="onClose()"
 >
   <form [formGroup]="reregisterForm" (ngSubmit)="onSave()" class="flex flex-col gap-4">
-    <app-ui-form-field label="Phase d'inscription" htmlFor="phase" [required]="true">
-      <select id="phase" appUiControl formControlName="phaseId">
+    @if (serverError) {
+      <app-ui-callout tone="danger" title="Impossible d'enregistrer l'inscription">
+        <span>{{ serverError }}</span>
+      </app-ui-callout>
+    }
+
+    @let phaseErr = getError('phaseId', "Phase d'inscription");
+    <app-ui-form-field
+      label="Phase d'inscription"
+      htmlFor="phase"
+      [required]="true"
+      [error]="phaseErr"
+    >
+      <select
+        id="phase"
+        appUiControl
+        [state]="phaseErr ? 'invalid' : 'default'"
+        formControlName="phaseId"
+      >
         <option [ngValue]="null" disabled>Sélectionner une phase</option>
         @for (mandat of availableMandats; track mandat.id) {
           <optgroup [label]="mandat.nom + ' (' + getPeriodeStatus(mandat) + ')'">
@@ -24,8 +41,19 @@
       </select>
     </app-ui-form-field>
 
-    <app-ui-form-field label="Type d'inscription" htmlFor="registrationType" [required]="true">
-      <select id="registrationType" appUiControl formControlName="registrationType">
+    @let typeErr = getError('registrationType', "Type d'inscription");
+    <app-ui-form-field
+      label="Type d'inscription"
+      htmlFor="registrationType"
+      [required]="true"
+      [error]="typeErr"
+    >
+      <select
+        id="registrationType"
+        appUiControl
+        [state]="typeErr ? 'invalid' : 'default'"
+        formControlName="registrationType"
+      >
         @for (type of registrationTypes; track type) {
           <option [value]="type">{{ type }}</option>
         }
@@ -50,7 +78,8 @@
       appUiButton
       variant="primary"
       size="sm"
-      [disabled]="reregisterForm.invalid"
+      [loading]="isSubmitting"
+      [disabled]="isSubmitting"
       (click)="onSave()"
     >
       Enregistrer

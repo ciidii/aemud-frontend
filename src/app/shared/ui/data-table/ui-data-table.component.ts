@@ -1,4 +1,4 @@
-import { NgTemplateOutlet } from '@angular/common';
+import {NgTemplateOutlet} from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -24,13 +24,13 @@ import {
   LucideSlidersHorizontal,
   LucideX,
 } from '@lucide/angular';
-import { UiButtonDirective } from '../button/ui-button.directive';
-import { UiCardComponent } from '../card/ui-card.component';
-import { UiControlDirective } from '../form-field/ui-control.directive';
-import { UiSkeletonComponent } from '../skeleton/ui-skeleton.component';
-import { UiEmptyStateComponent } from '../states/ui-empty-state.component';
-import { UiErrorStateComponent } from '../states/ui-error-state.component';
-import { UiTableCellDirective, UiTableMobileCardDirective } from './ui-data-table.directives';
+import {UiButtonDirective} from '../button/ui-button.directive';
+import {UiCardComponent} from '../card/ui-card.component';
+import {UiControlDirective} from '../form-field/ui-control.directive';
+import {UiSkeletonComponent} from '../skeleton/ui-skeleton.component';
+import {UiEmptyStateComponent} from '../states/ui-empty-state.component';
+import {UiErrorStateComponent} from '../states/ui-error-state.component';
+import {UiTableCellDirective, UiTableMobileCardDirective} from './ui-data-table.directives';
 
 export type UiSortDirection = 'asc' | 'desc' | '';
 

@@ -1,17 +1,19 @@
-import { AsyncPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
-import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { LucideEye, LucideEyeOff } from '@lucide/angular';
-import { BehaviorSubject, finalize, switchMap } from 'rxjs';
-import { FormErrorService } from '../../../../core/services/form-error.service';
-import { SessionService } from '../../../../core/services/session.service';
-import { ToastService } from '../../../../core/services/toast.service';
+import {AsyncPipe} from '@angular/common';
+import {HttpErrorResponse} from '@angular/common/http';
+import {ChangeDetectionStrategy, Component, inject, OnInit, signal} from '@angular/core';
+import {FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
+import {Router, RouterLink} from '@angular/router';
+import {LucideEye, LucideEyeOff} from '@lucide/angular';
+import {BehaviorSubject, finalize, switchMap} from 'rxjs';
+import {FormErrorService} from '../../../../core/services/form-error.service';
+import {SessionService} from '../../../../core/services/session.service';
+import {ToastService} from '../../../../core/services/toast.service';
+import {focusFirstInvalidControl} from '../../../../core/utils/form-error.utils';
 import {
   ValidationMessageComponent,
 } from '../../../../shared/components/validation-message/validation-message.component';
-import { UiButtonDirective, UiCardComponent, UiFormFieldComponent } from '../../../../shared/ui';
-import { AuthHttpService } from '../../services/auth-http.service';
+import {UiButtonDirective, UiCardComponent, UiFormFieldComponent} from '../../../../shared/ui';
+import {AuthHttpService} from '../../services/auth-http.service';
 
 @Component({
   selector: 'app-login',
@@ -55,10 +57,14 @@ export class LoginComponent implements OnInit {
   }
 
   handleLogin(): void {
+    this.formErrorService.clearServerErrors(this.formGroup);
     if (this.formGroup.invalid) {
       this.formGroup.markAllAsTouched();
+      this.toast.validationWarning();
+      queueMicrotask(() => focusFirstInvalidControl());
       return;
     }
+
     this._loading.next(true);
     this.authService
       .login(this.formGroup.value)
@@ -69,12 +75,16 @@ export class LoginComponent implements OnInit {
       .subscribe({
         next: user => {
           if (user.forcePasswordChange) {
+            this.toast.info('Première connexion détectée.', {
+              description: 'Veuillez définir un nouveau mot de passe sécurisé.',
+            });
             this.router.navigateByUrl('auth/first-connection-password');
           } else if (user.locked) {
             this.formErrorService.handleServerErrors(
-              {
-                error: { message: 'Votre compte est verrouillé.' },
-              } as any,
+              new HttpErrorResponse({
+                status: 403,
+                error: { message: 'Votre compte est verrouillé. Veuillez contacter un administrateur.' },
+              }),
               this.formGroup
             );
           } else {
@@ -83,7 +93,7 @@ export class LoginComponent implements OnInit {
             this.toast.success(
               `Bienvenue ${user.username} — ${roleLabel} (${scopeLabel})`
             );
-            this.router.navigateByUrl('members/list-members');
+            this.router.navigateByUrl(this.sessionService.getDefaultLandingRoute());
           }
         },
         error: err => {

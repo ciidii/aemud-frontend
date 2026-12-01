@@ -4,7 +4,7 @@ import {HttpClient} from "@angular/common/http";
 import {Observable} from "rxjs";
 import {ResponseEntityApi} from "../../../core/models/response-entity-api";
 import {ResponsePageableApi} from "../../../core/models/response-pageable-api";
-import {SectionScope} from "../../../core/models/user.model";
+import {SectionScope, UserPermissionOverrideDto} from "../../../core/models/user.model";
 
 export interface CreateUserRequest {
   memberId: string;
@@ -20,15 +20,20 @@ export interface UserSearchParams {
   roles?: string[];
   locked?: boolean | null;
   forcePasswordChange?: boolean | null;
+  sectionScope?: SectionScope | null;
 }
 
 export interface UserResponseDto {
   id: string;
   username: string;
   roles: string[];
+  permissions?: string[];
+  inheritedPermissions?: string[];
+  permissionOverrides?: UserPermissionOverrideDto[];
   locked: boolean;
   forcePasswordChange: boolean;
   memberId: string;
+  memberFullName?: string;
   sectionScope?: SectionScope;
   userLoginHistoryDTO?: UserLoginHistoryDTO;
 }
@@ -44,6 +49,7 @@ export interface UserStats {
   totalUsers: number;
   activeUsers: number;
   lockedUsers: number;
+  forcePasswordChangeUsers?: number;
 }
 
 
@@ -55,8 +61,12 @@ export class UserService {
   private apiUrl = environment.API_URL;
   private http = inject(HttpClient);
 
-  getUserStats(): Observable<ResponseEntityApi<UserStats>> {
-    return this.http.get<ResponseEntityApi<UserStats>>(`${this.apiUrl}/users/stats`);
+  getUserStats(sectionScope?: SectionScope | null): Observable<ResponseEntityApi<UserStats>> {
+    const params: Record<string, string> = {};
+    if (sectionScope) {
+      params['sectionScope'] = sectionScope;
+    }
+    return this.http.get<ResponseEntityApi<UserStats>>(`${this.apiUrl}/users/stats`, { params });
   }
 
   checkForgottenPasswordEmail(email: string): Observable<ResponseEntityApi<void>> {
@@ -97,6 +107,9 @@ export class UserService {
     }
     if (params.forcePasswordChange !== null && params.forcePasswordChange !== undefined) {
       httpParams.forcePasswordChange = params.forcePasswordChange.toString();
+    }
+    if (params.sectionScope) {
+      httpParams.sectionScope = params.sectionScope;
     }
 
     return this.http.get<ResponsePageableApi<UserResponseDto[]>>(
@@ -142,6 +155,16 @@ export class UserService {
     );
   }
 
+  updatePermissionOverrides(
+    userId: string,
+    overrides: UserPermissionOverrideDto[]
+  ): Observable<ResponseEntityApi<UserResponseDto>> {
+    return this.http.put<ResponseEntityApi<UserResponseDto>>(
+      `${this.apiUrl}/users/${userId}/permissions`,
+      {overrides}
+    );
+  }
+
   createUser(payload: CreateUserRequest): Observable<ResponseEntityApi<void>> {
     return this.http.post<ResponseEntityApi<void>>(
       `${this.apiUrl}/users`,
@@ -151,6 +174,10 @@ export class UserService {
 
   getUserById(id: string): Observable<ResponseEntityApi<UserResponseDto>> {
     return this.http.get<ResponseEntityApi<UserResponseDto>>(`${this.apiUrl}/users/${id}`);
+  }
+
+  getCurrentUserProfile(): Observable<ResponseEntityApi<UserResponseDto>> {
+    return this.http.get<ResponseEntityApi<UserResponseDto>>(`${this.apiUrl}/users/me`);
   }
 
   changePassword(userId: string,passwordData:{oldPassword:string,password:string,confirmPassword:string}): Observable<ResponseEntityApi<void>> {

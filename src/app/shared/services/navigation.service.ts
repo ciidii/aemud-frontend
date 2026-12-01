@@ -1,8 +1,9 @@
-import {Injectable} from "@angular/core";
+import {inject, Injectable} from "@angular/core";
 import {Router} from "@angular/router";
 
 @Injectable({providedIn: 'root'})
 export class NavigationService {
+  private readonly router = inject(Router);
   // Chemins de base
   public readonly HOME = 'home-layout';
   public readonly LOGIN = 'login';
@@ -22,9 +23,6 @@ export class NavigationService {
   public readonly CONFIGURATIONS_CLUB_ADMIN = `${this.CONFIGURATIONS}club-admin`;
   public readonly CONFIGURATIONS_SESSION_ADMIN = `${this.CONFIGURATIONS}session-admin`;
   public readonly CONFIGURATIONS_EVENT_ADMIN = `${this.CONFIGURATIONS}event-admin`;
-
-  constructor(private router: Router) {
-  }
 
   // Méthodes pour naviguer
   navigateToMemberDetails(memberId: number) {

@@ -3,6 +3,8 @@ import {AemudSection} from './user.model';
 export type MemberSegment =
   | 'ALL'
   | 'STUDENTS'
+  | 'NOT_REGISTERED'
+  | 'REGISTERED'
   | 'UNPAID_REGISTRATIONS'
   | 'ALUMNI'
   | 'INACTIVE';

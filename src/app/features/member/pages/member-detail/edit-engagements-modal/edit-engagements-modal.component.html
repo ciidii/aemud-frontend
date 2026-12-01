@@ -7,6 +7,10 @@
 >
   @if (isLoading()) {
     <app-ui-skeleton variant="text" [lines]="4" />
+  } @else if (loadError(); as errMsg) {
+    <app-ui-callout tone="danger" title="Erreur de chargement">
+      <span>{{ errMsg }}</span>
+    </app-ui-callout>
   } @else if (engagementsForm) {
     <form [formGroup]="engagementsForm" (ngSubmit)="onSave()" class="flex flex-col gap-4">
       <app-ui-form-field label="Clubs">
@@ -28,7 +32,7 @@
   }
 
   <ng-container modal-footer>
-    <button type="button" appUiButton variant="secondary" size="sm" (click)="onClose()">
+    <button type="button" appUiButton variant="secondary" size="sm" [disabled]="isSaving" (click)="onClose()">
       Annuler
     </button>
     <button
@@ -36,7 +40,8 @@
       appUiButton
       variant="primary"
       size="sm"
-      [disabled]="engagementsForm.invalid"
+      [loading]="isSaving"
+      [disabled]="isLoading() || loadError() !== null || engagementsForm.invalid || isSaving"
       (click)="onSave()"
     >
       Enregistrer

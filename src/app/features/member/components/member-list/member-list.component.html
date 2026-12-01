@@ -1,7 +1,8 @@
 <app-ui-page-shell size="default">
-  <!-- Zone 1 : En-tête unifié -->
+  <!-- Zone 1 : En-tête compact -->
   <app-ui-page-header
     page-header
+    variant="compact"
     [breadcrumbs]="breadcrumbs"
     title="Répertoire des Membres"
     subtitle="Consultez et pilotez vos adhérents par segment métier : étudiants, encaissements, alumni et relances."
@@ -9,6 +10,10 @@
     <ng-container title-meta>
       @if (!isGlobalScope) {
         <app-ui-badge variant="info" size="sm">{{ sectionScopeLabel }}</app-ui-badge>
+      } @else if (activeSection(); as sec) {
+        <app-ui-badge variant="info" size="sm">
+          {{ sec === 'FEMININE' ? 'Section Féminine' : 'Section Masculine' }}
+        </app-ui-badge>
       }
       @if ((totalItems$ | async); as total) {
         <app-ui-badge variant="brand" [dot]="true">
@@ -19,62 +24,74 @@
       }
     </ng-container>
 
-    <div actions class="flex items-center gap-2 w-full @md:w-auto">
-      <button
-        type="button"
-        appUiButton
-        variant="secondary"
-        size="sm"
-        (click)="toggleExportModal()"
-        title="Exporter la sélection ou l'ensemble des membres"
-      >
-        <svg lucideDownload [size]="15" />
-        <span>Exporter</span>
-      </button>
-      <button
-        type="button"
-        appUiButton
-        variant="primary"
-        size="sm"
-        class="flex-1 @md:flex-initial"
-        (click)="onAddMember()"
-        title="Inscrire un nouveau membre"
-      >
-        <svg lucideUserPlus [size]="15" />
-        <span>Nouveau Membre</span>
-      </button>
+    <div actions class="flex flex-wrap items-center gap-2 w-full @md:w-auto">
+      @if (canCreateRegistration) {
+        <button
+          type="button"
+          appUiButton
+          variant="secondary"
+          size="sm"
+          (click)="onOpenReregister()"
+          title="Réinscrire un membre existant avec mise à jour de son dossier"
+        >
+          <svg lucideRefreshCw [size]="15" />
+          <span>Réinscrire</span>
+        </button>
+      }
+      @if (canCreateMember) {
+        <button
+          type="button"
+          appUiButton
+          variant="primary"
+          size="sm"
+          class="flex-1 @md:flex-initial"
+          (click)="onAddMember()"
+          title="Ajouter un nouveau membre"
+        >
+          <svg lucideUserPlus [size]="15" />
+          <span>Nouveau membre</span>
+        </button>
+      }
     </div>
   </app-ui-page-header>
 
-  <!-- Zone 2 : Onglets de segmentation métier avec compteurs -->
-  <app-ui-tabs
-    page-tabs
-    [activeTab]="activeSegment()"
-    (activeTabChange)="onSegmentChange($event)"
-    [navOnly]="true"
-    variant="underline"
-    ariaLabel="Segments du répertoire des membres"
-  >
-    <app-ui-tab id="ALL" label="Répertoire complet" [badge]="segmentsSummary()?.allCount ?? null">
-      <ng-template appTabIcon><svg lucideUsers [size]="15" /></ng-template>
-    </app-ui-tab>
+  <!-- Zone 2 : Hiérarchie à 2 niveaux (N1 Vues underline + N2 Segments pills) -->
+  <div page-tabs class="flex flex-col gap-3">
+    <app-member-space-nav />
 
-    <app-ui-tab id="STUDENTS" label="Étudiants Actifs" [badge]="segmentsSummary()?.studentsCount ?? null">
-      <ng-template appTabIcon><svg lucideGraduationCap [size]="15" /></ng-template>
-    </app-ui-tab>
+    <app-ui-tabs
+      [activeTab]="activeSegment()"
+      (activeTabChange)="onSegmentChange($event)"
+      [navOnly]="true"
+      variant="pills"
+      size="sm"
+      ariaLabel="Segments du répertoire des membres"
+    >
+      <app-ui-tab id="ALL" label="Tous" [badge]="segmentsSummary()?.allCount ?? null">
+        <ng-template appTabIcon><svg lucideUsers [size]="14" /></ng-template>
+      </app-ui-tab>
 
-    <app-ui-tab id="UNPAID_REGISTRATIONS" label="À encaisser" [badge]="segmentsSummary()?.unpaidRegistrationsCount ?? null">
-      <ng-template appTabIcon><svg lucideBanknote [size]="15" /></ng-template>
-    </app-ui-tab>
+      <app-ui-tab id="NOT_REGISTERED" label="Non inscrits" [badge]="segmentsSummary()?.notRegisteredCount ?? null">
+        <ng-template appTabIcon><svg lucideClock [size]="14" /></ng-template>
+      </app-ui-tab>
 
-    <app-ui-tab id="ALUMNI" label="Réseau Alumni" [badge]="segmentsSummary()?.alumniCount ?? null">
-      <ng-template appTabIcon><svg lucideBriefcase [size]="15" /></ng-template>
-    </app-ui-tab>
+      <app-ui-tab id="REGISTERED" label="Inscrits" [badge]="segmentsSummary()?.registeredCount ?? null">
+        <ng-template appTabIcon><svg lucideUserCheck [size]="14" /></ng-template>
+      </app-ui-tab>
 
-    <app-ui-tab id="INACTIVE" label="Inactifs" [badge]="segmentsSummary()?.inactiveCount ?? null">
-      <ng-template appTabIcon><svg lucideUserX [size]="15" /></ng-template>
-    </app-ui-tab>
-  </app-ui-tabs>
+      <app-ui-tab id="UNPAID_REGISTRATIONS" label="À encaisser" [badge]="segmentsSummary()?.unpaidRegistrationsCount ?? null">
+        <ng-template appTabIcon><svg lucideBanknote [size]="14" /></ng-template>
+      </app-ui-tab>
+
+      <app-ui-tab id="ALUMNI" label="Alumni" [badge]="segmentsSummary()?.alumniCount ?? null">
+        <ng-template appTabIcon><svg lucideBriefcase [size]="14" /></ng-template>
+      </app-ui-tab>
+
+      <app-ui-tab id="INACTIVE" label="Inactifs" [badge]="segmentsSummary()?.inactiveCount ?? null">
+        <ng-template appTabIcon><svg lucideUserX [size]="14" /></ng-template>
+      </app-ui-tab>
+    </app-ui-tabs>
+  </div>
 
   <!-- Zone 3, 4 & 5 : Recherche, filtres & tableau unifié adaptatif selon le segment -->
   <app-ui-data-table
@@ -109,49 +126,21 @@
     (pageChange)="onPageChange($event)"
     (pageSizeChange)="onPageSizeChange($event)"
   >
-    @if (isGlobalScope) {
-      <div table-filters class="flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          (click)="onSectionFilterChange(null)"
-          class="px-2.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
-          [class.bg-brand]="activeSection() === null"
-          [class.text-white]="activeSection() === null"
-          [class.border-brand]="activeSection() === null"
-          [class.bg-subtle]="activeSection() !== null"
-          [class.text-ink-muted]="activeSection() !== null"
-          [class.border-line]="activeSection() !== null"
-        >
-          Toutes sections
-        </button>
-        <button
-          type="button"
-          (click)="onSectionFilterChange('MASCULINE')"
-          class="px-2.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
-          [class.bg-brand]="activeSection() === 'MASCULINE'"
-          [class.text-white]="activeSection() === 'MASCULINE'"
-          [class.border-brand]="activeSection() === 'MASCULINE'"
-          [class.bg-subtle]="activeSection() !== 'MASCULINE'"
-          [class.text-ink-muted]="activeSection() !== 'MASCULINE'"
-          [class.border-line]="activeSection() !== 'MASCULINE'"
-        >
-          Section Masculine
-        </button>
-        <button
-          type="button"
-          (click)="onSectionFilterChange('FEMININE')"
-          class="px-2.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer"
-          [class.bg-brand]="activeSection() === 'FEMININE'"
-          [class.text-white]="activeSection() === 'FEMININE'"
-          [class.border-brand]="activeSection() === 'FEMININE'"
-          [class.bg-subtle]="activeSection() !== 'FEMININE'"
-          [class.text-ink-muted]="activeSection() !== 'FEMININE'"
-          [class.border-line]="activeSection() !== 'FEMININE'"
-        >
-          Section Féminine
-        </button>
-      </div>
+    @if (canExportMembers) {
+      <button
+        table-toolbar-actions
+        type="button"
+        appUiButton
+        variant="secondary"
+        size="sm"
+        (click)="toggleExportModal()"
+        title="Exporter les membres de cette vue (segment, recherche et filtres actifs)"
+      >
+        <svg lucideDownload [size]="14" />
+        <span>Exporter</span>
+      </button>
     }
+
     @if (activeChips().length > 0) {
       <div table-active-filters class="contents">
         <span class="text-xs font-semibold text-ink-muted mr-1">Filtres actifs :</span>
@@ -281,11 +270,27 @@
       }
     </ng-template>
 
-    <!-- Cellule : Inscription & Bourse (onglet Étudiants) -->
+    <!-- Cellule : Inscription & Bourse (onglets Non inscrits / Inscrits / Étudiants) -->
     <ng-template appTableCell="registrationPayment" let-member>
       @let latestReg = getLatestRegistration(member);
       <div class="flex flex-col gap-1 items-start">
-        @if (latestReg) {
+        @if (activeSegment() === 'NOT_REGISTERED') {
+          <div class="flex flex-wrap items-center gap-1.5">
+            <app-ui-badge variant="warning" [dot]="true" size="sm">Non inscrit (phase)</app-ui-badge>
+            @if (canCreateRegistration) {
+              <button
+                type="button"
+                appUiButton
+                variant="secondary"
+                size="sm"
+                (click)="onOpenReregister(member.id, $event)"
+              >
+                <svg lucideRefreshCw [size]="12" />
+                <span>Réinscrire</span>
+              </button>
+            }
+          </div>
+        } @else if (latestReg) {
           <app-ui-badge [variant]="latestReg.statusPayment ? 'success' : 'warning'" [dot]="true" size="sm">
             {{ latestReg.statusPayment ? 'Frais réglés' : 'Frais en attente' }}
           </app-ui-badge>
@@ -402,6 +407,16 @@
               <svg lucideEye [size]="14" class="text-brand" />
               <span>{{ activeSegment() === 'UNPAID_REGISTRATIONS' ? 'Encaisser / Fiche' : 'Voir la fiche complète' }}</span>
             </button>
+            @if (canCreateRegistration && member.status !== 'ALUMNI' && (activeSegment() === 'NOT_REGISTERED' || member.registrationOverview?.nextRegistrablePhase)) {
+              <button
+                type="button"
+                (click)="onOpenReregister(member.id, $event)"
+                class="w-full px-3 py-2 text-left text-xs font-medium text-ink bg-transparent border-0 hover:bg-subtle flex items-center gap-2 cursor-pointer"
+              >
+                <svg lucideRefreshCw [size]="14" class="text-brand" />
+                <span>Réinscrire / Inscrire</span>
+              </button>
+            }
             <button
               type="button"
               (click)="onEditMember(member.id, $event)"

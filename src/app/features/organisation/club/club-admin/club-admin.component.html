@@ -1,105 +1,172 @@
-<app-ui-section
-  title="Référentiel des clubs"
-  subtitle="Clubs culturels, sportifs et d'activités ouverts aux membres."
-  surface="plain"
-  [divided]="false"
->
-  <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
-    <svg lucideUsers [size]="16" />
-  </span>
+<div class="@container flex flex-col gap-4">
+  <app-ui-toolbar>
+    <div search class="relative w-full">
+      <label class="sr-only" for="club-search">Rechercher un club</label>
+      <svg
+        lucideSearch
+        [size]="16"
+        class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
+      />
+      <input
+        id="club-search"
+        type="search"
+        appUiControl
+        size="sm"
+        uiControlClass="pl-9 pr-8"
+        placeholder="Rechercher un club..."
+        [value]="searchTerm()"
+        (input)="onSearchInput($event)"
+      />
+      @if (searchTerm()) {
+        <button
+          type="button"
+          class="absolute right-2 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full text-ink-subtle hover:text-ink hover:bg-subtle inline-flex items-center justify-center border-0 bg-transparent cursor-pointer"
+          aria-label="Effacer la recherche"
+          (click)="clearSearch()"
+        >
+          <svg lucideX [size]="14" />
+        </button>
+      }
+    </div>
 
-  <ng-container section-meta>
-    <app-ui-badge variant="neutral" size="sm">
-      {{ clubs().length }} club{{ clubs().length > 1 ? 's' : '' }}
-    </app-ui-badge>
-  </ng-container>
+    <div toolbar-actions class="flex items-center gap-2">
+      <span class="text-xs font-medium text-ink-muted whitespace-nowrap px-1">
+        {{ filteredClubs().length }} sur {{ clubsCount() }} club{{ clubsCount() > 1 ? 's' : '' }}
+      </span>
+      <button
+        type="button"
+        appUiButton
+        variant="secondary"
+        size="sm"
+        [attr.aria-label]="sortDirection() === 'asc' ? 'Trier de Z à A' : 'Trier de A à Z'"
+        (click)="toggleSortDirection()"
+      >
+        <svg lucideArrowUpDown [size]="14" />
+        <span>{{ sortDirection() === 'asc' ? 'A → Z' : 'Z → A' }}</span>
+      </button>
+    </div>
+  </app-ui-toolbar>
 
-  <button section-actions type="button" appUiButton variant="primary" size="sm" (click)="openClubModal()">
-    <svg lucidePlus [size]="15" />
-    <span>Ajouter un club</span>
-  </button>
-
-  <div class="flex flex-col gap-3">
-    <app-ui-data-table
-      [items]="filteredClubs()"
-      [columns]="columns"
-      [loading]="loading()"
-      [error]="errorMessage()"
-      [clickableRows]="false"
-      [searchable]="true"
-      [(searchQuery)]="searchTerm"
-      searchPlaceholder="Filtrer les clubs par nom..."
-      searchAriaLabel="Filtrer les clubs"
-      sortColumn="name"
-      [sortDirection]="sortDirection()"
-      [skeletonRows]="4"
-      itemLabel="clubs"
-      emptyTitle="Aucun club enregistré"
-      emptyDescription="Ajoutez un premier club ou ajustez votre recherche."
-      (sortChange)="toggleSort($event)"
-      (retry)="loadClubs()"
-    >
-      <ng-template appTableCell="name" let-club>
-        <span class="font-display font-semibold text-sm text-ink">{{ club.name }}</span>
-      </ng-template>
-
-      <ng-template appTableCell="actions" let-club>
-        <div class="inline-flex items-center justify-end gap-1">
-          <button
-            type="button"
-            appUiButton
-            variant="ghost"
-            size="icon"
-            title="Modifier le club"
-            aria-label="Modifier le club"
-            (click)="openClubModal(club)"
-          >
-            <svg lucidePencil [size]="15" />
-          </button>
-          <button
-            type="button"
-            appUiButton
-            variant="danger-soft"
-            size="icon"
-            title="Supprimer le club"
-            aria-label="Supprimer le club"
-            (click)="openDeleteConfirm(club)"
-          >
-            <svg lucideTrash2 [size]="15" />
-          </button>
-        </div>
-      </ng-template>
-
-      <ng-template appTableMobileCard let-club>
-        <div class="flex items-center justify-between gap-3">
-          <span class="font-display font-bold text-sm text-ink truncate">{{ club.name }}</span>
-          <div class="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              appUiButton
-              variant="ghost"
-              size="icon"
-              aria-label="Modifier le club"
-              (click)="openClubModal(club)"
-            >
-              <svg lucidePencil [size]="15" />
-            </button>
-            <button
-              type="button"
-              appUiButton
-              variant="danger-soft"
-              size="icon"
-              aria-label="Supprimer le club"
-              (click)="openDeleteConfirm(club)"
-            >
-              <svg lucideTrash2 [size]="15" />
-            </button>
+  @if (loading()) {
+    <div class="grid grid-cols-1 @md:grid-cols-2 @xl:grid-cols-3 gap-4" aria-busy="true">
+      @for (item of skeletonPlaceholders; track item) {
+        <app-ui-card padding="md">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 flex-1 min-w-0">
+              <app-ui-skeleton variant="rect" width="40px" height="40px" />
+              <div class="flex-1 min-w-0 flex flex-col gap-2">
+                <app-ui-skeleton variant="text" width="75%" />
+                <app-ui-skeleton variant="text" width="45%" />
+              </div>
+            </div>
           </div>
-        </div>
-      </ng-template>
-    </app-ui-data-table>
-  </div>
-</app-ui-section>
+          <div class="mt-4 pt-3 border-t border-line">
+            <app-ui-skeleton variant="text" width="40%" />
+          </div>
+        </app-ui-card>
+      }
+    </div>
+  } @else if (errorMessage()) {
+    <app-ui-error-state
+      title="Impossible de charger les clubs"
+      [message]="errorMessage()!"
+      (retry)="loadClubs()"
+    />
+  } @else if (filteredClubs().length === 0) {
+    <app-ui-empty-state
+      [title]="searchTerm() ? 'Aucun club trouvé' : 'Aucun club enregistré'"
+      [description]="
+        searchTerm()
+          ? 'Aucun club ne correspond à votre recherche « ' + searchTerm() + ' ».'
+          : 'Ajoutez le premier club de l\'association pour organiser les adhésions.'
+      "
+    >
+      <div actions class="flex flex-wrap items-center justify-center gap-2">
+        @if (searchTerm()) {
+          <button type="button" appUiButton variant="secondary" size="sm" (click)="clearSearch()">
+            <svg lucideRotateCcw [size]="14" />
+            <span>Réinitialiser la recherche</span>
+          </button>
+        } @else if (canManageClubs) {
+          <button type="button" appUiButton variant="primary" size="sm" (click)="openClubModal()">
+            <svg lucidePlus [size]="14" />
+            <span>Ajouter un club</span>
+          </button>
+        }
+      </div>
+    </app-ui-empty-state>
+  } @else {
+    <div class="grid grid-cols-1 @md:grid-cols-2 @xl:grid-cols-3 gap-4">
+      @for (club of filteredClubs(); track club.id) {
+        <app-ui-card padding="md" [fullHeight]="true" class="block h-full">
+          <div class="flex flex-col justify-between gap-4 h-full">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3 min-w-0">
+                <div
+                  class="h-10 w-10 rounded-lg bg-brand-soft text-brand flex items-center justify-center shrink-0"
+                  aria-hidden="true"
+                >
+                  <svg lucideUsers [size]="18" />
+                </div>
+                <div class="min-w-0">
+                  <h2 class="font-display text-base font-semibold text-ink m-0 leading-snug break-words">
+                    {{ club.name }}
+                  </h2>
+                  <p class="text-xs text-ink-muted m-0 mt-0.5">
+                    Club de l'association
+                  </p>
+                </div>
+              </div>
+
+              @if (canManageClubs) {
+                <div class="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    appUiButton
+                    variant="ghost"
+                    size="icon"
+                    [attr.aria-label]="'Modifier ' + club.name"
+                    title="Modifier"
+                    (click)="openClubModal(club)"
+                  >
+                    <svg lucidePencil [size]="15" />
+                  </button>
+                  <button
+                    type="button"
+                    appUiButton
+                    variant="ghost"
+                    size="icon"
+                    class="text-danger-600 hover:text-danger-700 hover:bg-danger-50 dark:text-red-400 dark:hover:bg-danger-500/15"
+                    [attr.aria-label]="'Supprimer ' + club.name"
+                    title="Supprimer"
+                    (click)="openDeleteConfirm(club)"
+                  >
+                    <svg lucideTrash2 [size]="15" />
+                  </button>
+                </div>
+              }
+            </div>
+
+            <div class="pt-3 border-t border-line flex items-center justify-between gap-2">
+              @if (canReadMembers) {
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                  (click)="openClubMembers(club)"
+                >
+                  <span>Voir les membres</span>
+                  <svg lucideArrowRight [size]="14" />
+                </button>
+              } @else {
+                <span class="text-xs text-ink-subtle">Structure associative</span>
+              }
+            </div>
+          </div>
+        </app-ui-card>
+      }
+    </div>
+  }
+</div>
 
 <!-- Modale Création / Édition Club -->
 @if (isModalOpen()) {
@@ -115,9 +182,13 @@
       <app-ui-dialog-shell
         [title]="selectedClub() ? 'Modifier le club' : 'Ajouter un club'"
         subtitle="Renseignez la dénomination officielle du club."
+        [closable]="true"
+        (closed)="closeClubModal()"
       >
         <app-club-form
           [club]="selectedClub()"
+          [existingClubs]="clubs()"
+          [serverError]="modalServerError()"
           [isSaving]="isSaving()"
           (save)="onSaveClub($event)"
           (closeModal)="closeClubModal()"
@@ -138,7 +209,12 @@
     (keydown.escape)="closeDeleteConfirm()"
   >
     <div class="w-full md:max-w-[440px]">
-      <app-ui-dialog-shell title="Supprimer le club" subtitle="Cette action est irréversible.">
+      <app-ui-dialog-shell
+        title="Supprimer le club"
+        subtitle="Cette action est irréversible."
+        [closable]="true"
+        (closed)="closeDeleteConfirm()"
+      >
         <p class="text-sm text-ink-muted m-0 leading-relaxed">
           Confirmez-vous la suppression du club
           <strong class="text-ink">{{ selectedClub()?.name }}</strong> ?

@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { UiBadgeComponent, UiBadgeVariant } from '../badge/ui-badge.component';
+import {ChangeDetectionStrategy, Component, computed, input} from '@angular/core';
+import {UiBadgeComponent, UiBadgeVariant} from '../badge/ui-badge.component';
 
 export type UiKpiVariant = 'default' | 'highlight';
 

@@ -1,46 +1,168 @@
 import {inject, Injectable} from '@angular/core';
-import {HttpErrorResponse} from '@angular/common/http';
-import {FormGroup} from '@angular/forms';
-import {NotificationService} from './notification.service';
+import {AbstractControl, FormArray, FormGroup, ValidationErrors} from '@angular/forms';
+import {ApiErrorDetail, extractApiError, focusFirstInvalidControl, ParsedApiError,} from '../utils/form-error.utils';
+import {ToastService} from './toast.service';
 
-// Describes the structure of a single field error from the API
-interface ApiErrorDetail {
-  field: string;
-  message: string;
+export interface HandleServerErrorsOptions {
+  showToast?: boolean;
+  fallbackMessage?: string;
+  fieldAliases?: Record<string, string>;
+  focusInvalid?: boolean;
+  rootElement?: HTMLElement | null;
 }
 
+const DEFAULT_FIELD_ALIASES: Record<string, string> = {
+  lastname: 'name',
+  phoneNumber: 'numberPhone',
+  phone: 'numberPhone',
+  lebelle: 'libelle',
+  'bourse.id': 'bourseId',
+};
+
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class FormErrorService {
-  private notificationService = inject(NotificationService);
+  private readonly toastService = inject(ToastService);
 
   /**
-   * Parses an HttpErrorResponse and applies field-specific errors to a FormGroup.
-   * Also displays a global error message using the NotificationService.
-   * @param errorResponse The HttpErrorResponse received from the API.
-   * @param form The FormGroup to apply the errors to.
+   * Traite une erreur HTTP / ResponseVO, affiche le toast adapté,
+   * et attache chaque erreur de champ (ou conflit détecté) au contrôle Angular correspondant.
    */
   public handleServerErrors(
-    errorResponse: HttpErrorResponse,
-    form: FormGroup
-  ): void {
-    // Default global message if none is provided by the API
-    const globalErrorMessage = errorResponse.error?.message || 'Une erreur est survenue. Veuillez vérifier les champs du formulaire.';
-    this.notificationService.showError(globalErrorMessage, 'Échec de la validation');
+    errorResponse: unknown,
+    form?: AbstractControl | null,
+    options: HandleServerErrorsOptions = {}
+  ): ParsedApiError {
+    if (form) {
+      this.clearServerErrors(form);
+    }
 
-    // Check if the detailed errors array exists
-    const errors: ApiErrorDetail[] = errorResponse.error?.errors;
-    if (errors && Array.isArray(errors)) {
-      // Apply each error to its corresponding FormControl
-      errors.forEach(err => {
-        const control = form.get(err.field);
+    const parsed = extractApiError(errorResponse, options.fallbackMessage);
+    const aliases = { ...DEFAULT_FIELD_ALIASES, ...(options.fieldAliases ?? {}) };
+    const unmappedMessages: string[] = [];
+
+    if (form && parsed.fieldErrors.length > 0) {
+      for (const err of parsed.fieldErrors) {
+        const control = this.resolveControl(form, err, aliases);
         if (control) {
-          // Using setErrors will overwrite other validation errors,
-          // which is often the desired behavior for server-side validation.
-          control.setErrors({ serverError: err.message });
+          const nextErrors: ValidationErrors = {
+            ...(control.errors ?? {}),
+            serverError: err.message,
+          };
+          control.setErrors(nextErrors);
+          control.markAsTouched();
+          control.markAsDirty();
+        } else if (err.message) {
+          unmappedMessages.push(err.message);
         }
+      }
+    }
+
+    const result: ParsedApiError = {
+      ...parsed,
+      unmappedMessages,
+    };
+
+    if (options.showToast !== false) {
+      const extraDetails = unmappedMessages.filter((m) => m !== parsed.message);
+      this.toastService.error(parsed.message, {
+        ...(extraDetails.length > 0
+          ? { description: extraDetails.slice(0, 3).join(' • ') }
+          : {}),
       });
     }
+
+    if (options.focusInvalid !== false && form) {
+      queueMicrotask(() => focusFirstInvalidControl(options.rootElement));
+    }
+
+    return result;
+  }
+
+  /**
+   * Nettoie récursivement les erreurs `serverError` avant une nouvelle soumission.
+   */
+  public clearServerErrors(control?: AbstractControl | null): void {
+    if (!control) {
+      return;
+    }
+
+    if (control.errors?.['serverError']) {
+      const remaining = { ...control.errors };
+      delete remaining['serverError'];
+      control.setErrors(Object.keys(remaining).length > 0 ? remaining : null, {
+        emitEvent: false,
+      });
+    }
+
+    if (control instanceof FormGroup) {
+      Object.values(control.controls).forEach((child) => this.clearServerErrors(child));
+    } else if (control instanceof FormArray) {
+      control.controls.forEach((child) => this.clearServerErrors(child));
+    }
+  }
+
+  private resolveControl(
+    root: AbstractControl,
+    detail: ApiErrorDetail,
+    aliases: Record<string, string>
+  ): AbstractControl | null {
+    const candidates = new Set<string>();
+    const field = detail.field;
+    if (!field) {
+      return null;
+    }
+
+    candidates.add(field);
+    if (aliases[field]) {
+      candidates.add(aliases[field]);
+    }
+
+    const leaf = field.includes('.') ? field.split('.').pop() ?? '' : '';
+    if (leaf) {
+      candidates.add(leaf);
+      if (aliases[leaf]) {
+        candidates.add(aliases[leaf]);
+      }
+    }
+
+    for (const candidate of candidates) {
+      const direct = root.get(candidate);
+      if (direct) {
+        return direct;
+      }
+    }
+
+    for (const candidate of candidates) {
+      const deepMatch = this.findControlByKey(root, candidate);
+      if (deepMatch) {
+        return deepMatch;
+      }
+    }
+
+    return null;
+  }
+
+  private findControlByKey(root: AbstractControl, key: string): AbstractControl | null {
+    if (root instanceof FormGroup) {
+      if (root.controls[key]) {
+        return root.controls[key];
+      }
+      for (const child of Object.values(root.controls)) {
+        const found = this.findControlByKey(child, key);
+        if (found) {
+          return found;
+        }
+      }
+    } else if (root instanceof FormArray) {
+      for (const child of root.controls) {
+        const found = this.findControlByKey(child, key);
+        if (found) {
+          return found;
+        }
+      }
+    }
+    return null;
   }
 }

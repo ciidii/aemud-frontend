@@ -10,7 +10,7 @@
           Vous n'avez pas les permissions requises pour consulter cette ressource. Vérifiez votre session ou contactez un administrateur.
         </p>
         <div class="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
-          <a routerLink="/members/list-members" appUiButton variant="primary" class="w-full sm:w-auto">
+          <a [routerLink]="homeRoute" appUiButton variant="primary" class="w-full sm:w-auto">
             <svg lucideHouse [size]="16" />
             <span>Retour à l'accueil</span>
           </a>

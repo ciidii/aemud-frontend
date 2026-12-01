@@ -1,6 +1,6 @@
-import { ComponentType } from '@angular/cdk/portal';
-import { Dialog, DialogConfig, DialogRef } from '@angular/cdk/dialog';
-import { inject, Injectable } from '@angular/core';
+import {ComponentType} from '@angular/cdk/portal';
+import {Dialog, DialogConfig, DialogRef} from '@angular/cdk/dialog';
+import {inject, Injectable} from '@angular/core';
 
 export type UiDialogSize = 'sm' | 'md' | 'lg';
 

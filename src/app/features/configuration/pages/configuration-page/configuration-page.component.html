@@ -1,89 +1,206 @@
 <app-ui-page-shell size="default">
-  <!-- Zone 1 : En-tête unifié -->
   <app-ui-page-header
     page-header
+    variant="compact"
     [breadcrumbs]="breadcrumbs"
-    title="Paramétrage de l'application"
-    subtitle="Gérez les référentiels purs (bourses), le formulaire d'inscription, les paramètres système et le thème visuel."
-  />
-
-  <!-- Zone 2 & 5 : Système d'Onglets Unifié -->
-  <app-ui-tabs
-    [(activeTab)]="activeTab"
-    variant="underline"
-    [keepAlive]="true"
-    ariaLabel="Sections de paramétrage"
+    title="Paramétrage"
+    subtitle="Référentiels bourses, formulaire d'inscription, frais et passerelle email."
   >
-    <app-ui-tab id="bourses" label="Référentiels (Bourses)">
-      <ng-template appTabIcon><svg lucideAward [size]="15" /></ng-template>
-      <app-bourse-admin />
-    </app-ui-tab>
+    <ng-container actions>
+      @if (activeTab() === 'bourses' && canManageBourses()) {
+        <button
+          type="button"
+          appUiButton
+          variant="primary"
+          size="md"
+          (click)="openCreateBourse()"
+        >
+          <svg lucidePlus [size]="16" />
+          <span>Ajouter une bourse</span>
+        </button>
+      } @else if (activeTab() === 'forms' && canUpdateFormSchema()) {
+        <button
+          type="button"
+          appUiButton
+          variant="primary"
+          size="md"
+          [disabled]="
+            !(formSchemaAdmin()?.hasUnsavedChanges()) || (formSchemaAdmin()?.isSaving() ?? false)
+          "
+          [loading]="formSchemaAdmin()?.isSaving() ?? false"
+          (click)="saveFormSchema()"
+        >
+          <svg lucideCloudUpload [size]="16" />
+          <span>Enregistrer le schéma</span>
+        </button>
+      } @else if (activeTab() === 'settings' && canUpdateSettings()) {
+        <button
+          type="button"
+          appUiButton
+          variant="primary"
+          size="md"
+          [disabled]="
+            !(systemSettingsAdmin()?.hasUnsavedChanges()) ||
+            (systemSettingsAdmin()?.isSaving() ?? false)
+          "
+          [loading]="systemSettingsAdmin()?.isSaving() ?? false"
+          (click)="saveSystemSettings()"
+        >
+          <svg lucideCloudUpload [size]="16" />
+          <span>Enregistrer les frais</span>
+        </button>
+      } @else if (activeTab() === 'email' && canViewSettings()) {
+        <button
+          type="button"
+          appUiButton
+          variant="secondary"
+          size="md"
+          [loading]="emailMonitoringAdmin()?.isChecking() ?? false"
+          (click)="checkEmailHealth()"
+        >
+          <svg lucideRefreshCw [size]="15" />
+          <span>Vérifier la connexion</span>
+        </button>
+      }
+    </ng-container>
+  </app-ui-page-header>
 
-    <app-ui-tab id="forms" label="Formulaire d'Inscription">
-      <ng-template appTabIcon><svg lucideClipboardList [size]="15" /></ng-template>
-      <app-form-schema-admin />
-    </app-ui-tab>
+  <div
+    [class]="
+      showSettingsRail()
+        ? 'grid grid-cols-1 @lg:grid-cols-[240px_minmax(0,1fr)] gap-6 items-start'
+        : 'flex flex-col'
+    "
+  >
+    @if (showSettingsRail()) {
+      <!-- Rail de navigation local (Sidebar Paramétrage) -->
+      <aside aria-label="Navigation du paramétrage" class="min-w-0">
+        <!-- Mobile / Viewport étroit : barre horizontale de pilules -->
+        <nav class="@lg:hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          @for (item of flatNavItems(); track item.id) {
+            @let active = activeTab() === item.id;
+            <button
+              type="button"
+              (click)="onSectionSelect(item.id)"
+              class="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap cursor-pointer"
+              [class]="
+                active
+                  ? 'bg-brand-soft text-brand border-teal-200 dark:border-teal-700/50'
+                  : 'bg-surface text-ink-muted border-line hover:text-ink'
+              "
+            >
+              @switch (item.id) {
+                @case ('bourses') {
+                  <svg lucideAward [size]="14" />
+                }
+                @case ('forms') {
+                  <svg lucideClipboardList [size]="14" />
+                }
+                @case ('settings') {
+                  <svg lucideSlidersHorizontal [size]="14" />
+                }
+                @case ('email') {
+                  <svg lucideMail [size]="14" />
+                }
+              }
+              <span>{{ item.label }}</span>
+              @if (item.badge !== null) {
+                <app-ui-badge [variant]="item.badgeVariant" size="sm">
+                  {{ item.badge }}
+                </app-ui-badge>
+              }
+            </button>
+          }
+        </nav>
 
-    <app-ui-tab id="settings" label="Frais & Paramètres SG">
-      <ng-template appTabIcon><svg lucideSlidersHorizontal [size]="15" /></ng-template>
-      <app-system-settings-admin />
-    </app-ui-tab>
+        <!-- Desktop (@lg+) : Rail vertical plat avec groupes -->
+        <nav class="hidden @lg:flex flex-col gap-5 sticky top-4">
+          @for (group of navGroups(); track group.title) {
+            <div class="flex flex-col gap-1">
+              <div class="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
+                {{ group.title }}
+              </div>
 
-    <app-ui-tab id="appearance" label="Apparence">
-      <ng-template appTabIcon><svg lucidePalette [size]="15" /></ng-template>
-      <app-ui-section
-        title="Apparence de l'interface"
-        subtitle="Choisissez le thème visuel appliqué à votre espace (préférence enregistrée sur cet appareil)."
-        surface="bordered"
-      >
-        <div class="grid grid-cols-1 @sm:grid-cols-2 gap-4 max-w-[680px]">
-          <button
-            type="button"
-            (click)="themeService.setTheme('light')"
-            class="text-left p-4 rounded-lg border-2 transition-all bg-surface cursor-pointer"
-            [class.border-brand]="themeService.theme() === 'light'"
-            [class.border-line]="themeService.theme() !== 'light'"
-          >
-            <div class="flex items-center justify-between mb-3">
-              <span class="inline-flex items-center gap-2 font-display font-bold text-base text-ink">
-                <svg lucideSun [size]="18" class="text-gold" />
-                <span>Mode Clair</span>
-              </span>
-              @if (themeService.theme() === 'light') {
-                <app-ui-badge variant="brand" size="sm">Actif</app-ui-badge>
+              @for (item of group.items; track item.id) {
+                @let active = activeTab() === item.id;
+                <button
+                  type="button"
+                  (click)="onSectionSelect(item.id)"
+                  class="w-full text-left flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border-0 transition-colors cursor-pointer"
+                  [class]="
+                    active
+                      ? 'bg-brand-soft text-brand'
+                      : 'bg-transparent text-ink-muted hover:bg-subtle hover:text-ink'
+                  "
+                  [attr.aria-current]="active ? 'page' : null"
+                >
+                  <div class="flex items-start gap-2.5 min-w-0">
+                    <span class="mt-0.5 shrink-0">
+                      @switch (item.id) {
+                        @case ('bourses') {
+                          <svg lucideAward [size]="16" />
+                        }
+                        @case ('forms') {
+                          <svg lucideClipboardList [size]="16" />
+                        }
+                        @case ('settings') {
+                          <svg lucideSlidersHorizontal [size]="16" />
+                        }
+                        @case ('email') {
+                          <svg lucideMail [size]="16" />
+                        }
+                      }
+                    </span>
+                    <div class="min-w-0">
+                      <div
+                        class="text-sm leading-tight truncate"
+                        [class.font-semibold]="active"
+                        [class.font-medium]="!active"
+                      >
+                        {{ item.label }}
+                      </div>
+                      <div class="text-[11px] text-ink-subtle truncate mt-0.5">
+                        {{ item.description }}
+                      </div>
+                    </div>
+                  </div>
+
+                  @if (item.badge !== null) {
+                    <app-ui-badge [variant]="item.badgeVariant" size="sm" [dot]="item.dirty">
+                      {{ item.badge }}
+                    </app-ui-badge>
+                  }
+                </button>
               }
             </div>
-            <div class="rounded-md border border-[#dce4e4] bg-[#f6f8f8] p-3 flex flex-col gap-2">
-              <div class="h-2.5 w-20 rounded bg-[#1f7575]"></div>
-              <div class="h-2 w-full rounded bg-[#ffffff]"></div>
-              <div class="h-2 w-2/3 rounded bg-[#dce4e4]"></div>
-            </div>
-          </button>
+          }
+        </nav>
+      </aside>
+    }
 
-          <button
-            type="button"
-            (click)="themeService.setTheme('dark')"
-            class="text-left p-4 rounded-lg border-2 transition-all bg-surface cursor-pointer"
-            [class.border-brand]="themeService.theme() === 'dark'"
-            [class.border-line]="themeService.theme() !== 'dark'"
-          >
-            <div class="flex items-center justify-between mb-3">
-              <span class="inline-flex items-center gap-2 font-display font-bold text-base text-ink">
-                <svg lucideMoon [size]="18" class="text-teal-400" />
-                <span>Mode Sombre</span>
-              </span>
-              @if (themeService.theme() === 'dark') {
-                <app-ui-badge variant="brand" size="sm">Actif</app-ui-badge>
-              }
-            </div>
-            <div class="rounded-md border border-[#243838] bg-[#0a1111] p-3 flex flex-col gap-2">
-              <div class="h-2.5 w-20 rounded bg-[#2ba3a3]"></div>
-              <div class="h-2 w-full rounded bg-[#111c1c]"></div>
-              <div class="h-2 w-2/3 rounded bg-[#1b2b2b]"></div>
-            </div>
-          </button>
+    <!-- Zone de contenu active (conservée montée pour préserver les brouillons & badges) -->
+    <main class="min-w-0">
+      @if (canViewBourses()) {
+        <div [class.hidden]="activeTab() !== 'bourses'">
+          <app-bourse-admin />
         </div>
-      </app-ui-section>
-    </app-ui-tab>
-  </app-ui-tabs>
+      }
+
+      @if (canViewFormSchema()) {
+        <div [class.hidden]="activeTab() !== 'forms'">
+          <app-form-schema-admin />
+        </div>
+      }
+
+      @if (canViewSettings()) {
+        <div [class.hidden]="activeTab() !== 'settings'">
+          <app-system-settings-admin />
+        </div>
+
+        <div [class.hidden]="activeTab() !== 'email'">
+          <app-email-monitoring-admin />
+        </div>
+      }
+    </main>
+  </div>
 </app-ui-page-shell>

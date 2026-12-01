@@ -1,37 +1,37 @@
-import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {DatePipe} from '@angular/common';
+import {ChangeDetectionStrategy, Component, computed, inject, OnInit, signal} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {
   LucideArchive,
   LucideArrowLeft,
+  LucideArrowRight,
   LucideCalendarPlus,
   LucideCalendarRange,
   LucideCheck,
   LucideCheckCircle2,
   LucideClock,
+  LucideFlagTriangleLeft,
+  LucideFlagTriangleRight,
   LucideInfo,
-  LucideLayers,
   LucideLock,
   LucideMegaphone,
   LucidePencil,
   LucidePlus,
   LucideTrash,
+  LucideUsers,
   LucideZap,
 } from '@lucide/angular';
-import { catchError, finalize, map, of } from 'rxjs';
-import { ArrayDatePipe } from '../../../../core/pipes/array-data.pipe';
-import { AppStateService } from '../../../../core/services/app-state.service';
-import { SessionService } from '../../../../core/services/session.service';
-import { ToastService } from '../../../../core/services/toast.service';
+import {catchError, finalize, map, of} from 'rxjs';
+import {AppStateService} from '../../../../core/services/app-state.service';
+import {SessionService} from '../../../../core/services/session.service';
+import {ToastService} from '../../../../core/services/toast.service';
 import {
   UiBadgeComponent,
   UiBadgeVariant,
   UiBreadcrumbItem,
   UiButtonDirective,
   UiCalloutComponent,
-  UiDescriptionItemComponent,
-  UiDescriptionListComponent,
   UiDialogShellComponent,
   UiEmptyStateComponent,
   UiErrorStateComponent,
@@ -41,13 +41,22 @@ import {
   UiSectionComponent,
   UiSkeletonComponent,
 } from '../../../../shared/ui';
-import { PhaseTimelineComponent, TimelinePhase } from '../../components/phase-timeline/phase-timeline.component';
-import { MandateModel, MandateStatus, PeriodeMandatDto } from '../../models/mandate.model';
-import { PhaseModel } from '../../models/phase.model';
-import { MandateHttpService } from '../../services/mandate-http.service';
-import { ClosePhaseRequest, PhaseHttpService } from '../../services/phase-http.service';
+import {PhaseTimelineComponent, TimelinePhase} from '../../components/phase-timeline/phase-timeline.component';
+import {
+  TimelineRangePickerComponent,
+  TimelineRangePreset,
+} from '../../components/timeline-range-picker/timeline-range-picker.component';
+import {MandateModel, MandateStatus, PeriodeMandatDto} from '../../models/mandate.model';
+import {PhaseModel} from '../../models/phase.model';
+import {MandateHttpService} from '../../services/mandate-http.service';
+import {ClosePhaseRequest, PhaseHttpService} from '../../services/phase-http.service';
+import {
+  MemberHttpService,
+  MemberSegmentsSummary,
+} from '../../../member/services/member.http.service';
 import {
   addDaysIso,
+  addMonthsEndIso,
   diffDaysInclusive,
   formatIsoDateUtc,
   formatShortFr,
@@ -85,12 +94,10 @@ export type MandatJourneyItem =
     FormsModule,
     DatePipe,
     PhaseTimelineComponent,
-    ArrayDatePipe,
+    TimelineRangePickerComponent,
     UiPageShellComponent,
     UiPageHeaderComponent,
     UiSectionComponent,
-    UiDescriptionListComponent,
-    UiDescriptionItemComponent,
     UiCalloutComponent,
     UiBadgeComponent,
     UiButtonDirective,
@@ -100,15 +107,18 @@ export type MandatJourneyItem =
     UiDialogShellComponent,
     UiFormFieldComponent,
     LucideArrowLeft,
+    LucideArrowRight,
     LucideCalendarRange,
     LucideCalendarPlus,
     LucideClock,
-    LucideLayers,
+    LucideFlagTriangleRight,
+    LucideFlagTriangleLeft,
     LucideZap,
     LucideArchive,
     LucidePencil,
     LucidePlus,
     LucideTrash,
+    LucideUsers,
     LucideMegaphone,
     LucideLock,
     LucideInfo,
@@ -122,7 +132,12 @@ export type MandatJourneyItem =
 export class PeriodeMandatDetailComponent implements OnInit {
   private readonly sessionService = inject(SessionService);
   readonly isGlobalScope = this.sessionService.isGlobalScope();
+  readonly canManageMandates = this.sessionService.canManageMandates();
+  readonly canManageMandateLifecycle = this.sessionService.canManageMandateLifecycle();
+  readonly canReadMembers = this.sessionService.hasPermission('MEMBER_READ');
   readonly periodeMandat = signal<MandateModel | null>(null);
+  readonly memberSummary = signal<MemberSegmentsSummary | null>(null);
+  readonly isArchivedMandat = computed(() => this.periodeMandat()?.status === 'CLOSED_ARCHIVED');
   readonly isLoading = signal(true);
   readonly hasError = signal(false);
   readonly mandatId = signal<string | null>(null);
@@ -187,8 +202,84 @@ export class PeriodeMandatDetailComponent implements OnInit {
     return nextStart <= this.dateArrayToString(mandat.dateFin);
   });
 
+  readonly campaignPickerConfig = computed(() => {
+    const phase = this.selectedPhaseForCampaign();
+    if (!phase) return null;
+
+    const minDate = this.dateArrayToString(phase.dateDebut);
+    const maxDate = this.dateArrayToString(phase.dateFin);
+    if (!minDate || !maxDate || minDate > maxDate) return null;
+
+    const d15 = addDaysIso(minDate, 14);
+    const presets: TimelineRangePreset[] = [
+      { id: '15d', label: '15 premiers j', startDate: minDate, endDate: d15 < maxDate ? d15 : maxDate },
+      { id: '1m', label: '1er mois', startDate: minDate, endDate: addMonthsEndIso(minDate, 1, maxDate) },
+      { id: 'full', label: 'Toute la phase', startDate: minDate, endDate: maxDate },
+    ];
+
+    return { minDate, maxDate, presets };
+  });
+
+  readonly prolongPickerConfig = computed(() => {
+    const phase = this.selectedPhaseForProlong();
+    if (!phase) return null;
+
+    const startDate =
+      this.dateArrayToString(phase.dateDebutInscription) || this.dateArrayToString(phase.dateDebut);
+    const maxDate = this.dateArrayToString(phase.dateFin);
+    if (!startDate || !maxDate || startDate > maxDate) return null;
+
+    const currentRegEnd = this.dateArrayToString(phase.dateFinInscription) || startDate;
+    const plus7 = addDaysIso(currentRegEnd, 7);
+    const plus15 = addDaysIso(currentRegEnd, 15);
+    const presets: TimelineRangePreset[] = [
+      { id: 'p7', label: '+7 jours', startDate, endDate: plus7 < maxDate ? plus7 : maxDate },
+      { id: 'p15', label: '+15 jours', startDate, endDate: plus15 < maxDate ? plus15 : maxDate },
+      { id: 'end', label: 'Fin de phase', startDate, endDate: maxDate },
+    ].filter(p => p.endDate >= p.startDate);
+
+    return {
+      minDate: startDate,
+      maxDate,
+      startDate,
+      endDate: this.prolongEndDate() || currentRegEnd,
+      presets,
+    };
+  });
+
+  readonly closeNextPickerConfig = computed(() => {
+    const mandat = this.periodeMandat();
+    const minDate = this.suggestedNextStartDate();
+    const maxDate = mandat ? this.dateArrayToString(mandat.dateFin) : '';
+    if (!minDate || !maxDate || minDate > maxDate) return null;
+
+    const phasePresets: TimelineRangePreset[] = [
+      { id: '1m', label: '1 mois', startDate: minDate, endDate: addMonthsEndIso(minDate, 1, maxDate) },
+      { id: '3m', label: '3 mois', startDate: minDate, endDate: addMonthsEndIso(minDate, 3, maxDate) },
+      { id: 'end', label: 'Fin du mandat', startDate: minDate, endDate: maxDate },
+    ].filter(p => p.endDate >= p.startDate);
+
+    const regMin = this.nextPhaseStartDate() || minDate;
+    const regMax = this.nextPhaseEndDate() || maxDate;
+    const regPresets: TimelineRangePreset[] =
+      regMin && regMax && regMin <= regMax
+        ? [
+            {
+              id: '15d',
+              label: '15 premiers j',
+              startDate: regMin,
+              endDate: addDaysIso(regMin, 14) < regMax ? addDaysIso(regMin, 14) : regMax,
+            },
+            { id: '1m', label: '1er mois', startDate: regMin, endDate: addMonthsEndIso(regMin, 1, regMax) },
+            { id: 'full', label: 'Toute la phase', startDate: regMin, endDate: regMax },
+          ]
+        : [];
+
+    return { minDate, maxDate, phasePresets, regMin, regMax, regPresets };
+  });
+
   readonly breadcrumbs = computed<UiBreadcrumbItem[]>(() => [
-    { label: 'Tableau de bord', link: '/members/dashboard' },
+    { label: 'Gouvernance' },
     { label: 'Mandats', link: '/mandats/list' },
     { label: this.periodeMandat()?.nom ?? 'Détails' },
   ]);
@@ -377,10 +468,57 @@ export class PeriodeMandatDetailComponent implements OnInit {
     };
   });
 
+  readonly phaseJourneyItems = computed(() =>
+    this.journeyItems().filter(
+      (i): i is Extract<MandatJourneyItem, { kind: 'phase' }> => i.kind === 'phase'
+    )
+  );
+
+  readonly activePhaseItem = computed<Extract<MandatJourneyItem, { kind: 'phase' }> | null>(() => {
+    const items = this.phaseJourneyItems();
+    return (
+      items.find(
+        i =>
+          i.temporalState === 'current' ||
+          i.phase.status === 'CURRENT' ||
+          i.phase.status === 'ACTIVE' ||
+          i.phase.status === 'EXTENDED'
+      ) ?? null
+    );
+  });
+
+  readonly effectiveSelectedPhaseIndex = computed<number | null>(() => {
+    const items = this.phaseJourneyItems();
+    if (items.length === 0) return null;
+
+    const explicit = this.selectedPhaseIndex();
+    if (explicit !== null && items.some(i => i.phaseIndex === explicit)) {
+      return explicit;
+    }
+
+    const active = this.activePhaseItem();
+    if (active) return active.phaseIndex;
+
+    const upcoming = items.find(i => i.temporalState === 'upcoming');
+    return upcoming ? upcoming.phaseIndex : items[0].phaseIndex;
+  });
+
+  readonly selectedPhaseItem = computed<Extract<MandatJourneyItem, { kind: 'phase' }> | null>(() => {
+    const idx = this.effectiveSelectedPhaseIndex();
+    if (idx === null) return null;
+    return this.phaseJourneyItems().find(i => i.phaseIndex === idx) ?? null;
+  });
+
+  readonly campaignError = signal<string | null>(null);
+  readonly prolongMotifError = signal<string | null>(null);
+  readonly prolongDateError = signal<string | null>(null);
+  readonly closePhaseError = signal<string | null>(null);
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly mandateHttpService = inject(MandateHttpService);
   private readonly phaseHttpService = inject(PhaseHttpService);
+  private readonly memberHttpService = inject(MemberHttpService);
   private readonly appStateService = inject(AppStateService);
   private readonly toast = inject(ToastService);
 
@@ -405,16 +543,55 @@ export class PeriodeMandatDetailComponent implements OnInit {
       .pipe(
         map(response => response.data),
         finalize(() => this.isLoading.set(false)),
-        catchError(err => {
-          console.error('Error fetching periode mandat details:', err);
-          this.toast.error('Erreur lors de la récupération du détail du mandat.');
+        catchError((err: unknown) => {
+          this.toast.fromApiError(err, 'Erreur lors de la récupération du détail du mandat.');
           this.hasError.set(true);
           return of(null);
         })
       )
       .subscribe(mandat => {
         this.periodeMandat.set(mandat);
+        if (mandat && this.canReadMembers) {
+          this.loadMandatMemberSummary(mandat.id);
+        }
       });
+  }
+
+  private loadMandatMemberSummary(mandatId: string): void {
+    const restrictedSection = this.isGlobalScope
+      ? this.appStateService.restrictedSection()
+      : this.sessionService.getRestrictedSection();
+    this.memberHttpService
+      .getSegmentsSummary(restrictedSection, mandatId)
+      .pipe(catchError(() => of(null)))
+      .subscribe(summary => {
+        this.memberSummary.set(summary);
+      });
+  }
+
+  openMandatMembers(tab: 'registered' | 'not-registered' | 'unpaid' | 'all' = 'registered'): void {
+    const mandat = this.periodeMandat();
+    if (!mandat) return;
+    this.appStateService.setSelectedMandat(mandat);
+    this.router.navigate(['/members/list-members'], {
+      queryParams: {
+        tab: tab === 'all' ? undefined : tab,
+        mandatId: mandat.id,
+      },
+    });
+  }
+
+  openPhaseMembers(phaseId: string): void {
+    const mandat = this.periodeMandat();
+    if (mandat) {
+      this.appStateService.setSelectedMandat(mandat);
+    }
+    this.router.navigate(['/members/list-members'], {
+      queryParams: {
+        tab: 'registered',
+        phaseId,
+      },
+    });
   }
 
   getMandatStatusBadge(mandat: PeriodeMandatDto): { label: string; variant: UiBadgeVariant } {
@@ -456,7 +633,7 @@ export class PeriodeMandatDetailComponent implements OnInit {
 
   onTimelinePhaseSelect(index: number): void {
     this.selectedPhaseIndex.set(index);
-    const el = document.getElementById(`journey-phase-${index}`);
+    const el = document.getElementById('phase-inspector-panel');
     el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
@@ -482,10 +659,9 @@ export class PeriodeMandatDetailComponent implements OnInit {
         }
         this.loadMandat();
       },
-      error: err => {
+      error: (err: unknown) => {
         this.isActivating.set(false);
-        this.toast.error("Impossible d'activer ce mandat.");
-        console.error('Failed to activate mandat', err);
+        this.toast.fromApiError(err, "Impossible d'activer ce mandat.");
       },
     });
   }
@@ -501,10 +677,9 @@ export class PeriodeMandatDetailComponent implements OnInit {
         this.appStateService.refreshMandats().subscribe();
         this.loadMandat();
       },
-      error: err => {
+      error: (err: unknown) => {
         this.isUpdatingStatus.set(false);
-        this.toast.error('Erreur lors du changement de statut.');
-        console.error('Failed to update status', err);
+        this.toast.fromApiError(err, 'Erreur lors du changement de statut.');
       },
     });
   }
@@ -529,16 +704,16 @@ export class PeriodeMandatDetailComponent implements OnInit {
         this.closeDeleteModal();
         this.router.navigate(['/mandats', 'list']);
       },
-      error: err => {
+      error: (err: unknown) => {
         this.isDeleting.set(false);
-        this.toast.error('Erreur lors de la suppression du mandat.');
-        console.error('Failed to delete mandat', err);
+        this.toast.fromApiError(err, 'Erreur lors de la suppression du mandat.');
         this.closeDeleteModal();
       },
     });
   }
 
   openCampaignModal(phase: PhaseModel): void {
+    this.campaignError.set(null);
     this.selectedPhaseForCampaign.set(phase);
     this.campaignStartDate.set(
       this.dateArrayToString(phase.dateDebutInscription) || this.dateArrayToString(phase.dateDebut)
@@ -549,9 +724,62 @@ export class PeriodeMandatDetailComponent implements OnInit {
     this.isCampaignModalOpen.set(true);
   }
 
+  onCampaignModalRangeChange(range: { startDate: string; endDate: string }): void {
+    this.campaignError.set(null);
+    this.campaignStartDate.set(range.startDate);
+    this.campaignEndDate.set(range.endDate);
+  }
+
+  onProlongModalRangeChange(range: { startDate: string; endDate: string }): void {
+    this.prolongDateError.set(null);
+    this.prolongEndDate.set(range.endDate);
+  }
+
+  onProlongMotifChange(motif: string): void {
+    this.prolongMotif.set(motif);
+    if (motif.trim()) {
+      this.prolongMotifError.set(null);
+    }
+  }
+
+  onNextPhaseRangeChange(range: { startDate: string; endDate: string }): void {
+    this.closePhaseError.set(null);
+    this.nextPhaseStartDate.set(range.startDate);
+    this.nextPhaseEndDate.set(range.endDate);
+
+    let regStart = this.nextPhaseRegStartDate();
+    let regEnd = this.nextPhaseRegEndDate();
+    if (regStart) {
+      if (regStart < range.startDate) regStart = range.startDate;
+      if (regStart > range.endDate) regStart = '';
+    }
+    if (regEnd) {
+      if (regEnd > range.endDate) regEnd = range.endDate;
+      if (regEnd < range.startDate) regEnd = '';
+    }
+    if (regStart && regEnd && regStart > regEnd) {
+      regStart = '';
+      regEnd = '';
+    }
+    this.nextPhaseRegStartDate.set(regStart);
+    this.nextPhaseRegEndDate.set(regEnd);
+  }
+
+  onNextPhaseRegRangeChange(range: { startDate: string; endDate: string }): void {
+    this.closePhaseError.set(null);
+    this.nextPhaseRegStartDate.set(range.startDate);
+    this.nextPhaseRegEndDate.set(range.endDate);
+  }
+
+  onNextPhaseRegClear(): void {
+    this.nextPhaseRegStartDate.set('');
+    this.nextPhaseRegEndDate.set('');
+  }
+
   closeCampaignModal(): void {
     this.isCampaignModalOpen.set(false);
     this.selectedPhaseForCampaign.set(null);
+    this.campaignError.set(null);
   }
 
   submitOpenCampaign(): void {
@@ -559,10 +787,13 @@ export class PeriodeMandatDetailComponent implements OnInit {
     const start = this.campaignStartDate();
     const end = this.campaignEndDate();
     if (!phase || !start || !end) {
-      this.toast.error('Veuillez renseigner les dates de début et de fin de campagne.');
+      const msg = 'Veuillez renseigner les dates de début et de fin de la campagne.';
+      this.campaignError.set(msg);
+      this.toast.validationWarning(msg);
       return;
     }
 
+    this.campaignError.set(null);
     this.isSubmittingCampaign.set(true);
     this.phaseHttpService.openRegistrationCampaign(phase.id, start, end).subscribe({
       next: () => {
@@ -571,15 +802,17 @@ export class PeriodeMandatDetailComponent implements OnInit {
         this.closeCampaignModal();
         this.loadMandat();
       },
-      error: err => {
+      error: (err: unknown) => {
         this.isSubmittingCampaign.set(false);
-        this.toast.error("Échec de l'ouverture de la campagne d'adhésion.");
-        console.error('Failed to open campaign', err);
+        const parsed = this.toast.fromApiError(err, "Échec de l'ouverture de la campagne d'adhésion.");
+        this.campaignError.set(parsed.message);
       },
     });
   }
 
   openProlongModal(phase: PhaseModel): void {
+    this.prolongDateError.set(null);
+    this.prolongMotifError.set(null);
     this.selectedPhaseForProlong.set(phase);
     this.prolongEndDate.set(
       this.dateArrayToString(phase.dateFinInscription) || this.dateArrayToString(phase.dateFin)
@@ -592,14 +825,19 @@ export class PeriodeMandatDetailComponent implements OnInit {
     this.isProlongModalOpen.set(false);
     this.selectedPhaseForProlong.set(null);
     this.prolongMotif.set('');
+    this.prolongDateError.set(null);
+    this.prolongMotifError.set(null);
   }
 
   submitProlongCampaign(): void {
     const phase = this.selectedPhaseForProlong();
     const end = this.prolongEndDate();
     const motif = this.prolongMotif().trim();
+    this.prolongDateError.set(!end ? 'La nouvelle date de fin est obligatoire.' : null);
+    this.prolongMotifError.set(!motif ? 'Le motif officiel de prolongation est obligatoire.' : null);
+
     if (!phase || !end || !motif) {
-      this.toast.error('Veuillez préciser la nouvelle date de fin et le motif officiel.');
+      this.toast.validationWarning('Veuillez préciser la nouvelle date de fin et le motif officiel.');
       return;
     }
 
@@ -611,10 +849,10 @@ export class PeriodeMandatDetailComponent implements OnInit {
         this.closeProlongModal();
         this.loadMandat();
       },
-      error: err => {
+      error: (err: unknown) => {
         this.isSubmittingProlong.set(false);
-        this.toast.error('Échec de la prolongation de la campagne.');
-        console.error('Failed to prolong campaign', err);
+        const parsed = this.toast.fromApiError(err, 'Échec de la prolongation de la campagne.');
+        this.prolongDateError.set(parsed.message);
       },
     });
   }
@@ -625,15 +863,15 @@ export class PeriodeMandatDetailComponent implements OnInit {
         this.toast.success(`La campagne d'inscription de la phase "${phase.nom}" a été clôturée.`);
         this.loadMandat();
       },
-      error: err => {
-        this.toast.error('Impossible de clôturer la campagne.');
-        console.error('Failed to close campaign', err);
+      error: (err: unknown) => {
+        this.toast.fromApiError(err, 'Impossible de clôturer la campagne.');
       },
     });
   }
 
   openClosePhaseModal(phase: PhaseModel): void {
     const mandat = this.periodeMandat();
+    this.closePhaseError.set(null);
     this.selectedPhaseToClose.set(phase);
     this.closePhaseAutoNext.set(true);
 
@@ -655,12 +893,14 @@ export class PeriodeMandatDetailComponent implements OnInit {
   closeClosePhaseModal(): void {
     this.isClosePhaseModalOpen.set(false);
     this.selectedPhaseToClose.set(null);
+    this.closePhaseError.set(null);
   }
 
   submitClosePhase(): void {
     const phase = this.selectedPhaseToClose();
     if (!phase) return;
 
+    this.closePhaseError.set(null);
     const existingNext = this.existingNextPhaseForClose();
     const canTransition = !existingNext && this.hasRemainingMandateTime();
     const useAuto = this.closePhaseAutoNext();
@@ -671,10 +911,18 @@ export class PeriodeMandatDetailComponent implements OnInit {
 
     if (canTransition && !useAuto) {
       if (!this.nextPhaseStartDate() || !this.nextPhaseEndDate()) {
-        this.toast.error('Veuillez renseigner les dates de la phase suivante.');
+        const msg = 'Veuillez renseigner les dates de la phase suivante.';
+        this.closePhaseError.set(msg);
+        this.toast.validationWarning(msg);
         return;
       }
-      payload.nextPhaseName = this.nextPhaseName().trim() || undefined;
+      if (!this.nextPhaseName().trim()) {
+        const msg = 'Veuillez renseigner le nom de la phase suivante.';
+        this.closePhaseError.set(msg);
+        this.toast.validationWarning(msg);
+        return;
+      }
+      payload.nextPhaseName = this.nextPhaseName().trim();
       payload.nextPhaseDateDebut = this.nextPhaseStartDate();
       payload.nextPhaseDateFin = this.nextPhaseEndDate();
       if (this.nextPhaseRegStartDate()) payload.nextPhaseDateDebutInscription = this.nextPhaseRegStartDate();
@@ -700,10 +948,10 @@ export class PeriodeMandatDetailComponent implements OnInit {
         this.appStateService.refreshMandats().subscribe();
         this.loadMandat();
       },
-      error: err => {
+      error: (err: unknown) => {
         this.isClosingPhase.set(false);
-        this.toast.error(err?.error?.message || 'Impossible de clôturer cette phase.');
-        console.error('Failed to close phase', err);
+        const parsed = this.toast.fromApiError(err, 'Impossible de clôturer cette phase.');
+        this.closePhaseError.set(parsed.message);
       },
     });
   }
@@ -717,9 +965,11 @@ export class PeriodeMandatDetailComponent implements OnInit {
     return now >= start && now <= end;
   }
 
-  dateArrayToString(dateArray: [number, number, number] | number[] | null | undefined): string {
-    if (!dateArray || !Array.isArray(dateArray) || dateArray.length < 3) return '';
-    const [year, month, day] = dateArray;
+  dateArrayToString(dateValue: [number, number, number] | number[] | string | null | undefined): string {
+    if (!dateValue) return '';
+    if (typeof dateValue === 'string') return dateValue.slice(0, 10);
+    if (!Array.isArray(dateValue) || dateValue.length < 3) return '';
+    const [year, month, day] = dateValue;
     const pad = (num: number) => (num < 10 ? '0' + num : '' + num);
     return `${year}-${pad(month)}-${pad(day)}`;
   }

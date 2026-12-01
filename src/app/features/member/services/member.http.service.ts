@@ -15,9 +15,34 @@ import {MemberExportRequestDto} from "../../../core/models/member-export-request
 export interface MemberSegmentsSummary {
   allCount: number;
   studentsCount: number;
+  notRegisteredCount: number;
+  registeredCount: number;
   unpaidRegistrationsCount: number;
   alumniCount: number;
   inactiveCount: number;
+}
+
+export interface ReregisterMemberRequest {
+  memberId: string;
+  phaseId: string;
+  registrationType?: string;
+  institutionName?: string;
+  studiesDomain?: string;
+  studiesLevel?: string;
+  email?: string;
+  phoneNumber?: string;
+  addressInDakar?: string;
+  addressToCampus?: string;
+  holidayAddress?: string;
+  bourseId?: string;
+  maritalStatus?: string;
+  clubIds?: string[];
+  commissionIds?: string[];
+  coranLevel?: string;
+  arabicProficiency?: string;
+  statusPayment: boolean;
+  paymentAmount?: number;
+  paymentMethod?: string;
 }
 
 @Injectable({
@@ -32,10 +57,13 @@ export class MemberHttpService {
     return this.httpClient.post<ResponsePageableApi<MemberDataResponse[]>>(`${environment.API_URL}/members/search`, searchParams);
   }
 
-  getSegmentsSummary(section?: AemudSection | null): Observable<MemberSegmentsSummary> {
+  getSegmentsSummary(section?: AemudSection | null, mandatId?: string | null): Observable<MemberSegmentsSummary> {
     let params = new HttpParams();
     if (section) {
       params = params.set('section', section);
+    }
+    if (mandatId) {
+      params = params.set('mandatId', mandatId);
     }
     return this._http
       .get<ResponseEntityApi<MemberSegmentsSummary>>(`${this._url}/segments-summary`, { params })
@@ -78,6 +106,13 @@ export class MemberHttpService {
 
   register(registrationData: any): Observable<RegistrationResponse> {
     return this._http.post<RegistrationResponse>(`${environment.API_URL}/registration`, registrationData);
+  }
+
+  reregisterMember(payload: ReregisterMemberRequest): Observable<ResponseEntityApi<RegistrationModel>> {
+    return this._http.post<ResponseEntityApi<RegistrationModel>>(
+      `${environment.API_URL}/registration/reregister`,
+      payload
+    );
   }
 
   payRegistrationFee(registrationId: string, payload: { amount?: number; paymentMethod: string; notes?: string }): Observable<ResponseEntityApi<RegistrationModel>> {

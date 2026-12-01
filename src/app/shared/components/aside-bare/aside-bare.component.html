@@ -1,21 +1,30 @@
 <div
-  [class.collapsed]="!(isOpen$ | async)"
+  [class.collapsed]="(isOpen$ | async) === false"
   [class.mobile-open]="(isMobileOpen$ | async)"
   [attr.data-scope]="sectionScope"
   class="sidebar-container"
 >
-  <!-- 1. Brand Header (Logo AEMUD officiel épuré) -->
+  <!-- 1. Brand Header (Logo AEMUD officiel transparent sur fond sombre) -->
   <div class="brand-header">
-    <a class="logo-area" routerLink="/members/list-members" (click)="onNavItemClick()">
-      <div class="logo-badge">
+    <a
+      class="logo-area"
+      [routerLink]="defaultLandingRoute()"
+      (click)="onNavItemClick()"
+      aria-label="AEMUD — Accueil"
+    >
+      <img
+        src="assets/background/logo_aemud_dark.png"
+        alt="AEMUD — Association des Etudiants Musulmans de Dakar"
+        class="logo-full"
+        decoding="async"
+      />
+      <div class="logo-badge" aria-hidden="true">
         <img
           src="assets/background/icone_Plan_de_travail_1.png"
-          alt="Logo AEMUD"
+          alt=""
           class="logo-img"
+          decoding="async"
         />
-      </div>
-      <div class="brand-text">
-        <span class="app-name">AEMUD</span>
       </div>
     </a>
 
@@ -27,7 +36,11 @@
       [title]="(isOpen$ | async) ? 'Réduire la barre latérale' : 'Développer la barre latérale'"
       [attr.aria-label]="(isOpen$ | async) ? 'Réduire la barre latérale' : 'Développer la barre latérale'"
     >
-      <i [class]="(isOpen$ | async) ? 'bi bi-layout-sidebar-inset' : 'bi bi-layout-sidebar-inset-reverse'"></i>
+      @if (isOpen$ | async) {
+        <svg lucidePanelLeftClose [size]="16" />
+      } @else {
+        <svg lucidePanelLeftOpen [size]="16" />
+      }
     </button>
 
     <!-- Mobile Close Button -->
@@ -38,7 +51,7 @@
       title="Fermer le menu"
       aria-label="Fermer le menu"
     >
-      <i class="bi bi-x-lg"></i>
+      <svg lucideX [size]="16" />
     </button>
   </div>
 
@@ -48,55 +61,76 @@
       <span class="group-title">Gestion</span>
       <ul class="nav-items">
         <li class="nav-item">
-          <a class="nav-link" routerLink="/members/list-members" routerLinkActive="active" (click)="onNavItemClick()">
-            <i class="bi bi-people"></i>
-            <span class="nav-text">Membres</span>
-            <span class="tooltip-text">Membres</span>
+          <a class="nav-link" routerLink="/accueil" routerLinkActive="active" (click)="onNavItemClick()">
+            <svg lucideHome [size]="17" class="nav-icon" />
+            <span class="nav-text">Accueil</span>
+            <span class="tooltip-text">Accueil</span>
           </a>
         </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/members/register-form" routerLinkActive="active" (click)="onNavItemClick()">
-            <i class="bi bi-person-plus"></i>
-            <span class="nav-text">Nouveau membre</span>
-            <span class="tooltip-text">Nouveau membre</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/mandats" routerLinkActive="active" (click)="onNavItemClick()">
-            <i class="bi bi-award"></i>
-            <span class="nav-text">Mandats</span>
-            <span class="tooltip-text">Mandats</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/organisation" routerLinkActive="active" (click)="onNavItemClick()">
-            <i class="bi bi-diagram-3"></i>
-            <span class="nav-text">Organisation</span>
-            <span class="tooltip-text">Organisation</span>
-          </a>
-        </li>
+        @if (canAccessMembers()) {
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/members" routerLinkActive="active" (click)="onNavItemClick()">
+              <svg lucideUsers [size]="17" class="nav-icon" />
+              <span class="nav-text">Membres</span>
+              <span class="tooltip-text">Membres</span>
+            </a>
+          </li>
+        }
+        @if (!canAccessMembers() && canCreateMember()) {
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/members/register-form" routerLinkActive="active" (click)="onNavItemClick()">
+              <svg lucideUserPlus [size]="17" class="nav-icon" />
+              <span class="nav-text">Enrôlement</span>
+              <span class="tooltip-text">Enrôlement</span>
+            </a>
+          </li>
+        }
+        @if (canAccessMandates()) {
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/mandats" routerLinkActive="active" (click)="onNavItemClick()">
+              <svg lucideAward [size]="17" class="nav-icon" />
+              <span class="nav-text">Mandats</span>
+              <span class="tooltip-text">Mandats</span>
+            </a>
+          </li>
+        }
+        @if (canAccessOrganisation()) {
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/organisation" routerLinkActive="active" (click)="onNavItemClick()">
+              <svg lucideGitBranch [size]="17" class="nav-icon" />
+              <span class="nav-text">Organisation</span>
+              <span class="tooltip-text">Organisation</span>
+            </a>
+          </li>
+        }
       </ul>
     </div>
 
-    <div class="nav-group">
-      <span class="group-title">Administration</span>
-      <ul class="nav-items">
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/users" routerLinkActive="active" (click)="onNavItemClick()">
-            <i class="bi bi-shield-lock"></i>
-            <span class="nav-text">Utilisateurs</span>
-            <span class="tooltip-text">Utilisateurs</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/configurations" routerLinkActive="active" (click)="onNavItemClick()">
-            <i class="bi bi-sliders"></i>
-            <span class="nav-text">Paramétrage</span>
-            <span class="tooltip-text">Paramétrage</span>
-          </a>
-        </li>
-      </ul>
-    </div>
+    @if (showAdminGroup()) {
+      <div class="nav-group">
+        <span class="group-title">Administration</span>
+        <ul class="nav-items">
+          @if (canAccessIam()) {
+            <li class="nav-item">
+              <a class="nav-link" routerLink="/users" routerLinkActive="active" (click)="onNavItemClick()">
+                <svg lucideShield [size]="17" class="nav-icon" />
+                <span class="nav-text">Utilisateurs & Accès</span>
+                <span class="tooltip-text">Utilisateurs & Accès</span>
+              </a>
+            </li>
+          }
+          @if (canAccessConfigurations()) {
+            <li class="nav-item">
+              <a class="nav-link" routerLink="/configurations" routerLinkActive="active" (click)="onNavItemClick()">
+                <svg lucideSlidersHorizontal [size]="17" class="nav-icon" />
+                <span class="nav-text">Paramétrage</span>
+                <span class="tooltip-text">Paramétrage</span>
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+    }
   </nav>
 
   <!-- 3. User Footer sobre -->
@@ -114,7 +148,7 @@
       </div>
     </button>
     <button type="button" (click)="logout()" class="logout-btn" title="Déconnexion" aria-label="Déconnexion">
-      <i class="bi bi-box-arrow-right"></i>
+      <svg lucideLogOut [size]="16" />
       <span class="tooltip-text">Déconnexion</span>
     </button>
   </div>

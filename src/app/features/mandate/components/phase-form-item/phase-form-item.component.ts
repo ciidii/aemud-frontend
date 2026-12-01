@@ -1,28 +1,27 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
-import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {
-  LucideCalendarRange,
-  LucideChevronDown,
-  LucideChevronUp,
-  LucideClock,
-  LucideMegaphone,
-  LucideScissors,
-  LucideTag,
-  LucideTrash,
-} from '@lucide/angular';
-import { startWith } from 'rxjs';
-import {
-  UiBadgeComponent,
-  UiButtonDirective,
-  UiControlDirective,
-  UiFormFieldComponent,
-} from '../../../../shared/ui';
-import {
-  addDaysIso,
-  addMonthsEndIso,
-  diffDaysInclusive,
-  formatShortFr,
-} from '../../utils/mandate-date.utils';
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import {FormGroup, ReactiveFormsModule} from '@angular/forms';
+import {LucideTag, LucideTrash, LucideX} from '@lucide/angular';
+import {startWith} from 'rxjs';
+import {getControlError, hasControlError} from '../../../../core/utils/form-error.utils';
+import {UiBadgeComponent, UiButtonDirective, UiControlDirective, UiFormFieldComponent} from '../../../../shared/ui';
+import {addDaysIso, addMonthsEndIso, diffDaysInclusive} from '../../utils/mandate-date.utils';
+
+export interface CampaignSuggestionPreset {
+  id: string;
+  label: string;
+  startDate: string;
+  endDate: string;
+}
 
 interface PhaseFormSnapshot {
   nom: string;
@@ -32,10 +31,6 @@ interface PhaseFormSnapshot {
   dateFinInscription: string;
 }
 
-/**
- * Time-oriented phase editor card with duration shortcuts, registration window presets,
- * split action, and synchronization with the visual timeline.
- */
 @Component({
   selector: 'app-phase-form-item',
   imports: [
@@ -46,30 +41,22 @@ interface PhaseFormSnapshot {
     UiControlDirective,
     LucideTag,
     LucideTrash,
-    LucideClock,
-    LucideScissors,
-    LucideCalendarRange,
-    LucideMegaphone,
-    LucideChevronDown,
-    LucideChevronUp,
+    LucideX,
   ],
   templateUrl: './phase-form-item.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./phase-form-item.component.scss'],
 })
 export class PhaseFormItemComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
+
   readonly phaseForm = input.required<FormGroup>();
   readonly index = input.required<number>();
-  readonly selected = input<boolean>(false);
   readonly mandateStartDate = input<string>('');
   readonly mandateEndDate = input<string>('');
-  readonly maxSlotEndDate = input<string>('');
 
   readonly delete = output<number>();
-  readonly selectPhase = output<number>();
-  readonly split = output<number>();
 
-  readonly expanded = signal<boolean>(true);
   private readonly snapshot = signal<PhaseFormSnapshot>({
     nom: '',
     dateDebut: '',
@@ -80,36 +67,47 @@ export class PhaseFormItemComponent {
 
   protected readonly summary = computed(() => {
     const s = this.snapshot();
-    const durationDays = s.dateDebut && s.dateFin && s.dateDebut <= s.dateFin
-      ? diffDaysInclusive(s.dateDebut, s.dateFin)
-      : 0;
-    const approxMonths = durationDays > 0 ? Math.max(1, Math.round(durationDays / 30.4)) : 0;
-
-    const regDays = s.dateDebutInscription && s.dateFinInscription && s.dateDebutInscription <= s.dateFinInscription
-      ? diffDaysInclusive(s.dateDebutInscription, s.dateFinInscription)
-      : 0;
+    const durationDays =
+      s.dateDebut && s.dateFin && s.dateDebut <= s.dateFin
+        ? diffDaysInclusive(s.dateDebut, s.dateFin)
+        : 0;
 
     return {
       title: s.nom || `Phase ${this.index() + 1}`,
-      dateRange:
-        s.dateDebut && s.dateFin
-          ? `${formatShortFr(s.dateDebut, false)} → ${formatShortFr(s.dateFin, false)}`
-          : 'Dates à définir',
       durationDays,
-      durationLabel:
-        durationDays > 0
-          ? `${durationDays} j${durationDays >= 28 ? ` (~${approxMonths} mois)` : ''}`
-          : null,
-      regDays,
-      canSplit: durationDays >= 2,
-      hasStart: Boolean(s.dateDebut),
+      dateDebut: s.dateDebut,
+      dateFin: s.dateFin,
+      dateDebutInscription: s.dateDebutInscription,
+      hasInscriptionDates: Boolean(s.dateDebutInscription || s.dateFinInscription),
     };
+  });
+
+  protected readonly campaignSuggestions = computed<CampaignSuggestionPreset[]>(() => {
+    const s = this.snapshot();
+    const phaseStart = s.dateDebut;
+    const phaseEnd = s.dateFin;
+    if (!phaseStart || !phaseEnd || phaseStart > phaseEnd) return [];
+
+    const d15 = addDaysIso(phaseStart, 14);
+    const d15End = d15 < phaseEnd ? d15 : phaseEnd;
+    const d1mEnd = addMonthsEndIso(phaseStart, 1, phaseEnd);
+
+    const list: CampaignSuggestionPreset[] = [
+      { id: '15d', label: '15 premiers jours', startDate: phaseStart, endDate: d15End },
+    ];
+    if (d1mEnd > d15End) {
+      list.push({ id: '1m', label: '1er mois', startDate: phaseStart, endDate: d1mEnd });
+    }
+    if (phaseEnd > d1mEnd || list.length === 1) {
+      list.push({ id: 'full', label: 'Toute la phase', startDate: phaseStart, endDate: phaseEnd });
+    }
+    return list;
   });
 
   constructor() {
     effect(onCleanup => {
       const group = this.phaseForm();
-      const sub = group.valueChanges
+      const valSub = group.valueChanges
         .pipe(startWith(group.getRawValue()))
         .subscribe((val: Record<string, string | null | undefined>) => {
           this.snapshot.set({
@@ -120,77 +118,55 @@ export class PhaseFormItemComponent {
             dateFinInscription: val['dateFinInscription'] ?? '',
           });
         });
-      onCleanup(() => sub.unsubscribe());
+
+      const evtSub = group.events.subscribe(() => {
+        this.cdr.markForCheck();
+      });
+
+      onCleanup(() => {
+        valSub.unsubscribe();
+        evtSub.unsubscribe();
+      });
     });
-
-    effect(() => {
-      if (this.selected()) {
-        this.expanded.set(true);
-      }
-    });
   }
 
-  protected toggleExpanded(): void {
-    this.selectPhase.emit(this.index());
-    this.expanded.update(v => !v);
+  protected getControlErrorMsg(fieldName: string, label: string): string | null {
+    const ctrl = this.phaseForm().get(fieldName);
+    if (!hasControlError(ctrl)) return null;
+    return getControlError(ctrl, { label });
   }
 
-  protected onFocusCard(): void {
-    this.selectPhase.emit(this.index());
-  }
-
-  protected applyDurationMonths(months: number): void {
+  protected applyCampaignSuggestion(preset: CampaignSuggestionPreset): void {
     const group = this.phaseForm();
-    const start = (group.get('dateDebut')?.value as string | null) || this.mandateStartDate();
-    if (!start) return;
-
-    const maxBound = this.maxSlotEndDate() || this.mandateEndDate() || undefined;
-    const end = addMonthsEndIso(start, months, maxBound);
-    group.patchValue({ dateDebut: start, dateFin: end });
-    group.markAsDirty();
-    this.selectPhase.emit(this.index());
-  }
-
-  protected applyUntilSlotEnd(): void {
-    const group = this.phaseForm();
-    const start = (group.get('dateDebut')?.value as string | null) || this.mandateStartDate();
-    const end = this.maxSlotEndDate() || this.mandateEndDate();
-    if (!start || !end || end < start) return;
-
-    group.patchValue({ dateDebut: start, dateFin: end });
-    group.markAsDirty();
-    this.selectPhase.emit(this.index());
-  }
-
-  protected applyCampaignPreset(mode: 'full' | 'days15' | 'month1' | 'clear'): void {
-    const group = this.phaseForm();
-    if (mode === 'clear') {
-      group.patchValue({ dateDebutInscription: null, dateFinInscription: null });
-      group.markAsDirty();
-      return;
-    }
-
-    const start = group.get('dateDebut')?.value as string | null;
-    const phaseEnd = group.get('dateFin')?.value as string | null;
-    if (!start || !phaseEnd) return;
-
-    let regEnd = phaseEnd;
-    if (mode === 'days15') {
-      const candidate = addDaysIso(start, 14);
-      regEnd = candidate < phaseEnd ? candidate : phaseEnd;
-    } else if (mode === 'month1') {
-      regEnd = addMonthsEndIso(start, 1, phaseEnd);
-    }
-
     group.patchValue({
-      dateDebutInscription: start,
-      dateFinInscription: regEnd,
+      dateDebutInscription: preset.startDate,
+      dateFinInscription: preset.endDate,
     });
-    group.markAsDirty();
+    group.get('dateDebutInscription')?.markAsDirty();
+    group.get('dateDebutInscription')?.markAsTouched();
+    group.get('dateFinInscription')?.markAsDirty();
+    group.get('dateFinInscription')?.markAsTouched();
   }
 
-  protected onSplit(): void {
-    this.split.emit(this.index());
+  protected applyCampaignDaysFromRegStart(days: number): void {
+    const group = this.phaseForm();
+    const s = this.snapshot();
+    const regStart = s.dateDebutInscription;
+    if (!regStart || !s.dateFin || days <= 0) return;
+
+    const candidate = addDaysIso(regStart, days - 1);
+    const clampedEnd = candidate < s.dateFin ? candidate : s.dateFin;
+    if (clampedEnd < regStart) return;
+
+    group.patchValue({ dateFinInscription: clampedEnd });
+    group.get('dateFinInscription')?.markAsDirty();
+    group.get('dateFinInscription')?.markAsTouched();
+  }
+
+  protected onClearCampaign(): void {
+    const group = this.phaseForm();
+    group.patchValue({ dateDebutInscription: null, dateFinInscription: null });
+    group.markAsDirty();
   }
 
   protected onDelete(): void {

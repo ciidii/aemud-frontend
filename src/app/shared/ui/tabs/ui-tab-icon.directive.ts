@@ -1,4 +1,4 @@
-import { Directive, inject, TemplateRef } from '@angular/core';
+import {Directive, inject, TemplateRef} from '@angular/core';
 
 /**
  * Marks a template as the leading icon inside an `<app-ui-tab>`.

@@ -1,0 +1,270 @@
+@if (!canReadEmailStatus()) {
+  <app-ui-callout tone="warning" title="Accès restreint">
+    La consultation du monitoring email nécessite la permission
+    <span class="font-mono font-semibold">SETTINGS_READ</span> ou
+    <span class="font-mono font-semibold">SETTINGS_UPDATE</span>.
+  </app-ui-callout>
+} @else if (isLoading()) {
+  <div class="flex flex-col gap-4">
+    <div class="rounded-lg border border-line bg-surface p-5">
+      <app-ui-skeleton variant="text" [lines]="4" />
+    </div>
+    <div class="rounded-lg border border-line bg-surface p-5">
+      <app-ui-skeleton variant="text" [lines]="4" />
+    </div>
+  </div>
+} @else if (loadError()) {
+  <app-ui-error-state [message]="loadError()!" (retry)="loadStatus()" />
+} @else if (status(); as s) {
+  <app-ui-tabs
+    [activeTab]="activeSubTab()"
+    (activeTabChange)="onSubTabChange($event)"
+    variant="underline"
+    [keepAlive]="true"
+    ariaLabel="Supervision et test du service email"
+  >
+    <!-- Onglet 1 : Santé & Diagnostic -->
+    <app-ui-tab id="health" label="Santé & Diagnostic" [badge]="s.statusLabel">
+      <ng-template appTabIcon><svg lucideShieldCheck [size]="15" /></ng-template>
+
+      <div class="flex flex-col gap-4">
+        <div class="grid grid-cols-1 @md:grid-cols-3 gap-4">
+          <app-ui-kpi-card
+            label="État de la passerelle"
+            [value]="s.statusLabel"
+            [subtext]="s.provider + ' · Profil ' + s.activeProfile"
+          />
+
+          <app-ui-kpi-card
+            label="Latence dernier contrôle"
+            [value]="latencyDisplay()"
+            [subtext]="
+              s.lastCheckedAt
+                ? 'Contrôlé le ' + formatTimestamp(s.lastCheckedAt)
+                : 'Contrôle live non encore exécuté'
+            "
+          />
+
+          <app-ui-kpi-card
+            label="Crédits Brevo restants"
+            [value]="creditsDisplay()"
+            [subtext]="s.accountPlan ? 'Offre : ' + s.accountPlan : 'Quota fournisseur'"
+            [trend]="senderVerificationTrend()"
+            [trendTone]="senderVerificationTone()"
+          />
+        </div>
+
+        @if (s.lastCheckError) {
+          <app-ui-callout tone="danger" title="Erreur détectée lors du contrôle">
+            {{ s.lastCheckError }}
+          </app-ui-callout>
+        }
+
+        @if (s.warnings.length > 0) {
+          <div class="flex flex-col gap-2">
+            @for (warning of s.warnings; track warning) {
+              <app-ui-callout tone="warning">
+                {{ warning }}
+              </app-ui-callout>
+            }
+          </div>
+        }
+
+        <app-ui-section
+          title="Paramètres techniques détectés"
+          subtitle="Configuration active de la passerelle Brevo et historique du dernier test."
+          surface="bordered"
+        >
+          <ng-container section-meta>
+            <app-ui-badge [variant]="statusBadgeVariant()" [dot]="true">
+              {{ s.statusLabel }}
+            </app-ui-badge>
+          </ng-container>
+
+          <app-ui-description-list [columns]="2">
+            <app-ui-description-item label="Clé API Brevo">
+              <div class="flex flex-wrap items-center gap-2">
+                <app-ui-badge [variant]="s.apiKeyConfigured ? 'success' : 'danger'" size="sm">
+                  {{ s.apiKeyConfigured ? 'Configurée' : 'Absente' }}
+                </app-ui-badge>
+                <span class="font-mono text-xs text-ink">{{ s.maskedApiKey }}</span>
+                @if (s.apiKeyConfigured && s.apiKeyLength > 0) {
+                  <span class="text-xs text-ink-muted">({{ s.apiKeyLength }} car.)</span>
+                }
+              </div>
+            </app-ui-description-item>
+
+            <app-ui-description-item
+              label="Expéditeur configuré"
+              [value]="s.senderName + ' <' + s.senderEmail + '>'"
+              [mono]="true"
+              [copyable]="true"
+            />
+
+            <app-ui-description-item
+              label="Compte Brevo"
+              [value]="s.accountEmail || 'Non vérifié'"
+            />
+
+            <app-ui-description-item label="Statut expéditeur Brevo">
+              @if (s.senderVerifiedInProvider === true) {
+                <app-ui-badge variant="success" size="sm">Vérifié et actif</app-ui-badge>
+              } @else if (s.senderVerifiedInProvider === false) {
+                <app-ui-badge variant="warning" size="sm">Non vérifié dans Brevo</app-ui-badge>
+              } @else {
+                <app-ui-badge variant="neutral" size="sm">Indéterminé</app-ui-badge>
+              }
+            </app-ui-description-item>
+
+            <app-ui-description-item label="Dernier test d'envoi">
+              @if (s.lastTestAt) {
+                <div class="flex flex-wrap items-center gap-2">
+                  <app-ui-badge [variant]="s.lastTestSuccess ? 'success' : 'danger'" size="sm">
+                    {{ s.lastTestSuccess ? 'Réussi' : 'Échec' }}
+                  </app-ui-badge>
+                  <span class="text-xs text-ink">
+                    {{ s.lastTestRecipient }} · {{ formatTimestamp(s.lastTestAt) }}
+                  </span>
+                </div>
+              } @else {
+                <span class="text-xs text-ink-subtle">Aucun test envoyé depuis le démarrage</span>
+              }
+            </app-ui-description-item>
+
+            <app-ui-description-item
+              label="ID message / Diagnostic test"
+              [value]="
+                s.lastTestSuccess
+                  ? s.lastTestMessageId || 'Accepté par Brevo'
+                  : s.lastTestError || '—'
+              "
+              [mono]="s.lastTestSuccess === true"
+              [copyable]="s.lastTestSuccess === true && s.lastTestMessageId !== null"
+            />
+          </app-ui-description-list>
+        </app-ui-section>
+      </div>
+    </app-ui-tab>
+
+    <!-- Onglet 2 : Envoi d'un email de test -->
+    <app-ui-tab id="test" label="Envoyer un email de test">
+      <ng-template appTabIcon><svg lucideMail [size]="15" /></ng-template>
+
+      <app-ui-section
+        title="Test d'Envoi d'Email"
+        subtitle="Envoyez un message réel de diagnostic afin de valider la délivrabilité jusqu'à votre boîte de réception."
+        surface="bordered"
+      >
+        <span
+          section-icon
+          class="h-9 w-9 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center"
+        >
+          <svg lucideMail [size]="18" />
+        </span>
+
+        @if (!canSendTestEmail()) {
+          <app-ui-callout tone="info" title="Permission requise pour l'envoi de test">
+            Votre profil permet de consulter le diagnostic mais requiert
+            <span class="font-mono font-semibold">SETTINGS_UPDATE</span> pour déclencher un envoi
+            réel.
+          </app-ui-callout>
+        } @else {
+          @if (lastSentResult(); as sent) {
+            <div class="mb-4">
+              <app-ui-callout tone="success" title="Email de test expédié">
+                Message remis à Brevo pour
+                <span class="font-mono font-semibold">{{ sent.toEmail }}</span>
+                en <span class="font-mono font-semibold">{{ sent.latencyMs }} ms</span>
+                @if (sent.messageId) {
+                  — Référence : <span class="font-mono">{{ sent.messageId }}</span>
+                }
+              </app-ui-callout>
+            </div>
+          }
+
+          <form
+            [formGroup]="testForm"
+            (ngSubmit)="sendTestEmail()"
+            class="flex flex-col gap-4"
+            novalidate
+          >
+            <div class="grid grid-cols-1 @md:grid-cols-2 gap-4">
+              <app-ui-form-field
+                label="Adresse email du destinataire"
+                htmlFor="testEmailRecipientInput"
+                hint="Boîte de réception cible pour vérifier la réception réelle (pensez à vérifier vos spams)."
+                [required]="true"
+                [error]="getControlErrorMessage('toEmail', 'Adresse email')"
+              >
+                <input
+                  id="testEmailRecipientInput"
+                  type="email"
+                  appUiControl
+                  formControlName="toEmail"
+                  placeholder="ex: admin@aemud.org"
+                  (blur)="trimRecipientEmail()"
+                  [state]="controlState('toEmail')"
+                />
+              </app-ui-form-field>
+
+              <app-ui-form-field
+                label="Objet personnalisé (optionnel)"
+                htmlFor="testEmailSubjectInput"
+                hint="Laissez vide pour utiliser l'objet de diagnostic standard."
+                [error]="getControlErrorMessage('subject', 'Objet')"
+              >
+                <input
+                  id="testEmailSubjectInput"
+                  type="text"
+                  appUiControl
+                  formControlName="subject"
+                  placeholder="[AEMUD] Email de test — Vérification de la configuration"
+                  [state]="controlState('subject')"
+                />
+              </app-ui-form-field>
+            </div>
+
+            <app-ui-form-field
+              label="Message complémentaire (optionnel)"
+              htmlFor="testEmailMessageInput"
+              hint="Texte facultatif inclus dans le corps du mail de test."
+              [error]="getControlErrorMessage('message', 'Message')"
+            >
+              <textarea
+                id="testEmailMessageInput"
+                rows="3"
+                appUiControl
+                formControlName="message"
+                placeholder="Vérification de la délivrabilité transactionnelle AEMUD..."
+                [state]="controlState('message')"
+              ></textarea>
+            </app-ui-form-field>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-line">
+              <span class="text-xs text-ink-muted inline-flex items-center gap-1.5">
+                @if (s.apiKeyConfigured) {
+                  <svg lucideCheckCircle2 [size]="14" class="text-success-500" />
+                  <span>Passerelle active : {{ s.senderName }} &lt;{{ s.senderEmail }}&gt;</span>
+                } @else {
+                  <svg lucideCircleAlert [size]="14" class="text-warning-500" />
+                  <span>Clé API manquante — l'envoi renverra une erreur explicite de configuration.</span>
+                }
+              </span>
+
+              <button
+                type="submit"
+                appUiButton
+                variant="primary"
+                size="md"
+                [loading]="isSendingTest()"
+              >
+                <svg lucideSend [size]="15" />
+                <span>Envoyer l'email de test</span>
+              </button>
+            </div>
+          </form>
+        }
+      </app-ui-section>
+    </app-ui-tab>
+  </app-ui-tabs>
+}

@@ -1,46 +1,49 @@
-import { AsyncPipe, CurrencyPipe, UpperCasePipe } from '@angular/common';
+import {AsyncPipe, CurrencyPipe, UpperCasePipe} from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   HostListener,
   inject,
   OnDestroy,
   OnInit,
   signal,
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import {ActivatedRoute, Router} from '@angular/router';
 import {
   LucideAward,
   LucideBanknote,
   LucideBriefcase,
   LucideBuilding,
+  LucideClock,
   LucideDownload,
   LucideEllipsisVertical,
   LucideEye,
   LucideGitBranch,
-  LucideGraduationCap,
   LucideMail,
   LucideMapPin,
   LucideMessageCircle,
   LucidePencil,
   LucidePhone,
+  LucideRefreshCw,
   LucideRotateCcw,
   LucideShieldCheck,
   LucideTrash,
+  LucideUserCheck,
   LucideUserPlus,
   LucideUsers,
   LucideUserX,
   LucideX,
 } from '@lucide/angular';
-import { combineLatest, firstValueFrom, forkJoin, map, Observable, Subject, take, takeUntil } from 'rxjs';
-import { MemberDataResponse } from '../../../../core/models/member-data.model';
-import { RegistrationModel } from '../../../../core/models/RegistrationModel';
-import { MemberSegment, SearchParams } from '../../../../core/models/SearchParams';
-import { AemudSection } from '../../../../core/models/user.model';
-import { AppStateService } from '../../../../core/services/app-state.service';
-import { SessionService } from '../../../../core/services/session.service';
-import { ToastService } from '../../../../core/services/toast.service';
+import {combineLatest, firstValueFrom, forkJoin, map, Observable, Subject, take, takeUntil} from 'rxjs';
+import {MemberDataResponse} from '../../../../core/models/member-data.model';
+import {RegistrationModel} from '../../../../core/models/RegistrationModel';
+import {MemberSegment, SearchParams} from '../../../../core/models/SearchParams';
+import {AemudSection} from '../../../../core/models/user.model';
+import {AppStateService} from '../../../../core/services/app-state.service';
+import {SessionService} from '../../../../core/services/session.service';
+import {ToastService} from '../../../../core/services/toast.service';
 import {
   UiAvatarComponent,
   UiBadgeComponent,
@@ -58,10 +61,11 @@ import {
   UiTableMobileCardDirective,
   UiTabsComponent,
 } from '../../../../shared/ui';
-import { MemberHttpService, MemberSegmentsSummary } from '../../services/member.http.service';
-import { MemberStateService, PaginationInfo, SortDirection } from '../../services/member.state.service';
-import { ExportModalComponent } from './export-modal/export-modal.component';
-import { FilterPanelComponent } from './filter-panel/filter-panel.component';
+import {MemberHttpService, MemberSegmentsSummary} from '../../services/member.http.service';
+import {MemberStateService, PaginationInfo, SortDirection} from '../../services/member.state.service';
+import {ExportModalComponent} from './export-modal/export-modal.component';
+import {FilterPanelComponent} from './filter-panel/filter-panel.component';
+import {MemberSpaceNavComponent} from '../member-space-nav/member-space-nav.component';
 
 interface MemberFilterChip {
   key: string;
@@ -71,6 +75,8 @@ interface MemberFilterChip {
 const TAB_PARAM_TO_SEGMENT: Record<string, MemberSegment> = {
   all: 'ALL',
   students: 'STUDENTS',
+  'not-registered': 'NOT_REGISTERED',
+  registered: 'REGISTERED',
   unpaid: 'UNPAID_REGISTRATIONS',
   alumni: 'ALUMNI',
   inactive: 'INACTIVE',
@@ -79,6 +85,8 @@ const TAB_PARAM_TO_SEGMENT: Record<string, MemberSegment> = {
 const SEGMENT_TO_TAB_PARAM: Record<MemberSegment, string> = {
   ALL: 'all',
   STUDENTS: 'students',
+  NOT_REGISTERED: 'not-registered',
+  REGISTERED: 'registered',
   UNPAID_REGISTRATIONS: 'unpaid',
   ALUMNI: 'alumni',
   INACTIVE: 'inactive',
@@ -99,6 +107,7 @@ const SUPPORT_TYPE_LABELS: Record<string, string> = {
     UpperCasePipe,
     ExportModalComponent,
     FilterPanelComponent,
+    MemberSpaceNavComponent,
     UiModalComponent,
     UiPageShellComponent,
     UiPageHeaderComponent,
@@ -115,7 +124,9 @@ const SUPPORT_TYPE_LABELS: Record<string, string> = {
     LucideUserPlus,
     LucideMessageCircle,
     LucideUsers,
-    LucideGraduationCap,
+    LucideUserCheck,
+    LucideClock,
+    LucideRefreshCw,
     LucideBanknote,
     LucideBriefcase,
     LucideUserX,
@@ -162,14 +173,15 @@ export class MemberListComponent implements OnInit, OnDestroy {
   readonly activeDropdownMemberId = signal<string | null>(null);
 
   readonly breadcrumbs: UiBreadcrumbItem[] = [
-    { label: 'Tableau de bord', link: '/members/dashboard' },
-    { label: 'Gestion' },
     { label: 'Membres' },
+    { label: 'Annuaire' },
   ];
 
   readonly columns = computed<UiTableColumn[]>(() => {
     switch (this.activeSegment()) {
       case 'STUDENTS':
+      case 'NOT_REGISTERED':
+      case 'REGISTERED':
         return [
           { key: 'member', label: 'Étudiant', sortable: true },
           { key: 'contact', label: 'Contact' },
@@ -226,7 +238,11 @@ export class MemberListComponent implements OnInit, OnDestroy {
 
   readonly isGlobalScope = this.sessionService.isGlobalScope();
   readonly sectionScopeLabel = this.sessionService.getSectionLabel();
+  readonly canCreateMember = this.sessionService.canCreateMember();
+  readonly canCreateRegistration = this.sessionService.hasPermission('REGISTRATION_CREATE');
+  readonly canExportMembers = this.sessionService.canExportMembers();
   readonly activeSection = signal<AemudSection | null>(null);
+  private initialized = false;
 
   constructor() {
     this.members$ = this.memberStateService.paginatedMembers$;
@@ -238,6 +254,17 @@ export class MemberListComponent implements OnInit, OnDestroy {
     this.sortColumn$ = this.memberStateService.sortColumn$;
     this.sortDirection$ = this.memberStateService.sortDirection$;
     this.paginationInfo$ = this.memberStateService.paginationInfo$;
+
+    effect(() => {
+      const globalSection = this.appStateService.restrictedSection();
+      if (!this.initialized || !this.isGlobalScope) {
+        return;
+      }
+      if (globalSection !== this.activeSection()) {
+        this.activeSection.set(globalSection);
+        this.memberStateService.setSectionFilter(globalSection);
+      }
+    });
 
     this.searchParamsForExport$ = combineLatest([
       this.memberStateService.selectedMemberIds$,
@@ -253,6 +280,20 @@ export class MemberListComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.initialized = true;
+    const initialSection = this.isGlobalScope
+      ? this.appStateService.restrictedSection()
+      : this.sessionService.getRestrictedSection();
+    this.activeSection.set(initialSection);
+
+    this.totalItems$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(total => {
+        this.appStateService.setHeaderPageContext({
+          countLabel: `${total} membre${total > 1 ? 's' : ''}`,
+        });
+      });
+
     this.memberStateService.segmentsSummary$
       .pipe(takeUntil(this.destroy$))
       .subscribe(summary => this.segmentsSummary.set(summary));
@@ -262,6 +303,10 @@ export class MemberListComponent implements OnInit, OnDestroy {
       const status = params.get('status');
       const keyword = params.get('keyword');
       const paymentStatus = params.get('paymentStatus');
+      const mandatId = params.get('mandatId');
+      const phaseId = params.get('phaseId');
+      const club = params.get('club');
+      const commission = params.get('commission');
       const pageStr = params.get('page');
       const page = pageStr ? parseInt(pageStr, 10) : 1;
 
@@ -270,9 +315,14 @@ export class MemberListComponent implements OnInit, OnDestroy {
 
       const update: Partial<SearchParams> = {
         segment: resolvedSegment,
+        section: initialSection,
         status: resolvedSegment === 'ALL' && status ? status : null,
         keyword: keyword || null,
         paymentStatus: resolvedSegment === 'UNPAID_REGISTRATIONS' ? '' : paymentStatus || '',
+        mandatIds: mandatId ? [mandatId] : [],
+        phaseIds: phaseId ? [phaseId] : [],
+        club: club ? [club] : [],
+        commission: commission ? [commission] : [],
         page: !isNaN(page) && page > 0 ? page : 1,
       };
       this.memberStateService.updateSearchParams(update);
@@ -294,6 +344,10 @@ export class MemberListComponent implements OnInit, OnDestroy {
         if (params.keyword) queryParams['keyword'] = params.keyword;
         if (segment === 'ALL' && params.status) queryParams['status'] = params.status;
         if (params.paymentStatus) queryParams['paymentStatus'] = params.paymentStatus;
+        if (params.mandatIds && params.mandatIds.length === 1) queryParams['mandatId'] = params.mandatIds[0];
+        if (params.phaseIds && params.phaseIds.length === 1) queryParams['phaseId'] = params.phaseIds[0];
+        if (params.club && params.club.length === 1) queryParams['club'] = params.club[0];
+        if (params.commission && params.commission.length === 1) queryParams['commission'] = params.commission[0];
         if (params.page && params.page > 1) queryParams['page'] = params.page;
 
         this.router.navigate([], {
@@ -326,6 +380,7 @@ export class MemberListComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.appStateService.clearHeaderPageContext();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -344,6 +399,7 @@ export class MemberListComponent implements OnInit, OnDestroy {
       return;
     }
     this.activeSection.set(section);
+    this.appStateService.setSelectedSection(section ?? 'GLOBAL');
     this.memberStateService.setSectionFilter(section);
   }
 
@@ -363,6 +419,16 @@ export class MemberListComponent implements OnInit, OnDestroy {
 
   onAddMember(): void {
     this.router.navigateByUrl('/members/register-form');
+  }
+
+  onOpenReregister(memberId?: string, event?: Event): void {
+    event?.stopPropagation();
+    this.activeDropdownMemberId.set(null);
+    if (memberId) {
+      this.router.navigate(['/members/reregister', memberId]);
+    } else {
+      this.router.navigateByUrl('/members/reregister');
+    }
   }
 
   onEditMember(memberId: string, event: Event): void {

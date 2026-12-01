@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, forwardRef, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  forwardRef,
+  inject,
+  OnDestroy,
+  OnInit,
+} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   ControlValueAccessor,
@@ -11,8 +21,9 @@ import {
   Validator,
   Validators,
 } from '@angular/forms';
-import { Subscription } from 'rxjs';
-import { UiControlDirective, UiFormFieldComponent, UiSectionComponent } from '../../../../../shared/ui';
+import {Subscription} from 'rxjs';
+import {getControlError, hasControlError} from '../../../../../core/utils/form-error.utils';
+import {UiControlDirective, UiFormFieldComponent, UiSectionComponent} from '../../../../../shared/ui';
 
 @Component({
   selector: 'app-academic-info-form',
@@ -35,6 +46,8 @@ import { UiControlDirective, UiFormFieldComponent, UiSectionComponent } from '..
 })
 export class AcademicInfoFormComponent implements ControlValueAccessor, OnInit, OnDestroy, Validator {
   private readonly fb = inject(FormBuilder);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
   private sub?: Subscription;
 
   academicInfoForm!: FormGroup;
@@ -54,6 +67,10 @@ export class AcademicInfoFormComponent implements ControlValueAccessor, OnInit, 
       participatedActivity: ['', Validators.minLength(3)],
       politicOrganisation: ['', Validators.minLength(3)],
     });
+
+    this.academicInfoForm.events
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.cdr.markForCheck());
   }
 
   ngOnDestroy(): void {
@@ -62,12 +79,13 @@ export class AcademicInfoFormComponent implements ControlValueAccessor, OnInit, 
 
   getError(controlName: string): string | null {
     const ctrl = this.academicInfoForm?.get(controlName);
-    if (!ctrl || !ctrl.invalid || (!ctrl.dirty && !ctrl.touched)) return null;
-    if (ctrl.hasError('required')) return 'Ce champ est requis.';
-    if (ctrl.hasError('minlength')) {
-      return `Minimum ${ctrl.getError('minlength')?.requiredLength ?? 3} caractères requis.`;
-    }
-    return 'Valeur invalide.';
+    if (!hasControlError(ctrl)) return null;
+    return getControlError(ctrl);
+  }
+
+  markAllAsTouched(): void {
+    this.academicInfoForm?.markAllAsTouched();
+    this.cdr.markForCheck();
   }
 
   writeValue(val: Record<string, unknown> | null): void {

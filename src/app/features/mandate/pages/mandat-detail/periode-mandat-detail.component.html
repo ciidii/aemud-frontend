@@ -1,17 +1,109 @@
 <app-ui-page-shell size="default">
+  @if (!isLoading() && !hasError() && periodeMandat(); as mandat) {
+    <app-ui-page-header
+      page-header
+      variant="compact"
+      eyebrow="Retour aux mandats"
+      backLink="/mandats/list"
+      [breadcrumbs]="breadcrumbs()"
+      [title]="mandat.nom"
+      [subtitle]="mandat.slogan || mandat.description || 'Pilotage temporel, phases et campagnes d\'adhésion de ce mandat.'"
+    >
+      <ng-container title-meta>
+        <app-ui-badge [variant]="getMandatStatusBadge(mandat).variant" [dot]="true">
+          {{ getMandatStatusBadge(mandat).label }}
+        </app-ui-badge>
+        <app-ui-badge variant="neutral">
+          <svg lucideFlagTriangleRight [size]="11" class="mr-1 opacity-75" />
+          {{ dateArrayToString(mandat.dateDebut) | date: 'dd MMM yyyy' : '' : 'fr' }}
+          <span class="opacity-60 mx-1">○──○</span>
+          {{ dateArrayToString(mandat.dateFin) | date: 'dd MMM yyyy' : '' : 'fr' }}
+          <svg lucideFlagTriangleLeft [size]="11" class="ml-1 opacity-75" />
+        </app-ui-badge>
+        <app-ui-badge variant="brand">
+          {{ mandat.phases.length }} phase{{ mandat.phases.length > 1 ? 's' : '' }}
+        </app-ui-badge>
+      </ng-container>
+
+      @if (canManageMandates || canReadMembers) {
+        <div actions class="flex flex-wrap items-center gap-2 w-full @md:w-auto">
+          @if (canReadMembers) {
+            <button
+              type="button"
+              appUiButton
+              variant="secondary"
+              size="sm"
+              (click)="openMandatMembers('registered')"
+              title="Consulter les membres inscrits sur ce mandat"
+            >
+              <svg lucideUsers [size]="15" />
+              <span>Voir les membres</span>
+            </button>
+          }
+          @if (canManageMandates && mandat.status !== 'ACTIVE' && !mandat.estActif && !isArchivedMandat()) {
+            <button
+              type="button"
+              appUiButton
+              variant="accent"
+              size="sm"
+              [loading]="isActivating()"
+              (click)="activateMandat(mandat)"
+            >
+              <svg lucideZap [size]="15" />
+              <span>Activer ce mandat</span>
+            </button>
+          }
+          @if (canManageMandates && (mandat.status === 'ACTIVE' || mandat.estActif)) {
+            <button
+              type="button"
+              appUiButton
+              variant="secondary"
+              size="sm"
+              [loading]="isUpdatingStatus()"
+              (click)="updateMandatStatus('CLOSED_ARCHIVED')"
+              title="Clôturer et archiver ce mandat"
+            >
+              <svg lucideArchive [size]="15" />
+              <span>Clôturer / Archiver</span>
+            </button>
+          }
+          @if (canManageMandates) {
+            <button
+              type="button"
+              appUiButton
+              variant="primary"
+              size="sm"
+              (click)="goToEdit(mandat.id)"
+            >
+              <svg lucidePencil [size]="15" />
+              <span>Modifier</span>
+            </button>
+            <button
+              type="button"
+              appUiButton
+              variant="danger-soft"
+              size="icon"
+              (click)="openDeleteModal()"
+              title="Supprimer ce mandat"
+              aria-label="Supprimer ce mandat"
+            >
+              <svg lucideTrash [size]="15" />
+            </button>
+          }
+        </div>
+      }
+    </app-ui-page-header>
+  }
+
   @if (isLoading()) {
     <div class="flex flex-col gap-5">
       <div class="rounded-lg border border-line bg-surface p-4">
-        <app-ui-skeleton width="45%" height="24px" />
-        <div class="mt-3"><app-ui-skeleton width="70%" height="14px" /></div>
-      </div>
-      <div class="rounded-lg border border-line bg-surface p-4">
         <app-ui-skeleton width="35%" height="18px" />
-        <div class="mt-4"><app-ui-skeleton width="100%" height="48px" /></div>
+        <div class="mt-4"><app-ui-skeleton width="100%" height="56px" /></div>
       </div>
-      <div class="grid grid-cols-1 @md:grid-cols-2 gap-4">
-        <div class="rounded-lg border border-line bg-surface p-4"><app-ui-skeleton variant="text" [lines]="4" /></div>
-        <div class="rounded-lg border border-line bg-surface p-4"><app-ui-skeleton variant="text" [lines]="4" /></div>
+      <div class="grid grid-cols-1 @lg:grid-cols-12 gap-5">
+        <div class="@lg:col-span-5 rounded-lg border border-line bg-surface p-4"><app-ui-skeleton variant="text" [lines]="5" /></div>
+        <div class="@lg:col-span-7 rounded-lg border border-line bg-surface p-4"><app-ui-skeleton variant="text" [lines]="6" /></div>
       </div>
     </div>
   } @else if (hasError()) {
@@ -27,339 +119,313 @@
       </a>
     </div>
   } @else if (periodeMandat(); as mandat) {
-    @let statusBadge = getMandatStatusBadge(mandat);
+    @let activeSelIdx = effectiveSelectedPhaseIndex();
 
-    <!-- Zone 1 : En-tête unifié -->
-    <app-ui-page-header
-      page-header
-      eyebrow="Retour aux mandats"
-      backLink="/mandats/list"
-      [breadcrumbs]="breadcrumbs()"
-      [title]="mandat.nom"
-      [subtitle]="'Du ' + (dateArrayToString(mandat.dateDebut) | date: 'dd MMMM yyyy' : '' : 'fr') + ' au ' + (dateArrayToString(mandat.dateFin) | date: 'dd MMMM yyyy' : '' : 'fr')"
-    >
-      <ng-container title-meta>
-        <app-ui-badge [variant]="statusBadge.variant" [dot]="true">
-          {{ statusBadge.label }}
-        </app-ui-badge>
-        <app-ui-badge variant="neutral">
-          {{ mandat.phases.length }} phase{{ mandat.phases.length > 1 ? 's' : '' }}
-        </app-ui-badge>
-      </ng-container>
+    <div class="flex flex-col gap-5">
+      @if (isArchivedMandat()) {
+        <app-ui-callout tone="info" title="Mandat archivé — lecture seule">
+          <span>
+            Ce cycle administratif est clôturé. Vous pouvez consulter l'historique des phases et des adhérents, sans modifier les campagnes.
+          </span>
+        </app-ui-callout>
+      }
 
-      @if (isGlobalScope) {
-        <div actions class="flex flex-wrap items-center gap-2 w-full @md:w-auto">
-          @if (mandat.status !== 'ACTIVE' && !mandat.estActif) {
+      <!-- Passerelle directe vers les adhérents de ce mandat -->
+      @if (canReadMembers && memberSummary(); as summary) {
+        <div class="rounded-lg border border-line bg-surface px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-ds-xs">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="inline-flex items-center gap-1.5 font-semibold text-ink mr-1">
+              <svg lucideUsers [size]="14" class="text-brand" />
+              <span>Adhérents sur ce mandat :</span>
+            </span>
+
             <button
               type="button"
-              appUiButton
-              variant="accent"
-              size="sm"
-              [loading]="isActivating()"
-              (click)="activateMandat(mandat)"
+              (click)="openMandatMembers('registered')"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-emerald-500/30 bg-success-50/70 dark:bg-success-500/10 text-success-700 dark:text-emerald-300 font-semibold hover:brightness-95 transition cursor-pointer"
             >
-              <svg lucideZap [size]="15" />
-              <span>Définir Actif</span>
+              <span>{{ summary.registeredCount }} inscrit{{ summary.registeredCount > 1 ? 's' : '' }}</span>
             </button>
-          }
-          @if (mandat.status === 'ACTIVE' || mandat.estActif) {
-            <button
-              type="button"
-              appUiButton
-              variant="secondary"
-              size="sm"
-              [loading]="isUpdatingStatus()"
-              (click)="updateMandatStatus('CLOSED_ARCHIVED')"
-              title="Clôturer et archiver ce mandat"
-            >
-              <svg lucideArchive [size]="15" />
-              <span>Clôturer / Archiver</span>
-            </button>
-          }
+
+            @if (!isArchivedMandat()) {
+              <button
+                type="button"
+                (click)="openMandatMembers('not-registered')"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-line bg-subtle text-ink-muted font-semibold hover:text-ink transition cursor-pointer"
+              >
+                <span>{{ summary.notRegisteredCount }} non inscrit{{ summary.notRegisteredCount > 1 ? 's' : '' }}</span>
+              </button>
+            }
+
+            @if (summary.unpaidRegistrationsCount > 0) {
+              <button
+                type="button"
+                (click)="openMandatMembers('unpaid')"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-amber-500/30 bg-warning-50 dark:bg-amber-500/10 text-warning-700 dark:text-amber-300 font-semibold hover:brightness-95 transition cursor-pointer"
+              >
+                <span>{{ summary.unpaidRegistrationsCount }} à encaisser</span>
+              </button>
+            }
+          </div>
+
           <button
             type="button"
             appUiButton
-            variant="primary"
+            variant="ghost"
             size="sm"
-            (click)="goToEdit(mandat.id)"
+            (click)="openMandatMembers('registered')"
           >
-            <svg lucidePencil [size]="15" />
-            <span>Modifier</span>
-          </button>
-          <button
-            type="button"
-            appUiButton
-            variant="danger-soft"
-            size="icon"
-            (click)="openDeleteModal()"
-            title="Supprimer ce mandat"
-            aria-label="Supprimer ce mandat"
-          >
-            <svg lucideTrash [size]="15" />
+            <span>Ouvrir dans l'annuaire</span>
+            <svg lucideArrowRight [size]="14" />
           </button>
         </div>
       }
-    </app-ui-page-header>
 
-    <div class="flex flex-col gap-6">
-      <!-- Section 1 : Frise Chronologique & Repères Temps Réel -->
-      @let timeStats = mandateTimeStats();
+      <!-- Bloc 1 : Frise Chronologique Interactive du Mandat -->
       <app-ui-section
-        title="Frise Chronologique du Mandat"
-        subtitle="Cliquez sur une phase pour la cibler dans le parcours ci-dessous."
+        title="Calendrier du Mandat"
+        subtitle="Cliquez sur une phase dans la frise pour voir l'état des inscriptions et la piloter."
         surface="bordered"
       >
         <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
           <svg lucideCalendarRange [size]="16" />
         </span>
 
-        @if (timeStats.totalDays > 0) {
-          <ng-container section-meta>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-subtle border border-line text-xs font-mono text-ink-muted">
-              <svg lucideClock [size]="12" class="text-brand" />
-              <span>{{ timeStats.elapsedDays }} / {{ timeStats.totalDays }} j ({{ timeStats.progressPct }} %)</span>
-            </span>
-          </ng-container>
-        }
-
-        <div class="flex flex-col gap-4">
-          <app-phase-timeline
-            [periodeMandatStartDate]="dateArrayToString(mandat.dateDebut)"
-            [periodeMandatEndDate]="dateArrayToString(mandat.dateFin)"
-            [phases]="timelinePhases()"
-            [selectedPhaseIndex]="selectedPhaseIndex()"
-            (phaseSelect)="onTimelinePhaseSelect($event)"
-          />
-
-          <app-ui-description-list layout="grid" [columns]="3">
-            <app-ui-description-item
-              label="Début du mandat"
-              [value]="(dateArrayToString(mandat.dateDebut) | date: 'dd MMM yyyy' : '' : 'fr') || '—'"
-            />
-            <app-ui-description-item
-              label="Terme du mandat"
-              [value]="(dateArrayToString(mandat.dateFin) | date: 'dd MMM yyyy' : '' : 'fr') || '—'"
-            />
-            <app-ui-description-item
-              label="Avancement temporel"
-              [value]="
-                timeStats.totalDays > 0
-                  ? timeStats.remainingDays > 0
-                    ? timeStats.remainingDays + ' jours restants'
-                    : 'Mandat parvenu à terme'
-                  : null
-              "
-              [emptyText]="mandat.slogan || '—'"
-            />
-          </app-ui-description-list>
-        </div>
+        <app-phase-timeline
+          [periodeMandatStartDate]="dateArrayToString(mandat.dateDebut)"
+          [periodeMandatEndDate]="dateArrayToString(mandat.dateFin)"
+          [phases]="timelinePhases()"
+          [selectedPhaseIndex]="activeSelIdx"
+          (phaseSelect)="onTimelinePhaseSelect($event)"
+        />
       </app-ui-section>
 
-      <!-- Section 2 : Parcours Chronologique & Pilotage des Campagnes -->
-      <app-ui-section
-        title="Parcours Chronologique des Phases"
-        subtitle="Suivez l'enchaînement réel dans le temps, l'avancement de chaque phase et les créneaux disponibles."
-        surface="plain"
-      >
-        <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
-          <svg lucideLayers [size]="16" />
-        </span>
+      <!-- Bloc 2 : Cockpit Master-Detail (Phases du mandat à gauche · Pilotage à droite) -->
+      @if (sortedPhases().length === 0) {
+        <app-ui-empty-state
+          title="Aucune phase définie"
+          description="Ce mandat ne comporte encore aucune phase planifiée sur son calendrier."
+        >
+          @if (canManageMandates && !isArchivedMandat()) {
+            <button actions type="button" appUiButton variant="primary" size="sm" (click)="goToEdit(mandat.id)">
+              <svg lucidePencil [size]="14" />
+              <span>Planifier les phases</span>
+            </button>
+          }
+        </app-ui-empty-state>
+      } @else {
+        <div class="grid grid-cols-1 @lg:grid-cols-12 gap-5 items-start">
+          <!-- Master (5 cols) : Liste des phases et périodes non planifiées -->
+          <div class="@lg:col-span-5 flex flex-col gap-3">
+            <div class="flex items-center justify-between px-1">
+              <h2 class="font-display text-sm font-bold uppercase tracking-wider text-ink-muted m-0">
+                Phases du mandat
+              </h2>
+              <span class="text-xs font-mono text-ink-subtle">
+                Sélectionnez une phase
+              </span>
+            </div>
 
-        <ng-container section-meta>
-          <div class="flex items-center gap-2">
-            <app-ui-badge variant="neutral" size="sm">
-              {{ sortedPhases().length }} phase{{ sortedPhases().length > 1 ? 's' : '' }}
-            </app-ui-badge>
-            @if (timeStats.gapDaysTotal > 0) {
-              <app-ui-badge variant="warning" size="sm">
-                {{ timeStats.gapDaysTotal }} j libres
-              </app-ui-badge>
-            }
-          </div>
-        </ng-container>
-
-        @if (sortedPhases().length === 0) {
-          <app-ui-empty-state
-            title="Aucune phase définie"
-            description="Ce mandat ne comporte encore aucune phase planifiée sur son axe temporel."
-          >
-            @if (isGlobalScope) {
-              <button actions type="button" appUiButton variant="primary" size="sm" (click)="goToEdit(mandat.id)">
-                <svg lucidePencil [size]="14" />
-                <span>Découper sur la frise</span>
-              </button>
-            }
-          </app-ui-empty-state>
-        } @else {
-          <div class="relative pl-6 sm:pl-8 flex flex-col gap-4">
-            <!-- Rail temporel vertical -->
-            <div class="absolute left-2.5 sm:left-3.5 top-3 bottom-3 w-0.5 bg-line" aria-hidden="true"></div>
-
-            @for (item of journeyItems(); track item.kind === 'phase' ? (item.phase.id || item.phaseIndex) : ('gap-' + item.startDate)) {
-              @if (item.kind === 'gap') {
-                <!-- Nœud : Créneau libre / inter-session actionnable -->
-                <div class="relative flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-line-strong bg-subtle/50 px-3.5 py-2.5">
-                  <span
-                    class="absolute -left-[22px] sm:-left-[26px] top-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full border-2 border-dashed border-line-strong bg-surface"
-                    aria-hidden="true"
-                  ></span>
-
-                  <div class="flex flex-wrap items-center gap-2 min-w-0">
-                    <span class="text-xs font-semibold text-ink-muted">
-                      Créneau inter-session libre
-                    </span>
-                    <span class="text-xs font-mono text-ink-subtle">
-                      {{ item.dateRangeLabel }} · {{ item.durationDays }} j
-                    </span>
-                  </div>
-
-                  @if (isGlobalScope && mandat.status !== 'CLOSED_ARCHIVED') {
-                    <button
-                      type="button"
-                      appUiButton
-                      variant="secondary"
-                      size="sm"
-                      (click)="planGapSlot(mandat.id, item.startDate, item.endDate)"
-                    >
-                      <svg lucidePlus [size]="14" />
-                      <span>Planifier ce créneau</span>
-                    </button>
-                  }
-                </div>
-              } @else {
-                @let phase = item.phase;
-                @let phaseBadge = getPhaseStatusBadge(phase);
-                @let isSelected = selectedPhaseIndex() === item.phaseIndex;
-
-                <!-- Nœud : Phase chronologique -->
-                <div
-                  [id]="'journey-phase-' + item.phaseIndex"
-                  tabindex="-1"
-                  (mouseenter)="onJourneyPhaseFocus(item.phaseIndex)"
-                  (click)="onJourneyPhaseFocus(item.phaseIndex)"
-                  (keydown.enter)="onJourneyPhaseFocus(item.phaseIndex)"
-                  class="relative rounded-lg border bg-surface p-4 shadow-ds-xs transition-all"
-                  [class.border-brand]="item.temporalState === 'current' || isSelected"
-                  [class.ring-2]="isSelected"
-                  [class.ring-brand]="isSelected"
-                  [class.border-line]="item.temporalState !== 'current' && !isSelected"
-                  [class.opacity-85]="item.temporalState === 'past' && !isSelected"
-                >
-                  <!-- Pastille statut sur le rail -->
-                  <span
-                    class="absolute -left-[23px] sm:-left-[27px] top-5 h-4 w-4 rounded-full border-2 flex items-center justify-center bg-surface"
-                    [class.border-brand]="item.temporalState === 'current'"
-                    [class.bg-brand]="item.temporalState === 'current'"
-                    [class.border-line-strong]="item.temporalState !== 'current'"
-                    [class.bg-subtle]="item.temporalState === 'past'"
-                    aria-hidden="true"
-                  >
-                    @if (item.temporalState === 'current') {
-                      <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+            <div class="flex flex-col gap-2.5" role="listbox" aria-label="Phases du mandat">
+              @for (item of journeyItems(); track item.kind === 'phase' ? (item.phase.id || item.phaseIndex) : ('gap-' + item.startDate)) {
+                @if (item.kind === 'gap') {
+                  <div class="rounded-lg border border-dashed border-line-strong bg-subtle/50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs font-semibold text-ink-muted">Période sans phase planifiée</div>
+                      <div class="text-[11px] font-mono text-ink-subtle mt-0.5">
+                        {{ item.dateRangeLabel }} · {{ item.durationDays }} j
+                      </div>
+                    </div>
+                    @if (canManageMandates && !isArchivedMandat()) {
+                      <button
+                        type="button"
+                        appUiButton
+                        variant="secondary"
+                        size="sm"
+                        (click)="planGapSlot(mandat.id, item.startDate, item.endDate)"
+                      >
+                        <svg lucidePlus [size]="13" />
+                        <span>Planifier</span>
+                      </button>
                     }
-                  </span>
+                  </div>
+                } @else {
+                  @let phase = item.phase;
+                  @let phaseBadge = getPhaseStatusBadge(phase);
+                  @let isSelected = activeSelIdx === item.phaseIndex;
 
-                  <div class="flex flex-col gap-3">
-                    <!-- En-tête de l'étape temporelle -->
-                    <div class="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-line">
-                      <div class="flex flex-col gap-1 min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                          <span class="text-xs font-mono font-semibold text-ink-subtle">
-                            #{{ item.phaseIndex + 1 }}
-                          </span>
-                          <h3 class="font-display text-base font-bold text-ink m-0 truncate">
-                            {{ phase.nom }}
-                          </h3>
-                          <app-ui-badge [variant]="phaseBadge.variant" [dot]="true" size="sm">
-                            {{ phaseBadge.label }}
-                          </app-ui-badge>
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-                          <span class="font-mono">{{ item.dateRangeLabel }}</span>
-                          <span>·</span>
-                          <span class="font-mono font-semibold text-ink">{{ item.totalDays }} j</span>
-                        </div>
+                  <button
+                    type="button"
+                    role="option"
+                    [attr.aria-selected]="isSelected"
+                    [id]="'journey-phase-' + item.phaseIndex"
+                    (click)="onJourneyPhaseFocus(item.phaseIndex)"
+                    class="w-full text-left rounded-lg border p-3.5 transition-all cursor-pointer flex flex-col gap-2"
+                    [class.border-brand]="isSelected"
+                    [class.bg-brand-soft]="isSelected"
+                    [class.ring-1]="isSelected"
+                    [class.ring-brand]="isSelected"
+                    [class.border-line]="!isSelected"
+                    [class.bg-surface]="!isSelected"
+                    [class.hover:border-teal-300]="!isSelected"
+                  >
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span
+                          class="h-6 w-6 rounded-full text-[11px] font-mono font-bold inline-flex items-center justify-center shrink-0"
+                          [class.bg-brand]="isSelected || item.temporalState === 'current'"
+                          [class.text-white]="isSelected || item.temporalState === 'current'"
+                          [class.bg-subtle]="!isSelected && item.temporalState !== 'current'"
+                          [class.text-ink-muted]="!isSelected && item.temporalState !== 'current'"
+                        >
+                          {{ item.phaseIndex + 1 }}
+                        </span>
+                        <span class="font-display font-bold text-sm text-ink truncate">
+                          {{ phase.nom }}
+                        </span>
                       </div>
 
-                      <span
-                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-mono font-semibold border"
-                        [class.bg-brand-soft]="item.temporalState === 'current'"
-                        [class.text-brand]="item.temporalState === 'current'"
-                        [class.border-teal-200]="item.temporalState === 'current'"
-                        [class.bg-subtle]="item.temporalState !== 'current'"
-                        [class.text-ink-muted]="item.temporalState !== 'current'"
-                        [class.border-line]="item.temporalState !== 'current'"
-                      >
-                        <svg lucideClock [size]="12" />
-                        <span>{{ item.temporalHint }}</span>
-                      </span>
+                      <app-ui-badge [variant]="phaseBadge.variant" [dot]="item.temporalState === 'current'" size="sm" class="shrink-0">
+                        {{ phaseBadge.label }}
+                      </app-ui-badge>
                     </div>
 
-                    <!-- Jauge d'avancement temporel de la phase -->
-                    @if (item.temporalState !== 'upcoming') {
-                      <div class="flex flex-col gap-1">
-                        <div class="w-full h-2 rounded-full bg-subtle overflow-hidden">
-                          <div
-                            class="h-full rounded-full transition-all"
-                            [class.bg-brand]="item.temporalState === 'current'"
-                            [class.bg-ink-subtle]="item.temporalState === 'past'"
-                            [style.width.%]="item.progressPct"
-                          ></div>
-                        </div>
-                        <div class="flex items-center justify-between text-[11px] font-mono text-ink-subtle">
-                          <span>{{ item.elapsedDays }} j écoulés</span>
-                          <span>{{ item.progressPct }} %</span>
-                        </div>
+                    <div class="pl-8 flex flex-col gap-1.5">
+                      <div class="flex items-center gap-1.5 text-xs font-mono text-ink tabular-nums">
+                        <span class="inline-flex items-center gap-1 shrink-0">
+                          <svg lucideFlagTriangleRight [size]="11" class="text-indigo-600 dark:text-indigo-300" />
+                          <span class="font-medium">{{ dateArrayToString(phase.dateDebut) | date: 'dd MMM yyyy' : '' : 'fr' }}</span>
+                        </span>
+                        <span class="flex-1 flex items-center min-w-[16px]">
+                          <span class="h-1.5 w-1.5 rounded-full border border-indigo-500 bg-surface shrink-0"></span>
+                          <span class="flex-1 h-px bg-line-strong mx-0.5"></span>
+                          <span class="h-1.5 w-1.5 rounded-full bg-indigo-500 shrink-0"></span>
+                        </span>
+                        <span class="inline-flex items-center gap-1 shrink-0">
+                          <span class="font-medium">{{ dateArrayToString(phase.dateFin) | date: 'dd MMM yyyy' : '' : 'fr' }}</span>
+                          <svg lucideFlagTriangleLeft [size]="11" class="text-indigo-600 dark:text-indigo-300" />
+                        </span>
                       </div>
-                    }
 
-                    @if (phase.motifProlongation) {
-                      <app-ui-callout tone="warning" title="Prolongation motivée">
-                        <span>{{ phase.motifProlongation }}</span>
-                      </app-ui-callout>
-                    }
-
-                    <!-- Campagne d'inscriptions -->
-                    <div class="rounded-md bg-subtle/50 border border-line px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                      <div class="flex flex-wrap items-center gap-2 text-xs">
-                        <svg lucideMegaphone [size]="14" class="text-gold shrink-0" />
-                        <span class="font-semibold text-ink">Inscriptions :</span>
-                        @if (phase.dateDebutInscription && phase.dateFinInscription) {
-                          <span class="font-mono text-ink-muted">
-                            Du {{ phase.dateDebutInscription | arrayDate }} au {{ phase.dateFinInscription | arrayDate }}
-                            @if (item.campaignDays > 0) {
-                              ({{ item.campaignDays }} j)
-                            }
+                      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
+                        <span class="font-mono">{{ item.totalDays }} jours</span>
+                        @if (item.campaignOpen) {
+                          <span class="inline-flex items-center gap-1 font-semibold text-success-700 dark:text-emerald-300">
+                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                            Inscriptions ouvertes
                           </span>
-                        } @else {
-                          <span class="text-ink-subtle">Non définie</span>
                         }
                       </div>
+                    </div>
+                  </button>
+                }
+              }
+            </div>
+          </div>
 
-                      @if (item.campaignOpen && phase.status !== 'EXTENDED') {
-                        <app-ui-badge variant="success" size="sm">Ouverte</app-ui-badge>
-                      } @else if (phase.status === 'EXTENDED') {
-                        <app-ui-badge variant="brand" size="sm">Prolongée</app-ui-badge>
-                      } @else {
-                        <app-ui-badge variant="neutral" size="sm">Clôturée / En attente</app-ui-badge>
-                      }
+          <!-- Detail (7 cols) : Inspecteur centré sur l'état des inscriptions et les actions -->
+          <div id="phase-inspector-panel" class="@lg:col-span-7 @lg:sticky @lg:top-20">
+            @if (selectedPhaseItem(); as sel) {
+              @let selBadge = getPhaseStatusBadge(sel.phase);
+              @let isPhaseFinished = sel.phase.status === 'CLOSED' || sel.phase.status === 'PASSED';
+              <div class="rounded-lg border border-line bg-surface shadow-ds-sm overflow-hidden">
+                <!-- Header Inspecteur -->
+                <div class="p-4 @md:p-5 bg-subtle/40 border-b border-line flex flex-wrap items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-xs font-mono font-semibold text-ink-subtle">
+                        Phase #{{ sel.phaseIndex + 1 }}
+                      </span>
+                      <h3 class="font-display text-lg font-bold text-ink m-0 truncate">
+                        {{ sel.phase.nom }}
+                      </h3>
+                      <app-ui-badge [variant]="selBadge.variant" [dot]="true" size="sm">
+                        {{ selBadge.label }}
+                      </app-ui-badge>
                     </div>
 
-                    <!-- Actions phase (réservées au périmètre GLOBAL car le calendrier est partagé) -->
-                    @if (isGlobalScope) {
-                      <div class="pt-2 border-t border-line flex flex-wrap items-center gap-2">
-                        @if (!item.campaignOpen) {
+                    <div class="flex flex-wrap items-center gap-2 text-xs text-ink-muted mt-2 tabular-nums">
+                      <span class="inline-flex items-center gap-1 font-mono font-semibold text-ink">
+                        <svg lucideFlagTriangleRight [size]="12" class="text-indigo-600 dark:text-indigo-300" />
+                        <span>{{ dateArrayToString(sel.phase.dateDebut) | date: 'dd MMM yyyy' : '' : 'fr' }}</span>
+                      </span>
+                      <span class="font-mono text-ink-subtle">○──○</span>
+                      <span class="inline-flex items-center gap-1 font-mono font-semibold text-ink">
+                        <span>{{ dateArrayToString(sel.phase.dateFin) | date: 'dd MMM yyyy' : '' : 'fr' }}</span>
+                        <svg lucideFlagTriangleLeft [size]="12" class="text-indigo-600 dark:text-indigo-300" />
+                      </span>
+                      <span class="text-ink-subtle">·</span>
+                      <span class="font-mono font-medium">{{ sel.totalDays }} jours</span>
+                    </div>
+                  </div>
+
+                  <span
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-semibold border shrink-0"
+                    [class.bg-brand-soft]="sel.temporalState === 'current'"
+                    [class.text-brand]="sel.temporalState === 'current'"
+                    [class.border-teal-200]="sel.temporalState === 'current'"
+                    [class.bg-surface]="sel.temporalState !== 'current'"
+                    [class.text-ink-muted]="sel.temporalState !== 'current'"
+                    [class.border-line]="sel.temporalState !== 'current'"
+                  >
+                    <svg lucideClock [size]="12" />
+                    <span>{{ sel.temporalHint }}</span>
+                  </span>
+                </div>
+
+                <!-- Body Inspecteur : Signal n°1 = État des inscriptions -->
+                <div class="p-4 @md:p-5 flex flex-col gap-4">
+                  <div
+                    class="rounded-lg border p-3.5 flex flex-col @sm:flex-row @sm:items-center @sm:justify-between gap-3"
+                    [class.border-emerald-500/35]="sel.campaignOpen"
+                    [class.bg-success-50/60]="sel.campaignOpen"
+                    [class.dark:bg-success-500/10]="sel.campaignOpen"
+                    [class.border-line]="!sel.campaignOpen"
+                    [class.bg-subtle/60]="!sel.campaignOpen"
+                  >
+                    <div class="flex items-start gap-2.5 min-w-0">
+                      <svg
+                        lucideMegaphone
+                        [size]="16"
+                        class="shrink-0 mt-0.5"
+                        [class.text-success-700]="sel.campaignOpen"
+                        [class.text-ink-muted]="!sel.campaignOpen"
+                      />
+                      <div class="min-w-0">
+                        <div class="text-sm font-display font-bold text-ink">
+                          @if (sel.campaignOpen && sel.phase.status === 'EXTENDED') {
+                            Inscriptions prolongées jusqu'au {{ dateArrayToString(sel.phase.dateFinInscription) | date: 'dd MMM yyyy' : '' : 'fr' }}
+                          } @else if (sel.campaignOpen) {
+                            Inscriptions ouvertes jusqu'au {{ dateArrayToString(sel.phase.dateFinInscription) | date: 'dd MMM yyyy' : '' : 'fr' }}
+                          } @else {
+                            Inscriptions fermées pour cette phase
+                          }
+                        </div>
+                        <div class="text-xs text-ink-muted mt-0.5">
+                          @if (sel.phase.dateDebutInscription && sel.phase.dateFinInscription) {
+                            Fenêtre configurée : du {{ dateArrayToString(sel.phase.dateDebutInscription) | date: 'dd MMM yyyy' : '' : 'fr' }} au {{ dateArrayToString(sel.phase.dateFinInscription) | date: 'dd MMM yyyy' : '' : 'fr' }}
+                            @if (sel.campaignDays > 0) {
+                              ({{ sel.campaignDays }} j)
+                            }
+                          } @else {
+                            Aucune période d'inscription n'a encore été définie.
+                          }
+                        </div>
+                      </div>
+                    </div>
+
+                    @if (canManageMandateLifecycle && !isArchivedMandat() && !isPhaseFinished) {
+                      <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        @if (!sel.campaignOpen) {
                           <button
                             type="button"
                             appUiButton
                             variant="primary"
                             size="sm"
-                            (click)="openCampaignModal(phase)"
-                            title="Ouvrir la campagne d'inscription"
+                            (click)="openCampaignModal(sel.phase)"
                           >
                             <svg lucideMegaphone [size]="14" />
-                            <span>Lancer Campagne</span>
+                            <span>Ouvrir les inscriptions</span>
                           </button>
                         } @else {
                           <button
@@ -367,8 +433,7 @@
                             appUiButton
                             variant="accent"
                             size="sm"
-                            (click)="openProlongModal(phase)"
-                            title="Prolonger exceptionnellement la campagne avec motif"
+                            (click)="openProlongModal(sel.phase)"
                           >
                             <svg lucideCalendarPlus [size]="14" />
                             <span>Prolonger</span>
@@ -378,48 +443,102 @@
                             appUiButton
                             variant="danger-soft"
                             size="sm"
-                            (click)="closeCampaign(phase)"
-                            title="Fermer la fenêtre d'inscription"
+                            (click)="closeCampaign(sel.phase)"
                           >
                             <svg lucideLock [size]="14" />
-                            <span>Fermer inscriptions</span>
+                            <span>Fermer</span>
                           </button>
                         }
-
-                        @if (phase.status !== 'CLOSED' && phase.status !== 'PASSED') {
-                          <button
-                            type="button"
-                            appUiButton
-                            variant="secondary"
-                            size="sm"
-                            (click)="openClosePhaseModal(phase)"
-                            title="Clôturer cette phase et préparer la suivante"
-                          >
-                            <svg lucideCheckCircle2 [size]="14" />
-                            <span>Clôturer la phase</span>
-                          </button>
-                        }
-
-                        <a
-                          [routerLink]="['/phases', 'edit', phase.id]"
-                          [queryParams]="{ periodeMandatId: mandat.id }"
-                          appUiButton
-                          variant="secondary"
-                          size="sm"
-                          class="ml-auto"
-                        >
-                          <svg lucidePencil [size]="14" />
-                          <span>Modifier</span>
-                        </a>
                       </div>
                     }
                   </div>
+
+                  @if (sel.temporalState !== 'upcoming') {
+                    <div class="flex flex-col gap-1.5">
+                      <div class="w-full h-2 rounded-full bg-subtle overflow-hidden">
+                        <div
+                          class="h-full rounded-full transition-all"
+                          [class.bg-brand]="sel.temporalState === 'current'"
+                          [class.bg-ink-subtle]="sel.temporalState === 'past'"
+                          [style.width.%]="sel.progressPct"
+                        ></div>
+                      </div>
+                      <div class="flex items-center justify-between text-[11px] font-mono text-ink-muted">
+                        <span>{{ sel.elapsedDays }} j écoulés</span>
+                        <span class="font-semibold text-ink">{{ sel.progressPct }} %</span>
+                      </div>
+                    </div>
+                  }
+
+                  @if (sel.phase.motifProlongation) {
+                    <app-ui-callout tone="warning" title="Motif de prolongation">
+                      <span>{{ sel.phase.motifProlongation }}</span>
+                    </app-ui-callout>
+                  }
+
+                  <!-- Actions secondaires & passerelle membres de la phase -->
+                  <div class="pt-3 border-t border-line flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                      @if (canReadMembers) {
+                        <button
+                          type="button"
+                          appUiButton
+                          variant="secondary"
+                          size="sm"
+                          (click)="openPhaseMembers(sel.phase.id)"
+                        >
+                          <svg lucideUsers [size]="14" />
+                          <span>Inscrits de cette phase</span>
+                        </button>
+                      }
+                      @if (canManageMandateLifecycle && !isArchivedMandat() && !isPhaseFinished) {
+                        <button
+                          type="button"
+                          appUiButton
+                          variant="secondary"
+                          size="sm"
+                          (click)="openClosePhaseModal(sel.phase)"
+                          title="Terminer cette phase et préparer la suivante"
+                        >
+                          <svg lucideCheckCircle2 [size]="14" />
+                          <span>Terminer la phase</span>
+                        </button>
+                      }
+                    </div>
+
+                    @if (canManageMandates && !isArchivedMandat()) {
+                      <a
+                        [routerLink]="['/mandats', 'phases', 'edit', sel.phase.id]"
+                        [queryParams]="{ periodeMandatId: mandat.id }"
+                        appUiButton
+                        variant="ghost"
+                        size="sm"
+                      >
+                        <svg lucidePencil [size]="14" />
+                        <span>Modifier la phase</span>
+                      </a>
+                    }
+                  </div>
                 </div>
-              }
+              </div>
             }
           </div>
-        }
-      </app-ui-section>
+        </div>
+      }
+
+      <!-- Bloc 3 (Discret) : Slogan & Note de gouvernance complète si renseignés -->
+      @if (mandat.description || mandat.slogan) {
+        <app-ui-section title="Contexte &amp; Orientations du Mandat" surface="subtle" [divided]="false">
+          <div class="flex flex-col gap-1.5 text-sm text-ink-muted">
+            @if (mandat.slogan) {
+              <p class="font-display font-semibold text-ink m-0">« {{ mandat.slogan }} »</p>
+            }
+            @if (mandat.description) {
+              <p class="m-0 leading-relaxed">{{ mandat.description }}</p>
+            }
+          </div>
+        </app-ui-section>
+      }
     </div>
   }
 </app-ui-page-shell>
@@ -434,7 +553,7 @@
     (click)="$event.target === $event.currentTarget && closeCampaignModal()"
     (keydown.escape)="closeCampaignModal()"
   >
-    <div class="w-full md:max-w-[520px]">
+    <div class="w-full md:max-w-[580px]">
       <app-ui-dialog-shell
         title="Lancer la Campagne d'Adhésion"
         [subtitle]="selectedPhaseForCampaign()?.nom || ''"
@@ -444,30 +563,29 @@
             Définissez la période pendant laquelle les membres et nouveaux adhérents pourront s'inscrire ou se réinscrire pour cette phase.
           </p>
 
-          <app-ui-form-field label="Date de début des inscriptions" htmlFor="campaignStartDate" [required]="true">
-            <input
-              id="campaignStartDate"
-              type="date"
-              [ngModel]="campaignStartDate()"
-              (ngModelChange)="campaignStartDate.set($event)"
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
+          @if (campaignPickerConfig(); as cfg) {
+            <app-timeline-range-picker
+              title="Période des inscriptions"
+              [minDate]="cfg.minDate"
+              [maxDate]="cfg.maxDate"
+              [startDate]="campaignStartDate()"
+              [endDate]="campaignEndDate()"
+              [presets]="cfg.presets"
+              accent="gold"
+              startInputId="campaignStartDate"
+              endInputId="campaignEndDate"
+              (rangeChange)="onCampaignModalRangeChange($event)"
             />
-          </app-ui-form-field>
-
-          <app-ui-form-field label="Date de clôture des inscriptions" htmlFor="campaignEndDate" [required]="true">
-            <input
-              id="campaignEndDate"
-              type="date"
-              [ngModel]="campaignEndDate()"
-              (ngModelChange)="campaignEndDate.set($event)"
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-            />
-          </app-ui-form-field>
+          }
 
           <div class="rounded-md border border-info-500/30 bg-info-50 dark:bg-sky-500/10 p-3 flex items-start gap-2 text-xs text-info-700 dark:text-sky-300">
             <svg lucideInfo [size]="15" class="shrink-0 mt-0.5" />
             <span>L'ouverture de cette campagne active les inscriptions et renouvellements d'adhésion pour cette phase.</span>
           </div>
+
+          @if (campaignError(); as campErr) {
+            <p class="text-xs font-medium text-danger-700 m-0">{{ campErr }}</p>
+          }
         </div>
 
         <ng-container dialog-footer>
@@ -480,7 +598,7 @@
             variant="primary"
             size="sm"
             [loading]="isSubmittingCampaign()"
-            [disabled]="!campaignStartDate() || !campaignEndDate()"
+            [disabled]="isSubmittingCampaign()"
             (click)="submitOpenCampaign()"
           >
             <svg lucideCheck [size]="14" />
@@ -502,7 +620,7 @@
     (click)="$event.target === $event.currentTarget && closeProlongModal()"
     (keydown.escape)="closeProlongModal()"
   >
-    <div class="w-full md:max-w-[520px]">
+    <div class="w-full md:max-w-[580px]">
       <app-ui-dialog-shell
         title="Prolonger la Campagne d'Adhésion"
         [subtitle]="selectedPhaseForProlong()?.nom || ''"
@@ -512,28 +630,38 @@
             La prolongation repousse la date limite d'adhésion. Conformément à la gouvernance de l'AEMUD, un motif officiel est obligatoire.
           </p>
 
-          <app-ui-form-field label="Nouvelle date de fin des inscriptions" htmlFor="prolongEndDate" [required]="true">
-            <input
-              id="prolongEndDate"
-              type="date"
-              [ngModel]="prolongEndDate()"
-              (ngModelChange)="prolongEndDate.set($event)"
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
+          @if (prolongPickerConfig(); as pCfg) {
+            <app-timeline-range-picker
+              title="Extension de la campagne"
+              mode="end-only"
+              accent="gold"
+              [minDate]="pCfg.minDate"
+              [maxDate]="pCfg.maxDate"
+              [startDate]="pCfg.startDate"
+              [endDate]="pCfg.endDate"
+              [presets]="pCfg.presets"
+              endInputId="prolongEndDate"
+              (rangeChange)="onProlongModalRangeChange($event)"
             />
-          </app-ui-form-field>
+          }
+          @if (prolongDateError(); as dateErr) {
+            <p class="text-xs font-medium text-danger-700 m-0">{{ dateErr }}</p>
+          }
 
           <app-ui-form-field
             label="Motif officiel de la prolongation"
             htmlFor="prolongMotif"
             hint="Ce motif sera enregistré dans l'historique de gouvernance."
             [required]="true"
+            [error]="prolongMotifError()"
           >
             <textarea
               id="prolongMotif"
               rows="3"
               [ngModel]="prolongMotif()"
-              (ngModelChange)="prolongMotif.set($event)"
+              (ngModelChange)="onProlongMotifChange($event)"
               placeholder="Ex: Décision du Secrétariat Général suite au décalage de la rentrée universitaire..."
+              [class.border-danger]="!!prolongMotifError()"
               class="w-full p-3 rounded-md border border-line-strong bg-surface text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-brand"
             ></textarea>
           </app-ui-form-field>
@@ -549,7 +677,7 @@
             variant="primary"
             size="sm"
             [loading]="isSubmittingProlong()"
-            [disabled]="!prolongEndDate() || !prolongMotif().trim()"
+            [disabled]="isSubmittingProlong()"
             (click)="submitProlongCampaign()"
           >
             <svg lucideCheck [size]="14" />
@@ -571,7 +699,7 @@
     (click)="$event.target === $event.currentTarget && closeClosePhaseModal()"
     (keydown.escape)="closeClosePhaseModal()"
   >
-    <div class="w-full md:max-w-[560px]">
+    <div class="w-full md:max-w-[620px]">
       <app-ui-dialog-shell
         title="Clôturer la Phase &amp; Préparer la Suite"
         [subtitle]="selectedPhaseToClose()?.nom || ''"
@@ -622,7 +750,7 @@
                 </button>
               </div>
 
-              <app-ui-form-field label="Nom de la phase suivante" htmlFor="nextPhaseNameInput">
+              <app-ui-form-field label="Nom de la phase suivante" htmlFor="nextPhaseNameInput" [required]="!closePhaseAutoNext()">
                 <input
                   id="nextPhaseNameInput"
                   type="text"
@@ -632,52 +760,36 @@
                 />
               </app-ui-form-field>
 
-              @if (!closePhaseAutoNext()) {
-                <div class="grid grid-cols-1 @sm:grid-cols-2 gap-3">
-                  <app-ui-form-field label="Date de début" htmlFor="nextStartInput" [required]="true">
-                    <input
-                      id="nextStartInput"
-                      type="date"
-                      [min]="suggestedNextStartDate()"
-                      [max]="dateArrayToString(periodeMandat()?.dateFin)"
-                      [ngModel]="nextPhaseStartDate()"
-                      (ngModelChange)="nextPhaseStartDate.set($event)"
-                      class="w-full h-10 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-                    />
-                  </app-ui-form-field>
-                  <app-ui-form-field label="Date de fin" htmlFor="nextEndInput" [required]="true">
-                    <input
-                      id="nextEndInput"
-                      type="date"
-                      [min]="nextPhaseStartDate() || suggestedNextStartDate()"
-                      [max]="dateArrayToString(periodeMandat()?.dateFin)"
-                      [ngModel]="nextPhaseEndDate()"
-                      (ngModelChange)="nextPhaseEndDate.set($event)"
-                      class="w-full h-10 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-                    />
-                  </app-ui-form-field>
-                </div>
+              @if (!closePhaseAutoNext() && closeNextPickerConfig(); as nCfg) {
+                <app-timeline-range-picker
+                  title="Période de la phase suivante"
+                  [minDate]="nCfg.minDate"
+                  [maxDate]="nCfg.maxDate"
+                  [startDate]="nextPhaseStartDate()"
+                  [endDate]="nextPhaseEndDate()"
+                  [presets]="nCfg.phasePresets"
+                  accent="brand"
+                  emptyLabel="Choisissez l'intervalle de la phase suivante dans le mandat."
+                  startInputId="nextStartInput"
+                  endInputId="nextEndInput"
+                  (rangeChange)="onNextPhaseRangeChange($event)"
+                />
 
-                <div class="grid grid-cols-1 @sm:grid-cols-2 gap-3">
-                  <app-ui-form-field label="Début inscriptions (optionnel)" htmlFor="nextRegStartInput">
-                    <input
-                      id="nextRegStartInput"
-                      type="date"
-                      [ngModel]="nextPhaseRegStartDate()"
-                      (ngModelChange)="nextPhaseRegStartDate.set($event)"
-                      class="w-full h-10 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-                    />
-                  </app-ui-form-field>
-                  <app-ui-form-field label="Fin inscriptions (optionnel)" htmlFor="nextRegEndInput">
-                    <input
-                      id="nextRegEndInput"
-                      type="date"
-                      [ngModel]="nextPhaseRegEndDate()"
-                      (ngModelChange)="nextPhaseRegEndDate.set($event)"
-                      class="w-full h-10 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-                    />
-                  </app-ui-form-field>
-                </div>
+                <app-timeline-range-picker
+                  title="Fenêtre d'inscriptions (optionnel)"
+                  [minDate]="nCfg.regMin"
+                  [maxDate]="nCfg.regMax"
+                  [startDate]="nextPhaseRegStartDate()"
+                  [endDate]="nextPhaseRegEndDate()"
+                  [presets]="nCfg.regPresets"
+                  accent="gold"
+                  [allowClear]="true"
+                  emptyLabel="Aucune campagne d'inscription pré-configurée."
+                  startInputId="nextRegStartInput"
+                  endInputId="nextRegEndInput"
+                  (rangeChange)="onNextPhaseRegRangeChange($event)"
+                  (rangeClear)="onNextPhaseRegClear()"
+                />
               }
             </div>
           } @else {
@@ -685,6 +797,12 @@
               <span>
                 Cette phase couvre jusqu'au terme du mandat ({{ dateArrayToString(periodeMandat()?.dateFin) }}). Aucune phase supplémentaire ne sera créée ; vous pourrez ensuite préparer la passation.
               </span>
+            </app-ui-callout>
+          }
+
+          @if (closePhaseError(); as cpErr) {
+            <app-ui-callout tone="danger" title="Erreur">
+              <span>{{ cpErr }}</span>
             </app-ui-callout>
           }
         </div>

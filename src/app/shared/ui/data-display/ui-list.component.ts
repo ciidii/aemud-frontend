@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, forwardRef, inject, input, output } from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, forwardRef, inject, input, output} from '@angular/core';
 
 export type UiListVariant = 'divided' | 'spaced';
 

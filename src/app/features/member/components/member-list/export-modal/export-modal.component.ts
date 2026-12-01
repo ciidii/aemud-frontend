@@ -1,21 +1,22 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
-import { LucideDownload, LucideFileSpreadsheet, LucideFileText } from '@lucide/angular';
-import { ToastrService } from 'ngx-toastr';
-import { firstValueFrom } from 'rxjs';
-import { SearchParams } from '../../../../../core/models/SearchParams';
+import {ChangeDetectionStrategy, Component, computed, EventEmitter, inject, Input, Output, signal} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
+import {LucideDownload, LucideFileSpreadsheet, LucideFileText} from '@lucide/angular';
+import {firstValueFrom} from 'rxjs';
+import {SearchParams} from '../../../../../core/models/SearchParams';
 import {
   ColumnExport,
   ExportFormat,
   MemberExportRequestDto,
 } from '../../../../../core/models/member-export-request.model';
+import {ToastService} from '../../../../../core/services/toast.service';
 import {
   UiButtonDirective,
   UiChoiceCardComponent,
   UiModalComponent,
   UiSectionComponent,
 } from '../../../../../shared/ui';
-import { MemberHttpService } from '../../../services/member.http.service';
-import { MemberStateService } from '../../../services/member.state.service';
+import {MemberHttpService} from '../../../services/member.http.service';
+import {MemberStateService} from '../../../services/member.state.service';
 
 interface ColumnDefinition {
   id: string;
@@ -114,8 +115,20 @@ export class ExportModalComponent {
   readonly isExporting = signal<boolean>(false);
 
   private readonly memberHttpService = inject(MemberHttpService);
-  private readonly toastr = inject(ToastrService);
+  private readonly toast = inject(ToastService);
   private readonly memberStateService = inject(MemberStateService);
+
+  private readonly selectedMemberIds = toSignal(this.memberStateService.selectedMemberIds$, {
+    initialValue: [] as string[],
+  });
+  readonly selectedCount = computed(() => this.selectedMemberIds().length);
+  readonly exportScopeSubtitle = computed(() => {
+    const count = this.selectedCount();
+    if (count > 0) {
+      return `Portée : ${count} membre${count > 1 ? 's' : ''} sélectionné${count > 1 ? 's' : ''}. Choisissez les colonnes et le format.`;
+    }
+    return 'Portée : liste filtrée du segment actif. Choisissez les colonnes et le format.';
+  });
 
   constructor() {
     this.selectAll();
@@ -158,7 +171,7 @@ export class ExportModalComponent {
       .map(c => ({ key: c.id, header: c.label }));
 
     if (columns.length === 0) {
-      this.toastr.warning('Veuillez sélectionner au moins une colonne à exporter.');
+      this.toast.warning('Veuillez sélectionner au moins une colonne à exporter.');
       this.isExporting.set(false);
       return;
     }
@@ -196,12 +209,12 @@ export class ExportModalComponent {
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
 
-        this.toastr.success('Le téléchargement va commencer.', 'Exportation réussie');
+        this.toast.success('Exportation réussie — le téléchargement va commencer.');
         this.isExporting.set(false);
         this.closed.emit();
       },
       error: () => {
-        this.toastr.error("Une erreur est survenue lors de l'exportation.", "Échec de l'exportation");
+        this.toast.error("Une erreur est survenue lors de l'exportation.");
         this.isExporting.set(false);
       },
     });

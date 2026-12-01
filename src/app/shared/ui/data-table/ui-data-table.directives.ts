@@ -1,4 +1,4 @@
-import { Directive, inject, input, TemplateRef } from '@angular/core';
+import {Directive, inject, input, TemplateRef} from '@angular/core';
 
 /**
  * Marks an `<ng-template>` as the custom cell renderer for a specific column key

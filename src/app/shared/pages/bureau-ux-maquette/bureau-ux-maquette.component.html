@@ -1,0 +1,874 @@
+<div class="min-h-dvh bg-canvas text-ink font-sans pb-12">
+  <!-- Barre d'atelier UX (contrôle Viewport, Rôle Bureau simulé, Écran, Thème) -->
+  <header class="sticky top-0 z-40 bg-surface/95 backdrop-blur-md border-b border-line">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2 min-w-0">
+        <a
+          routerLink="/accueil"
+          appUiButton
+          variant="ghost"
+          size="sm"
+          aria-label="Retour à l'application"
+        >
+          <svg lucideArrowLeft [size]="16" />
+          <span class="hidden sm:inline">Application</span>
+        </a>
+
+        <a
+          routerLink="/design-system"
+          appUiButton
+          variant="secondary"
+          size="sm"
+        >
+          <svg lucidePalette [size]="15" />
+          <span class="hidden md:inline">Component Lab</span>
+        </a>
+
+        <span class="h-5 w-px bg-line hidden sm:inline-block" aria-hidden="true"></span>
+
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-display text-sm font-bold text-ink truncate">Maquette UX Bureau AEMUD</span>
+            <app-ui-badge variant="brand" size="sm">Prototype interactif</app-ui-badge>
+          </div>
+          <div class="text-[11px] text-ink-muted hidden lg:block">
+            Conçue pour le Bureau (Direction Centrale, Sections, Trésorerie) · Données simulées
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Sélecteur de Profil Bureau simulé -->
+        <div class="inline-flex items-center rounded-md border border-line bg-subtle p-0.5" role="group" aria-label="Profil Bureau simulé">
+          @for (role of rolePresets; track role.id) {
+            <button
+              type="button"
+              (click)="selectRolePreset(role.id)"
+              class="px-2.5 py-1.5 rounded text-xs font-semibold border-0 cursor-pointer transition-colors"
+              [class.bg-surface]="selectedRole() === role.id"
+              [class.text-ink]="selectedRole() === role.id"
+              [class.shadow-ds-sm]="selectedRole() === role.id"
+              [class.bg-transparent]="selectedRole() !== role.id"
+              [class.text-ink-muted]="selectedRole() !== role.id"
+            >
+              {{ role.label }}
+            </button>
+          }
+        </div>
+
+        <!-- Sélecteur de Viewport -->
+        <div class="hidden md:inline-flex items-center rounded-md border border-line bg-subtle p-0.5" role="group" aria-label="Format d'écran">
+          <button
+            type="button"
+            (click)="viewport.set('mobile')"
+            class="inline-flex items-center gap-1 px-2 py-1.5 rounded text-xs font-semibold border-0 cursor-pointer transition-colors"
+            [class.bg-surface]="viewport() === 'mobile'"
+            [class.text-ink]="viewport() === 'mobile'"
+            [class.shadow-ds-sm]="viewport() === 'mobile'"
+            [class.bg-transparent]="viewport() !== 'mobile'"
+            [class.text-ink-muted]="viewport() !== 'mobile'"
+          >
+            <svg lucideSmartphone [size]="14" />
+            <span>375px</span>
+          </button>
+          <button
+            type="button"
+            (click)="viewport.set('tablet')"
+            class="inline-flex items-center gap-1 px-2 py-1.5 rounded text-xs font-semibold border-0 cursor-pointer transition-colors"
+            [class.bg-surface]="viewport() === 'tablet'"
+            [class.text-ink]="viewport() === 'tablet'"
+            [class.shadow-ds-sm]="viewport() === 'tablet'"
+            [class.bg-transparent]="viewport() !== 'tablet'"
+            [class.text-ink-muted]="viewport() !== 'tablet'"
+          >
+            <svg lucideTablet [size]="14" />
+            <span>768px</span>
+          </button>
+          <button
+            type="button"
+            (click)="viewport.set('desktop')"
+            class="inline-flex items-center gap-1 px-2 py-1.5 rounded text-xs font-semibold border-0 cursor-pointer transition-colors"
+            [class.bg-surface]="viewport() === 'desktop'"
+            [class.text-ink]="viewport() === 'desktop'"
+            [class.shadow-ds-sm]="viewport() === 'desktop'"
+            [class.bg-transparent]="viewport() !== 'desktop'"
+            [class.text-ink-muted]="viewport() !== 'desktop'"
+          >
+            <svg lucideMonitor [size]="14" />
+            <span>Desktop</span>
+          </button>
+        </div>
+
+        <!-- Thème Clair / Sombre -->
+        <button
+          type="button"
+          appUiButton
+          variant="secondary"
+          size="sm"
+          (click)="themeService.toggleTheme()"
+        >
+          @if (themeService.theme() === 'dark') {
+            <svg lucideSun [size]="15" />
+            <span class="hidden sm:inline">Clair</span>
+          } @else {
+            <svg lucideMoon [size]="15" />
+            <span class="hidden sm:inline">Sombre</span>
+          }
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation entre les 3 écrans maquetés -->
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 pb-2.5">
+      <app-ui-tabs
+        variant="pills"
+        size="sm"
+        [navOnly]="true"
+        [activeTab]="activeScreen()"
+        (activeTabChange)="onScreenChange($event)"
+        ariaLabel="Écrans de la maquette UX"
+      >
+        <app-ui-tab id="accueil" label="1. Accueil Bureau (/accueil)" />
+        <app-ui-tab id="navigation" label="2. Top Header & Orientation" />
+        <app-ui-tab id="enrolement" label="3. Enrôlement Anti-Doublon" />
+      </app-ui-tabs>
+    </div>
+  </header>
+
+  <!-- Zone de prévisualisation dans le gabarit choisi -->
+  <div class="px-3 sm:px-6 pt-5">
+    <div [class]="previewFrameClass()" class="bg-canvas transition-all duration-200">
+      <div class="flex min-h-[720px] relative">
+        <!-- Sidebar simulée (visible uniquement en Desktop) -->
+        @if (viewport() === 'desktop') {
+          <aside class="w-[228px] shrink-0 bg-surface border-r border-line flex flex-col justify-between p-3 select-none">
+            <div class="flex flex-col gap-5">
+              <!-- Marque épurée -->
+              <div class="flex items-center gap-2.5 px-2 py-1.5">
+                <img src="assets/background/icone_Plan_de_travail_1.png" alt="Logo AEMUD" class="h-7 w-7 object-contain" />
+                <span class="font-display font-bold text-base text-ink tracking-tight">AEMUD</span>
+                <app-ui-badge variant="neutral" size="sm">Bureau</app-ui-badge>
+              </div>
+
+              <!-- Groupe principal réorganisé avec Accueil en tête -->
+              <div class="flex flex-col gap-1">
+                <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-ink-subtle mb-1">
+                  Pilotage &amp; Gestion
+                </div>
+                <button
+                  type="button"
+                  (click)="activeScreen.set('accueil')"
+                  class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-semibold border-0 cursor-pointer transition-colors text-left"
+                  [class.bg-brand-soft]="activeScreen() === 'accueil'"
+                  [class.text-brand]="activeScreen() === 'accueil'"
+                  [class.bg-transparent]="activeScreen() !== 'accueil'"
+                  [class.text-ink-muted]="activeScreen() !== 'accueil'"
+                >
+                  <svg lucideHome [size]="16" />
+                  <span>Accueil</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="activeScreen.set('navigation')"
+                  class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-semibold border-0 cursor-pointer transition-colors text-left"
+                  [class.bg-brand-soft]="activeScreen() === 'navigation'"
+                  [class.text-brand]="activeScreen() === 'navigation'"
+                  [class.bg-transparent]="activeScreen() !== 'navigation'"
+                  [class.text-ink-muted]="activeScreen() !== 'navigation'"
+                >
+                  <svg lucideUsers [size]="16" />
+                  <span>Membres</span>
+                </button>
+                @if (activeRoleMeta().canCreateMember) {
+                  <button
+                    type="button"
+                    (click)="activeScreen.set('enrolement')"
+                    class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-semibold border-0 cursor-pointer transition-colors text-left"
+                    [class.bg-brand-soft]="activeScreen() === 'enrolement'"
+                    [class.text-brand]="activeScreen() === 'enrolement'"
+                    [class.bg-transparent]="activeScreen() !== 'enrolement'"
+                    [class.text-ink-muted]="activeScreen() !== 'enrolement'"
+                  >
+                    <svg lucideUserPlus [size]="16" />
+                    <span>Enrôlement</span>
+                  </button>
+                }
+                <button
+                  type="button"
+                  (click)="activeScreen.set('navigation')"
+                  class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-semibold border-0 cursor-pointer bg-transparent text-ink-muted hover:text-ink text-left"
+                >
+                  <svg lucideGitBranch [size]="16" />
+                  <span>Organisation</span>
+                </button>
+                @if (activeRoleMeta().canAccessMandates) {
+                  <button
+                    type="button"
+                    (click)="activeScreen.set('navigation')"
+                    class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-semibold border-0 cursor-pointer bg-transparent text-ink-muted hover:text-ink text-left"
+                  >
+                    <svg lucideAward [size]="16" />
+                    <span>Mandats</span>
+                  </button>
+                }
+              </div>
+
+              @if (activeRoleMeta().canManageUsers) {
+                <div class="flex flex-col gap-1">
+                  <div class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-ink-subtle mb-1">
+                    Administration
+                  </div>
+                  <button
+                    type="button"
+                    (click)="activeScreen.set('navigation')"
+                    class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-semibold border-0 cursor-pointer bg-transparent text-ink-muted hover:text-ink text-left"
+                  >
+                    <svg lucideShield [size]="16" />
+                    <span>Utilisateurs &amp; Accès</span>
+                  </button>
+                </div>
+              }
+            </div>
+
+            <!-- Pied utilisateur -->
+            <div class="pt-3 border-t border-line flex items-center gap-2.5 px-1">
+              <app-ui-avatar [name]="activeRoleMeta().label" size="sm" status="online" />
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-ink truncate">{{ activeRoleMeta().label }}</div>
+                <div class="text-[11px] text-ink-muted truncate">{{ activeRoleMeta().sectionBadge }}</div>
+              </div>
+            </div>
+          </aside>
+        }
+
+        <!-- Colonne Workspace : Nouveau Top Header Unifié + Contenu -->
+        <div class="flex-1 min-w-0 flex flex-col">
+          <!-- NOUVEAU TOP HEADER UNIFIÉ -->
+          <div class="h-14 px-3 sm:px-5 bg-surface border-b border-line flex items-center justify-between gap-2 relative z-20">
+            <!-- Gauche : Bouton Retour contextuel + Fil d'Ariane persistant -->
+            <div class="flex items-center gap-2 min-w-0">
+              @if (viewport() !== 'desktop') {
+                <button
+                  type="button"
+                  appUiButton
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Menu"
+                  (click)="activeScreen.set('accueil')"
+                >
+                  <svg lucideMenu [size]="18" />
+                </button>
+              }
+
+              <button
+                type="button"
+                (click)="activeScreen.set('accueil')"
+                [disabled]="activeScreen() === 'accueil'"
+                class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-line bg-subtle hover:bg-surface text-xs font-semibold text-ink cursor-pointer transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+                [title]="activeScreen() === 'accueil' ? 'Vous êtes sur l’Accueil Bureau' : 'Revenir à l’Accueil Bureau'"
+                aria-label="Retour"
+              >
+                <svg lucideArrowLeft [size]="13" />
+                <span class="hidden sm:inline">Retour</span>
+              </button>
+
+              <nav class="flex items-center gap-1.5 text-xs min-w-0 truncate" aria-label="Fil d'Ariane simulé">
+                <button
+                  type="button"
+                  (click)="activeScreen.set('accueil')"
+                  class="bg-transparent border-0 p-0 text-xs font-medium text-ink-muted hover:text-brand cursor-pointer shrink-0"
+                >
+                  AEMUD
+                </button>
+                <span class="text-ink-subtle">/</span>
+                <span class="font-semibold text-ink truncate">{{ topBreadcrumbLabel() }}</span>
+              </nav>
+            </div>
+
+            <!-- Droite : Pilule Mandat + Phase Active -->
+            <div class="relative shrink-0">
+              <button
+                type="button"
+                (click)="isMandateMenuOpen.set(!isMandateMenuOpen())"
+                class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-line bg-surface hover:bg-subtle text-xs cursor-pointer transition-colors"
+                [attr.aria-expanded]="isMandateMenuOpen()"
+              >
+                <span
+                  class="h-2 w-2 rounded-full shrink-0"
+                  [class.bg-success-500]="activeMandate().isCurrent"
+                  [class.bg-ink-subtle]="!activeMandate().isCurrent"
+                ></span>
+                <span class="font-semibold text-ink truncate max-w-[130px] sm:max-w-none">
+                  {{ activeMandate().nom }}
+                </span>
+                @if (viewport() !== 'mobile') {
+                  <span class="hidden md:inline text-[11px] text-ink-muted">
+                    · {{ activeMandate().isCurrent ? 'Phase 2 ouverte' : 'Archives' }}
+                  </span>
+                }
+                <svg lucideChevronDown [size]="14" class="text-ink-muted" />
+              </button>
+
+              @if (isMandateMenuOpen()) {
+                <div class="absolute right-0 mt-1.5 w-72 rounded-lg border border-line bg-elevated shadow-ds-lg p-1.5 z-30">
+                  <div class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-ink-subtle">
+                    Contexte de mandat
+                  </div>
+                  @for (m of mockMandates; track m.id) {
+                    <button
+                      type="button"
+                      (click)="selectMandate(m.id)"
+                      class="w-full text-left px-2.5 py-2 rounded-md border-0 cursor-pointer transition-colors flex items-start justify-between gap-2"
+                      [class.bg-brand-soft]="m.id === selectedMandateId()"
+                      [class.bg-transparent]="m.id !== selectedMandateId()"
+                    >
+                      <div class="min-w-0">
+                        <div class="text-xs font-bold text-ink">{{ m.nom }}</div>
+                        <div class="text-[11px] text-ink-muted truncate">{{ m.activePhase }}</div>
+                      </div>
+                      <app-ui-badge [variant]="m.isCurrent ? 'success' : 'neutral'" size="sm">
+                        {{ m.statusLabel }}
+                      </app-ui-badge>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- CONTENU PRINCIPAL SELON L'ÉCRAN -->
+          <main class="flex-1 p-3.5 sm:p-5 lg:p-6 pb-24">
+            <!-- =========================================================== -->
+            <!-- ÉCRAN 1 : ACCUEIL BUREAU                                    -->
+            <!-- =========================================================== -->
+            @if (activeScreen() === 'accueil') {
+              <app-ui-page-shell size="default">
+                <app-ui-page-header
+                  page-header
+                  title="Accueil Bureau"
+                  [subtitle]="activeRoleMeta().userTitle + ' — Pilotage opérationnel du mandat actif.'"
+                >
+                  <ng-container title-meta>
+                    <app-ui-badge variant="brand" [dot]="true">{{ activeRoleMeta().sectionBadge }}</app-ui-badge>
+                  </ng-container>
+
+                  <div actions class="flex flex-wrap items-center gap-2">
+                    @if (activeRoleMeta().canSwitchSection) {
+                      <div class="inline-flex items-center rounded-md border border-line bg-subtle p-0.5" role="group" aria-label="Filtrer par section">
+                        <button
+                          type="button"
+                          (click)="sectionFilter.set('GLOBAL')"
+                          class="px-2.5 py-1 rounded text-xs font-semibold border-0 cursor-pointer transition-colors"
+                          [class.bg-surface]="sectionFilter() === 'GLOBAL'"
+                          [class.text-ink]="sectionFilter() === 'GLOBAL'"
+                          [class.shadow-ds-sm]="sectionFilter() === 'GLOBAL'"
+                          [class.bg-transparent]="sectionFilter() !== 'GLOBAL'"
+                          [class.text-ink-muted]="sectionFilter() !== 'GLOBAL'"
+                        >
+                          Global
+                        </button>
+                        <button
+                          type="button"
+                          (click)="sectionFilter.set('MASCULINE')"
+                          class="px-2.5 py-1 rounded text-xs font-semibold border-0 cursor-pointer transition-colors"
+                          [class.bg-surface]="sectionFilter() === 'MASCULINE'"
+                          [class.text-ink]="sectionFilter() === 'MASCULINE'"
+                          [class.shadow-ds-sm]="sectionFilter() === 'MASCULINE'"
+                          [class.bg-transparent]="sectionFilter() !== 'MASCULINE'"
+                          [class.text-ink-muted]="sectionFilter() !== 'MASCULINE'"
+                        >
+                          Masculine
+                        </button>
+                        <button
+                          type="button"
+                          (click)="sectionFilter.set('FEMININE')"
+                          class="px-2.5 py-1 rounded text-xs font-semibold border-0 cursor-pointer transition-colors"
+                          [class.bg-surface]="sectionFilter() === 'FEMININE'"
+                          [class.text-ink]="sectionFilter() === 'FEMININE'"
+                          [class.shadow-ds-sm]="sectionFilter() === 'FEMININE'"
+                          [class.bg-transparent]="sectionFilter() !== 'FEMININE'"
+                          [class.text-ink-muted]="sectionFilter() !== 'FEMININE'"
+                        >
+                          Féminine
+                        </button>
+                      </div>
+                    }
+
+                    @if (activeRoleMeta().canCreateMember) {
+                      <button
+                        type="button"
+                        appUiButton
+                        variant="primary"
+                        size="sm"
+                        (click)="activeScreen.set('enrolement')"
+                      >
+                        <svg lucideUserPlus [size]="15" />
+                        <span>Enrôler / Réinscrire</span>
+                      </button>
+                    }
+                  </div>
+                </app-ui-page-header>
+
+                <!-- 1. Ruban statut du Mandat & de la Phase active -->
+                <div class="rounded-lg border border-line bg-surface p-3.5 sm:px-5 flex flex-col @md:flex-row @md:items-center @md:justify-between gap-3 shadow-ds-sm">
+                  <div class="flex flex-wrap items-center gap-3 min-w-0">
+                    <span class="h-9 w-9 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center shrink-0">
+                      <svg lucideCalendar [size]="17" />
+                    </span>
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-display font-bold text-sm text-ink">{{ activeMandate().nom }}</span>
+                        <app-ui-badge [variant]="activeMandate().isCurrent ? 'success' : 'neutral'" [dot]="true" size="sm">
+                          {{ activeMandate().activePhase }}
+                        </app-ui-badge>
+                      </div>
+                      <div class="text-xs text-ink-muted mt-0.5 flex items-center gap-1.5">
+                        <svg lucideClock [size]="12" />
+                        <span>{{ activeMandate().phaseDeadlineLabel }}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-2 shrink-0">
+                    <app-ui-badge [variant]="activeMandate().campaignOpen ? 'gold' : 'neutral'" size="sm">
+                      {{ activeMandate().campaignOpen ? 'Campagne adhésion ouverte' : 'Période clôturée' }}
+                    </app-ui-badge>
+                    <button
+                      type="button"
+                      appUiButton
+                      variant="ghost"
+                      size="sm"
+                      (click)="resetDemoQueue()"
+                      title="Réinitialiser les compteurs de démo"
+                    >
+                      <svg lucideRefreshCw [size]="14" />
+                      <span>Réinitialiser</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 2. Bandeau Priorités du moment -->
+                @if (filteredPendingFees().length > 0) {
+                  <app-ui-callout
+                    tone="warning"
+                    [title]="filteredPendingFees().length + ' adhésion(s) en attente d’encaissement'"
+                  >
+                    <span>
+                      Ces membres ont été pré-inscrits ou réinscrits sur {{ activeMandate().nom }} et attendent la validation de leur cotisation.
+                    </span>
+                    @if (activeRoleMeta().canCreateMember) {
+                      <button
+                        callout-actions
+                        type="button"
+                        appUiButton
+                        variant="secondary"
+                        size="sm"
+                        (click)="activeScreen.set('enrolement')"
+                      >
+                        <span>Nouvelle réinscription</span>
+                        <svg lucideArrowRight [size]="14" />
+                      </button>
+                    }
+                  </app-ui-callout>
+                } @else {
+                  <app-ui-callout tone="success" title="File d’encaissements à jour">
+                    <span>Toutes les adhésions visibles sur ce périmètre sont soldées pour {{ activeMandate().nom }}.</span>
+                  </app-ui-callout>
+                }
+
+                <!-- 3. Raccourcis rapides Bureau filtrés selon les privilèges -->
+                <app-ui-section
+                  title="Accès rapides Bureau"
+                  subtitle="Seuls les modules autorisés pour votre rôle apparaissent ici."
+                  surface="plain"
+                >
+                  <div class="grid grid-cols-1 @sm:grid-cols-2 @lg:grid-cols-3 gap-3.5">
+                    @for (card of quickActionCards(); track card.id) {
+                      <button
+                        type="button"
+                        (click)="activeScreen.set(card.targetScreen)"
+                        class="text-left rounded-lg border p-4 bg-surface hover:border-brand/60 hover:shadow-ds-md transition-all cursor-pointer flex flex-col justify-between gap-3"
+                        [class.border-brand]="card.featured"
+                        [class.border-line]="!card.featured"
+                      >
+                        <div class="flex items-start justify-between gap-2">
+                          <span
+                            class="h-9 w-9 rounded-md inline-flex items-center justify-center shrink-0"
+                            [class.bg-brand]="card.featured"
+                            [class.text-white]="card.featured"
+                            [class.bg-brand-soft]="!card.featured"
+                            [class.text-brand]="!card.featured"
+                          >
+                            @switch (card.iconName) {
+                              @case ('user-plus') { <svg lucideUserPlus [size]="17" /> }
+                              @case ('banknote') { <svg lucideBanknote [size]="17" /> }
+                              @case ('users') { <svg lucideUsers [size]="17" /> }
+                              @case ('git-branch') { <svg lucideGitBranch [size]="17" /> }
+                              @case ('award') { <svg lucideAward [size]="17" /> }
+                              @case ('shield') { <svg lucideShield [size]="17" /> }
+                            }
+                          </span>
+                          @if (card.badge) {
+                            <app-ui-badge [variant]="card.badgeVariant || 'neutral'" size="sm">
+                              {{ card.badge }}
+                            </app-ui-badge>
+                          }
+                        </div>
+
+                        <div>
+                          <div class="font-display font-bold text-sm text-ink">{{ card.title }}</div>
+                          <p class="text-xs text-ink-muted m-0 mt-1 leading-relaxed">{{ card.subtitle }}</p>
+                        </div>
+                      </button>
+                    }
+                  </div>
+                </app-ui-section>
+
+                <!-- 4. Zone Opérationnelle 2 colonnes : File À encaisser + Objectifs Mandat -->
+                <div class="grid grid-cols-1 @lg:grid-cols-12 gap-5 items-start">
+                  <!-- Colonne gauche : À encaisser maintenant -->
+                  <div class="@lg:col-span-7">
+                    <app-ui-section
+                      title="À encaisser maintenant"
+                      subtitle="Action directe en 1 clic pour activer l’adhésion du membre."
+                      surface="bordered"
+                    >
+                      @if (filteredPendingFees().length > 0) {
+                        <app-ui-list variant="divided" [bordered]="false">
+                          @for (item of filteredPendingFees(); track item.id) {
+                            <app-ui-list-row
+                              [title]="item.fullName"
+                              [subtitle]="item.matricule + ' · ' + item.faculty"
+                            >
+                              <app-ui-avatar row-leading [name]="item.fullName" size="sm" />
+
+                              <ng-container row-meta>
+                                <app-ui-badge [variant]="item.category === 'Réinscription' ? 'info' : 'gold'" size="sm">
+                                  {{ item.category }}
+                                </app-ui-badge>
+                                <span class="font-mono text-xs font-bold text-ink">
+                                  {{ item.amountFcfa | number }} FCFA
+                                </span>
+                              </ng-container>
+
+                              @if (activeRoleMeta().canCollectFees) {
+                                <button
+                                  row-actions
+                                  type="button"
+                                  appUiButton
+                                  variant="primary"
+                                  size="sm"
+                                  (click)="collectFee(item)"
+                                >
+                                  <svg lucideCheckCircle2 [size]="14" />
+                                  <span>Encaisser</span>
+                                </button>
+                              }
+                            </app-ui-list-row>
+                          }
+                        </app-ui-list>
+                      } @else {
+                        <app-ui-empty-state
+                          title="Aucun encaissement en attente"
+                          description="Toutes les fiches soumises sur ce périmètre sont régularisées."
+                        />
+                      }
+                    </app-ui-section>
+                  </div>
+
+                  <!-- Colonne droite : Objectifs du Mandat -->
+                  <div class="@lg:col-span-5 flex flex-col gap-4">
+                    <app-ui-kpi-card
+                      variant="highlight"
+                      label="Adhérents à jour"
+                      [value]="'' + activeAdherentsCount()"
+                      [unit]="'/ ' + targetAdherentsCount() + ' ciblés'"
+                      [subtext]="'Progression : ' + targetProgressPct() + ' % de la cible du mandat'"
+                      trend="+12 % vs N-1"
+                      trendTone="positive"
+                    >
+                      <span kpi-icon class="h-9 w-9 rounded-md bg-white/15 text-gold-300 inline-flex items-center justify-center">
+                        <svg lucideUsers [size]="18" />
+                      </span>
+                    </app-ui-kpi-card>
+
+                    <app-ui-card padding="md">
+                      <div class="flex flex-col gap-3.5">
+                        <div class="flex items-center justify-between">
+                          <span class="font-display font-bold text-sm text-ink">Avancement des cibles</span>
+                          <app-ui-badge variant="brand" size="sm">{{ activeScope() }}</app-ui-badge>
+                        </div>
+
+                        <div>
+                          <div class="flex justify-between text-xs mb-1">
+                            <span class="text-ink-muted font-medium">Collecte adhésions</span>
+                            <span class="font-mono font-bold text-ink">{{ collectedAmountFcfa() | number }} / 550 000 FCFA</span>
+                          </div>
+                          <div class="h-2 rounded-full bg-subtle overflow-hidden">
+                            <div class="h-full rounded-full bg-brand transition-all duration-300" style="width: 75%"></div>
+                          </div>
+                        </div>
+
+                        <div>
+                          <div class="flex justify-between text-xs mb-1">
+                            <span class="text-ink-muted font-medium">Taux de réinscription anciens</span>
+                            <span class="font-mono font-bold text-success-700">81 %</span>
+                          </div>
+                          <div class="h-2 rounded-full bg-subtle overflow-hidden">
+                            <div class="h-full rounded-full bg-success-500 transition-all duration-300" style="width: 81%"></div>
+                          </div>
+                        </div>
+                      </div>
+                    </app-ui-card>
+                  </div>
+                </div>
+              </app-ui-page-shell>
+            }
+
+            <!-- =========================================================== -->
+            <!-- ÉCRAN 2 : SHELL UNIFIÉ & ORIENTATION                        -->
+            <!-- =========================================================== -->
+            @if (activeScreen() === 'navigation') {
+              <app-ui-page-shell size="default">
+                <app-ui-page-header
+                  page-header
+                  title="Orientation & Navigation Bureau"
+                  subtitle="Le bouton Retour et le Fil d'Ariane restent toujours fixés dans le header global (même après scroll)."
+                />
+
+                <app-ui-callout tone="brand" title="Ce que vous voyez ci-dessus dans la Top Bar">
+                  <span>
+                    La zone gauche de la barre supérieure affiche désormais en permanence le bouton <strong>Accueil</strong> + le fil d'Ariane cliquable, tandis que la pilule droite indique à la fois le <strong>Mandat actif</strong> et la <strong>Phase en cours</strong>.
+                  </span>
+                </app-ui-callout>
+
+                <div class="grid grid-cols-1 @md:grid-cols-2 gap-4">
+                  <app-ui-section title="Avant (situation actuelle)" surface="bordered">
+                    <app-ui-description-list layout="rows" [columns]="1">
+                      <app-ui-description-item label="Atterrissage connexion" value="Envoi direct vers la liste brute des membres" />
+                      <app-ui-description-item label="Top Header desktop (gauche)" value="Vide : fil d'Ariane perdu dès qu'on scrolle" />
+                      <app-ui-description-item label="Pilule Mandat" value="Nom seul sans précision sur la phase active" />
+                      <app-ui-description-item label="Enrôlement terrain" value="Formulaire long direct sans contrôle d'homonymes" />
+                    </app-ui-description-list>
+                  </app-ui-section>
+
+                  <app-ui-section title="Après (adaptation Bureau proposée)" surface="bordered">
+                    <app-ui-description-list layout="rows" [columns]="1">
+                      <app-ui-description-item label="Atterrissage connexion" value="Accueil Bureau avec priorités du jour & raccourcis rôle" />
+                      <app-ui-description-item label="Top Header desktop (gauche)" value="Bouton retour + Fil d'Ariane toujours accessibles" />
+                      <app-ui-description-item label="Pilule Mandat" value="Mandat + statut live + phase active + bascule rapide" />
+                      <app-ui-description-item label="Enrôlement terrain" value="Recherche anti-doublon préalable + réinscription 2 clics" />
+                    </app-ui-description-list>
+                  </app-ui-section>
+                </div>
+              </app-ui-page-shell>
+            }
+
+            <!-- =========================================================== -->
+            <!-- ÉCRAN 3 : PARCOURS ENRÔLEMENT & RÉINSCRIPTION ANTI-DOUBLON  -->
+            <!-- =========================================================== -->
+            @if (activeScreen() === 'enrolement') {
+              <app-ui-page-shell size="narrow">
+                <app-ui-page-header
+                  page-header
+                  title="Enrôlement &amp; Réinscription"
+                  subtitle="Vérifiez d'abord si l'aemudien existe dans la base avant de créer une nouvelle fiche."
+                >
+                  <ng-container title-meta>
+                    <app-ui-badge variant="success" [dot]="true" size="sm">
+                      Brouillon auto-sauvegardé · {{ draftTimestamp() }}
+                    </app-ui-badge>
+                  </ng-container>
+                </app-ui-page-header>
+
+                <!-- Étape 0 : Recherche anti-doublon instantanée -->
+                <app-ui-section
+                  title="Étape 0 · Vérifier l'existence de l'étudiant"
+                  subtitle="Évite les doubles matricules lors des journées d'accueil et campagnes annuelles."
+                  surface="bordered"
+                >
+                  <div class="flex flex-col gap-3">
+                    <app-ui-form-field label="Nom, téléphone ou matricule" hint="Testez avec Moussa, Mariama, Ibrahima ou un nom inconnu.">
+                      <div class="relative">
+                        <input
+                          appUiControl
+                          type="text"
+                          [value]="searchQuery()"
+                          (input)="onSearchInput($event)"
+                          placeholder="Ex: Moussa Fall, 774128890 ou AEMUD-2024..."
+                        />
+                      </div>
+                    </app-ui-form-field>
+
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                      <span class="text-ink-muted font-medium">Tests rapides :</span>
+                      <button type="button" appUiButton variant="secondary" size="sm" (click)="applyQuickSearchSample('Moussa')">
+                        <svg lucideSearch [size]="13" />
+                        <span>Moussa (Ancien à réinscrire)</span>
+                      </button>
+                      <button type="button" appUiButton variant="secondary" size="sm" (click)="applyQuickSearchSample('Ibrahima')">
+                        <svg lucideUserCheck [size]="13" />
+                        <span>Ibrahima (Déjà à jour)</span>
+                      </button>
+                      <button type="button" appUiButton variant="secondary" size="sm" (click)="applyQuickSearchSample('Ousmane Kébé')">
+                        <svg lucideSparkles [size]="13" />
+                        <span>Ousmane Kébé (Inconnu)</span>
+                      </button>
+                    </div>
+
+                    @if (searchQuery().trim()) {
+                      @if (matchedMembers().length > 0) {
+                        <div class="mt-2 flex flex-col gap-2.5">
+                          @for (candidate of matchedMembers(); track candidate.id) {
+                            <div class="rounded-lg border border-line bg-subtle/40 p-3.5 flex flex-col @sm:flex-row @sm:items-center @sm:justify-between gap-3">
+                              <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                  <span class="font-display font-bold text-sm text-ink">{{ candidate.fullName }}</span>
+                                  <span class="font-mono text-xs text-ink-muted">{{ candidate.matricule }}</span>
+                                  <app-ui-badge [variant]="candidate.section === 'FEMININE' ? 'info' : 'neutral'" size="sm">
+                                    {{ candidate.section }}
+                                  </app-ui-badge>
+                                </div>
+                                <div class="text-xs text-ink-muted mt-1">{{ candidate.academicSummary }}</div>
+                                <div class="text-[11px] text-ink-subtle mt-0.5">Dernier mandat : {{ candidate.lastMandate }}</div>
+                              </div>
+
+                              @if (candidate.alreadyRegisteredCurrentMandate) {
+                                <app-ui-badge variant="success" [dot]="true">Déjà inscrit sur 2025–2026</app-ui-badge>
+                              } @else {
+                                <button
+                                  type="button"
+                                  appUiButton
+                                  variant="primary"
+                                  size="sm"
+                                  (click)="reregisterCandidate(candidate)"
+                                >
+                                  <svg lucideCheckCircle2 [size]="14" />
+                                  <span>Réinscrire en 1 clic</span>
+                                </button>
+                              }
+                            </div>
+                          }
+                        </div>
+                      } @else {
+                        <app-ui-callout tone="info" title="Aucun dossier existant pour « {{ searchQuery() }} »">
+                          <span>Vous pouvez procéder au nouvel enrôlement ci-dessous sans risque de doublon.</span>
+                        </app-ui-callout>
+                      }
+                    }
+                  </div>
+                </app-ui-section>
+
+                <!-- Formulaire allégé si nouveau membre -->
+                <app-ui-stepper
+                  [steps]="enrollmentSteps"
+                  [currentIndex]="enrollmentStep()"
+                  (stepChange)="enrollmentStep.set($event)"
+                />
+
+                <app-ui-section title="Profil du nouvel aemudien" surface="bordered">
+                  <div class="grid grid-cols-1 @sm:grid-cols-2 gap-3 mb-4">
+                    <app-ui-choice-card
+                      title="Étudiant actif"
+                      description="Parcours UCAD, faculté et bourse"
+                      [selected]="selectedDraftProfile() === 'STUDENT'"
+                      (selectedChange)="selectedDraftProfile.set('STUDENT')"
+                    >
+                      <svg choice-icon lucideGraduationCap [size]="17" />
+                    </app-ui-choice-card>
+
+                    <app-ui-choice-card
+                      title="Alumni / Ancien"
+                      description="Profession et mentorat associatif"
+                      [selected]="selectedDraftProfile() === 'ALUMNI'"
+                      (selectedChange)="selectedDraftProfile.set('ALUMNI')"
+                    >
+                      <svg choice-icon lucideBriefcase [size]="17" />
+                    </app-ui-choice-card>
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-line">
+                    <button type="button" appUiButton variant="secondary" size="sm" (click)="touchDraft()">
+                      <svg lucideSave [size]="14" />
+                      <span>Sauvegarder brouillon</span>
+                    </button>
+                    <button
+                      type="button"
+                      appUiButton
+                      variant="primary"
+                      size="sm"
+                      (click)="enrollmentStep.set((enrollmentStep() + 1) % 3)"
+                    >
+                      <span>Étape suivante (démo)</span>
+                      <svg lucideArrowRight [size]="14" />
+                    </button>
+                  </div>
+                </app-ui-section>
+              </app-ui-page-shell>
+            }
+          </main>
+
+          <!-- Mobile Bottom Nav simulée (visible uniquement sur Mobile 375px) -->
+          @if (viewport() === 'mobile') {
+            <nav aria-label="Barre mobile simulée" class="sticky bottom-0 inset-x-0 bg-surface/95 backdrop-blur-md border-t border-line px-2 py-1.5 z-30">
+              <ul class="grid grid-cols-4 gap-1 list-none m-0 p-0">
+                <li>
+                  <button
+                    type="button"
+                    (click)="activeScreen.set('accueil')"
+                    class="w-full flex flex-col items-center justify-center gap-0.5 min-h-[46px] rounded-md border-0 cursor-pointer text-[11px] font-semibold"
+                    [class.bg-brand-soft]="activeScreen() === 'accueil'"
+                    [class.text-brand]="activeScreen() === 'accueil'"
+                    [class.bg-transparent]="activeScreen() !== 'accueil'"
+                    [class.text-ink-muted]="activeScreen() !== 'accueil'"
+                  >
+                    <svg lucideHome [size]="18" />
+                    <span>Accueil</span>
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    (click)="activeScreen.set('navigation')"
+                    class="w-full flex flex-col items-center justify-center gap-0.5 min-h-[46px] rounded-md border-0 cursor-pointer text-[11px] font-semibold"
+                    [class.bg-brand-soft]="activeScreen() === 'navigation'"
+                    [class.text-brand]="activeScreen() === 'navigation'"
+                    [class.bg-transparent]="activeScreen() !== 'navigation'"
+                    [class.text-ink-muted]="activeScreen() !== 'navigation'"
+                  >
+                    <svg lucideUsers [size]="18" />
+                    <span>Membres</span>
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    (click)="activeScreen.set('enrolement')"
+                    class="w-full flex flex-col items-center justify-center gap-0.5 min-h-[46px] rounded-md border-0 cursor-pointer text-[11px] font-semibold"
+                    [class.bg-brand-soft]="activeScreen() === 'enrolement'"
+                    [class.text-brand]="activeScreen() === 'enrolement'"
+                    [class.bg-transparent]="activeScreen() !== 'enrolement'"
+                    [class.text-ink-muted]="activeScreen() !== 'enrolement'"
+                  >
+                    <svg lucideUserPlus [size]="18" />
+                    <span>Enrôler</span>
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    (click)="activeScreen.set('accueil')"
+                    class="w-full flex flex-col items-center justify-center gap-0.5 min-h-[46px] rounded-md border-0 cursor-pointer bg-transparent text-ink-muted text-[11px] font-semibold"
+                  >
+                    <svg lucideBanknote [size]="18" />
+                    <span>Caisse ({{ filteredPendingFees().length }})</span>
+                  </button>
+                </li>
+              </ul>
+            </nav>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -87,7 +87,13 @@
               [required]="true"
               [error]="getError(personGroup.get('firstname'))"
             >
-              <input [id]="'firstname-' + i" type="text" appUiControl formControlName="firstname" />
+              <input
+                [id]="'firstname-' + i"
+                type="text"
+                appUiControl
+                [state]="getError(personGroup.get('firstname')) ? 'invalid' : 'default'"
+                formControlName="firstname"
+              />
             </app-ui-form-field>
 
             <app-ui-form-field
@@ -96,7 +102,13 @@
               [required]="true"
               [error]="getError(personGroup.get('lastname'))"
             >
-              <input [id]="'lastname-' + i" type="text" appUiControl formControlName="lastname" />
+              <input
+                [id]="'lastname-' + i"
+                type="text"
+                appUiControl
+                [state]="getError(personGroup.get('lastname')) ? 'invalid' : 'default'"
+                formControlName="lastname"
+              />
             </app-ui-form-field>
 
             <app-ui-form-field
@@ -105,7 +117,13 @@
               [required]="true"
               [error]="getError(personGroup.get('requiredNumberPhone'))"
             >
-              <input [id]="'requiredNumberPhone-' + i" type="tel" appUiControl formControlName="requiredNumberPhone" />
+              <input
+                [id]="'requiredNumberPhone-' + i"
+                type="tel"
+                appUiControl
+                [state]="getError(personGroup.get('requiredNumberPhone')) ? 'invalid' : 'default'"
+                formControlName="requiredNumberPhone"
+              />
             </app-ui-form-field>
 
             <app-ui-form-field label="Téléphone (optionnel)" [htmlFor]="'optionalNumberPhone-' + i">
@@ -119,7 +137,13 @@
               [error]="getError(personGroup.get('relationship'))"
               class="sm:col-span-2"
             >
-              <input [id]="'relationship-' + i" type="text" appUiControl formControlName="relationship" />
+              <input
+                [id]="'relationship-' + i"
+                type="text"
+                appUiControl
+                [state]="getError(personGroup.get('relationship')) ? 'invalid' : 'default'"
+                formControlName="relationship"
+              />
             </app-ui-form-field>
           </div>
         </app-ui-section>

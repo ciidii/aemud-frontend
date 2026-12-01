@@ -1,16 +1,17 @@
 <app-ui-page-shell size="narrow">
   @let phase = phaseData();
 
-  <!-- Zone 1 : En-tête unifié -->
+  <!-- Zone 1 : En-tête compact unifié -->
   <app-ui-page-header
     page-header
+    variant="compact"
     [eyebrow]="periodeMandatId() ? 'Retour au mandat' : 'Retour aux mandats'"
     [backLink]="backRoute"
     [breadcrumbs]="breadcrumbs()"
     title="Modifier la Phase"
     [subtitle]="
       phase
-        ? 'Ajustez la dénomination, le calendrier et les inscriptions pour « ' + phase.nom + ' ».'
+        ? 'Ajustez le nom, le calendrier et la fenêtre d\'inscriptions pour « ' + phase.nom + ' ».'
         : 'Mise à jour des paramètres de la phase administrative.'
     "
   >
@@ -33,7 +34,7 @@
         variant="primary"
         size="sm"
         [loading]="isSaving()"
-        [disabled]="phaseForm.invalid || isLoading()"
+        [disabled]="isSaving() || isLoading()"
         (click)="onSubmit()"
       >
         <svg lucideCheck [size]="15" />
@@ -49,99 +50,127 @@
     </div>
   } @else {
     <form [formGroup]="phaseForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-5">
-      <!-- Conteneur structuré sans cartes empilées -->
+      @if (serverErrorBanner(); as errMsg) {
+        <app-ui-callout tone="danger" title="Impossible de mettre à jour la phase">
+          <span>{{ errMsg }}</span>
+        </app-ui-callout>
+      }
+
+      <!-- Contexte du mandat parent -->
+      @if (parentMandate(); as mandat) {
+        <div class="rounded-lg border border-line bg-subtle/50 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="inline-flex items-center gap-2 font-semibold text-ink">
+            <svg lucideCalendarRange [size]="15" class="text-brand shrink-0" />
+            <span>Mandat parent : {{ mandat.nom }}</span>
+          </div>
+          <div class="inline-flex items-center gap-1.5 font-mono text-ink-muted tabular-nums">
+            <svg lucideFlagTriangleRight [size]="12" class="text-brand" />
+            <span class="font-semibold text-ink">
+              {{ dateArrayToString(mandat.dateDebut) | date: 'dd MMM yyyy' : '' : 'fr' }}
+            </span>
+            <span class="opacity-60">○──○</span>
+            <span class="font-semibold text-ink">
+              {{ dateArrayToString(mandat.dateFin) | date: 'dd MMM yyyy' : '' : 'fr' }}
+            </span>
+            <svg lucideFlagTriangleLeft [size]="12" class="text-brand" />
+          </div>
+        </div>
+      }
+
+      @let bounds = phasePickerBounds();
+      @let snap = phaseFormSnapshot();
+
       <div class="rounded-lg border border-line bg-surface p-4 @md:p-6 flex flex-col gap-6 shadow-ds-sm">
+        <!-- 1. Identité & Période de la phase -->
         <app-ui-section
-          title="Identification de la Phase"
-          subtitle="Désignation officielle telle qu'affichée sur la chronologie et les relevés administratifs."
+          title="1. Identité &amp; Période de la phase"
+          subtitle="Nom affiché sur la frise et intervalle temporel au sein du mandat."
           surface="plain"
         >
           <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
             <svg lucideTag [size]="16" />
           </span>
 
-          <app-ui-form-field
-            label="Nom de la phase"
-            htmlFor="nom"
-            [required]="true"
-            [error]="phaseForm.get('nom')?.invalid && phaseForm.get('nom')?.touched ? 'Le nom de la phase est requis (2 caractères min.).' : null"
-          >
-            <input
-              id="nom"
-              type="text"
-              appUiControl
-              [state]="phaseForm.get('nom')?.invalid && phaseForm.get('nom')?.touched ? 'invalid' : 'default'"
-              formControlName="nom"
-              placeholder="Ex: Premier Semestre / Phase 1"
-            />
-          </app-ui-form-field>
-        </app-ui-section>
-
-        <app-ui-section
-          title="Calendrier de la Phase"
-          subtitle="Définissez l'intervalle temporel de validité de cette phase au sein du mandat."
-          surface="plain"
-        >
-          <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
-            <svg lucideCalendarRange [size]="16" />
-          </span>
+          @if (snap.dateDebut && snap.dateFin) {
+            <ng-container section-meta>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-subtle border border-line text-[11px] font-mono text-ink tabular-nums">
+                <svg lucideFlagTriangleRight [size]="11" class="text-indigo-600 dark:text-indigo-300" />
+                <span>{{ snap.dateDebut | date: 'dd MMM yyyy' : '' : 'fr' }}</span>
+                <span class="opacity-60">○──○</span>
+                <span>{{ snap.dateFin | date: 'dd MMM yyyy' : '' : 'fr' }}</span>
+                <svg lucideFlagTriangleLeft [size]="11" class="text-indigo-600 dark:text-indigo-300" />
+              </span>
+            </ng-container>
+          }
 
           <div class="flex flex-col gap-4">
-            <div class="grid grid-cols-1 @sm:grid-cols-2 gap-4">
-              <app-ui-form-field
-                label="Date de début"
-                htmlFor="dateDebut"
-                [required]="true"
-                [error]="phaseForm.get('dateDebut')?.invalid && phaseForm.get('dateDebut')?.touched ? 'La date de début est requise.' : null"
-              >
-                <input
-                  id="dateDebut"
-                  type="date"
-                  appUiControl
-                  [state]="phaseForm.get('dateDebut')?.invalid && phaseForm.get('dateDebut')?.touched ? 'invalid' : 'default'"
-                  formControlName="dateDebut"
-                />
-              </app-ui-form-field>
+            <app-ui-form-field
+              label="Nom de la phase"
+              htmlFor="nom"
+              [required]="true"
+              [error]="getNomError()"
+            >
+              <input
+                id="nom"
+                type="text"
+                appUiControl
+                [state]="getNomError() ? 'invalid' : 'default'"
+                formControlName="nom"
+                placeholder="Ex: Premier Semestre / Phase 1"
+              />
+            </app-ui-form-field>
 
-              <app-ui-form-field
-                label="Date de fin"
-                htmlFor="dateFin"
-                [required]="true"
-                [error]="phaseForm.get('dateFin')?.invalid && phaseForm.get('dateFin')?.touched ? 'La date de fin est requise.' : null"
-              >
-                <input
-                  id="dateFin"
-                  type="date"
-                  appUiControl
-                  [state]="phaseForm.get('dateFin')?.invalid && phaseForm.get('dateFin')?.touched ? 'invalid' : 'default'"
-                  formControlName="dateFin"
-                />
-              </app-ui-form-field>
-            </div>
+            <app-timeline-range-picker
+              title="Dates de début et de fin de la phase"
+              [minDate]="bounds.minDate"
+              [maxDate]="bounds.maxDate"
+              [startDate]="snap.dateDebut"
+              [endDate]="snap.dateFin"
+              [occupiedRanges]="siblingOccupiedRanges()"
+              [presets]="phasePresets()"
+              accent="brand"
+              emptyLabel="Sélectionnez les bornes temporelles de la phase."
+              startInputId="dateDebut"
+              endInputId="dateFin"
+              (rangeChange)="onPhaseRangeChange($event)"
+            />
 
-            <app-ui-callout tone="info">
-              <span>La chronologie globale du mandat sera automatiquement réajustée selon ces dates.</span>
-            </app-ui-callout>
+            @if (getDatesError(); as dateErr) {
+              <p class="text-xs font-medium text-danger-700 m-0">{{ dateErr }}</p>
+            }
           </div>
         </app-ui-section>
 
+        <!-- 2. Inscriptions & Réinscriptions -->
         <app-ui-section
-          title="Campagne d'Adhésion & Inscriptions"
-          subtitle="Période pendant laquelle les membres peuvent soumettre leur adhésion ou renouvellement."
+          title="2. Inscriptions &amp; Réinscriptions (optionnel)"
+          subtitle="Fenêtre pendant laquelle les membres peuvent s'inscrire ou se réinscrire sur cette phase."
           surface="plain"
+          [divided]="false"
         >
-          <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
+          <span section-icon class="h-8 w-8 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 inline-flex items-center justify-center">
             <svg lucideMegaphone [size]="16" />
           </span>
 
-          <div class="grid grid-cols-1 @sm:grid-cols-2 gap-4">
-            <app-ui-form-field label="Début des inscriptions (optionnel)" htmlFor="dateDebutInscription">
-              <input id="dateDebutInscription" type="date" appUiControl formControlName="dateDebutInscription" />
-            </app-ui-form-field>
-
-            <app-ui-form-field label="Fin des inscriptions (optionnel)" htmlFor="dateFinInscription">
-              <input id="dateFinInscription" type="date" appUiControl formControlName="dateFinInscription" />
-            </app-ui-form-field>
+          <div class="flex flex-col gap-2">
+            <app-timeline-range-picker
+              title="Fenêtre d'ouverture des inscriptions"
+              [minDate]="snap.dateDebut || bounds.minDate"
+              [maxDate]="snap.dateFin || bounds.maxDate"
+              [startDate]="snap.dateDebutInscription"
+              [endDate]="snap.dateFinInscription"
+              [presets]="campaignPresets()"
+              accent="gold"
+              [allowClear]="true"
+              emptyLabel="Aucune campagne d'inscription définie — cliquez sur la piste ou un raccourci."
+              startInputId="dateDebutInscription"
+              endInputId="dateFinInscription"
+              (rangeChange)="onCampaignRangeChange($event)"
+              (rangeClear)="onCampaignClear()"
+            />
+            @if (getCampaignDatesError(); as campErr) {
+              <p class="text-xs font-medium text-danger-700 m-0">{{ campErr }}</p>
+            }
           </div>
         </app-ui-section>
       </div>
@@ -161,7 +190,7 @@
           size="md"
           class="flex-1 @sm:flex-initial"
           [loading]="isSaving()"
-          [disabled]="phaseForm.invalid"
+          [disabled]="isSaving() || isLoading()"
         >
           <svg lucideCheck [size]="16" />
           <span>Enregistrer les modifications</span>

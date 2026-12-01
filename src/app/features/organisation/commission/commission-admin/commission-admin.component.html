@@ -1,171 +1,235 @@
-<app-ui-section
-  title="Référentiel des commissions"
-  subtitle="Organes thématiques et commissions de travail du bureau."
-  surface="plain"
-  [divided]="false"
->
-  <span section-icon class="h-8 w-8 rounded-md bg-brand-soft text-brand inline-flex items-center justify-center">
-    <svg lucideGitBranch [size]="16" />
-  </span>
-
-  <ng-container section-meta>
-    <app-ui-badge variant="neutral" size="sm">
-      {{ commissions().length }} commission{{ commissions().length > 1 ? 's' : '' }}
-    </app-ui-badge>
-  </ng-container>
-
-  <button section-actions type="button" appUiButton variant="primary" size="sm" (click)="openCommissionModal()">
-    <svg lucidePlus [size]="15" />
-    <span>Ajouter une commission</span>
-  </button>
-
-  <div class="flex flex-col gap-3">
-    <app-ui-data-table
-      [items]="filteredCommissions()"
-      [columns]="columns"
-      [loading]="loading()"
-      [error]="errorMessage()"
-      [clickableRows]="false"
-      [searchable]="true"
-      [(searchQuery)]="searchTerm"
-      searchPlaceholder="Filtrer les commissions par nom..."
-      searchAriaLabel="Filtrer les commissions"
-      sortColumn="name"
-      [sortDirection]="sortDirection()"
-      [skeletonRows]="4"
-      itemLabel="commissions"
-      emptyTitle="Aucune commission enregistrée"
-      emptyDescription="Ajoutez une première commission ou ajustez votre recherche."
-      (sortChange)="toggleSort($event)"
-      (retry)="loadCommissions()"
-    >
-      @if (isGlobalScope) {
-        <div table-filters class="flex items-center gap-1.5">
-          <button
-            type="button"
-            (click)="sectionFilter.set('ALL')"
-            class="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer"
-            [class.bg-brand]="sectionFilter() === 'ALL'"
-            [class.text-white]="sectionFilter() === 'ALL'"
-            [class.border-brand]="sectionFilter() === 'ALL'"
-            [class.bg-subtle]="sectionFilter() !== 'ALL'"
-            [class.text-ink-muted]="sectionFilter() !== 'ALL'"
-            [class.border-line]="sectionFilter() !== 'ALL'"
-          >
-            Toutes
-          </button>
-          <button
-            type="button"
-            (click)="sectionFilter.set('MASCULINE')"
-            class="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer"
-            [class.bg-brand]="sectionFilter() === 'MASCULINE'"
-            [class.text-white]="sectionFilter() === 'MASCULINE'"
-            [class.border-brand]="sectionFilter() === 'MASCULINE'"
-            [class.bg-subtle]="sectionFilter() !== 'MASCULINE'"
-            [class.text-ink-muted]="sectionFilter() !== 'MASCULINE'"
-            [class.border-line]="sectionFilter() !== 'MASCULINE'"
-          >
-            Masculine
-          </button>
-          <button
-            type="button"
-            (click)="sectionFilter.set('FEMININE')"
-            class="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer"
-            [class.bg-brand]="sectionFilter() === 'FEMININE'"
-            [class.text-white]="sectionFilter() === 'FEMININE'"
-            [class.border-brand]="sectionFilter() === 'FEMININE'"
-            [class.bg-subtle]="sectionFilter() !== 'FEMININE'"
-            [class.text-ink-muted]="sectionFilter() !== 'FEMININE'"
-            [class.border-line]="sectionFilter() !== 'FEMININE'"
-          >
-            Féminine
-          </button>
-        </div>
+<div class="@container flex flex-col gap-4">
+  <app-ui-toolbar>
+    <div search class="relative w-full">
+      <label class="sr-only" for="commission-search">Rechercher une commission</label>
+      <svg
+        lucideSearch
+        [size]="16"
+        class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
+      />
+      <input
+        id="commission-search"
+        type="search"
+        appUiControl
+        size="sm"
+        uiControlClass="pl-9 pr-8"
+        placeholder="Rechercher une commission..."
+        [value]="searchTerm()"
+        (input)="onSearchInput($event)"
+      />
+      @if (searchTerm()) {
+        <button
+          type="button"
+          class="absolute right-2 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full text-ink-subtle hover:text-ink hover:bg-subtle inline-flex items-center justify-center border-0 bg-transparent cursor-pointer"
+          aria-label="Effacer la recherche"
+          (click)="clearSearch()"
+        >
+          <svg lucideX [size]="14" />
+        </button>
       }
+    </div>
 
-      <ng-template appTableCell="name" let-commission>
-        <span class="font-display font-semibold text-sm text-ink">{{ commission.name }}</span>
-      </ng-template>
-
-      <ng-template appTableCell="section" let-commission>
-        <app-ui-badge [variant]="commission.section === 'FEMININE' ? 'info' : 'brand'" size="sm">
-          {{ commission.section === 'FEMININE' ? 'Section Féminine' : 'Section Masculine' }}
-        </app-ui-badge>
-      </ng-template>
-
-      <ng-template appTableCell="accessMode" let-commission>
-        <app-ui-badge [variant]="commission.accessMode === 'COOPTATION' ? 'warning' : 'success'" size="sm">
-          {{ commission.accessMode === 'COOPTATION' ? 'Sur cooptation' : 'Ouverte' }}
-        </app-ui-badge>
-      </ng-template>
-
-      <ng-template appTableCell="actions" let-commission>
-        <div class="inline-flex items-center justify-end gap-1">
+    <div filters class="flex items-center gap-1.5 flex-wrap">
+      <div
+        role="group"
+        aria-label="Filtrer par mode de recrutement"
+        class="inline-flex items-center rounded-lg border border-line bg-subtle/60 p-0.5 gap-0.5"
+      >
+        @for (opt of accessModeOptions; track opt.value) {
           <button
             type="button"
-            appUiButton
-            variant="ghost"
-            size="icon"
-            title="Modifier la commission"
-            aria-label="Modifier la commission"
-            (click)="openCommissionModal(commission)"
+            class="px-2.5 py-1 rounded-md text-xs font-medium border-0 transition-colors cursor-pointer whitespace-nowrap"
+            [class]="
+              accessModeFilter() === opt.value
+                ? 'bg-surface text-ink shadow-ds-xs font-semibold'
+                : 'bg-transparent text-ink-muted hover:text-ink'
+            "
+            (click)="setAccessModeFilter(opt.value)"
           >
-            <svg lucidePencil [size]="15" />
+            {{ opt.label }}
           </button>
-          <button
-            type="button"
-            appUiButton
-            variant="danger-soft"
-            size="icon"
-            title="Supprimer la commission"
-            aria-label="Supprimer la commission"
-            (click)="openDeleteConfirm(commission)"
-          >
-            <svg lucideTrash2 [size]="15" />
-          </button>
-        </div>
-      </ng-template>
+        }
+      </div>
 
-      <ng-template appTableMobileCard let-commission>
-        <div class="flex items-center justify-between gap-3">
-          <div class="min-w-0 flex flex-col gap-1">
-            <span class="font-display font-bold text-sm text-ink truncate">{{ commission.name }}</span>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <app-ui-badge [variant]="commission.section === 'FEMININE' ? 'info' : 'brand'" size="sm">
-                {{ commission.section === 'FEMININE' ? 'Section Féminine' : 'Section Masculine' }}
-              </app-ui-badge>
-              <app-ui-badge [variant]="commission.accessMode === 'COOPTATION' ? 'warning' : 'success'" size="sm">
-                {{ commission.accessMode === 'COOPTATION' ? 'Sur cooptation' : 'Ouverte' }}
-              </app-ui-badge>
+      @if (isGlobalScope && activeSectionScope()) {
+        <app-ui-badge
+          [variant]="activeSectionScope() === 'FEMININE' ? 'gold' : 'brand'"
+          size="sm"
+          [dot]="true"
+        >
+          {{ activeSectionScope() === 'FEMININE' ? 'Section Féminine' : 'Section Masculine' }}
+        </app-ui-badge>
+      }
+    </div>
+
+    <div toolbar-actions class="flex items-center gap-2">
+      <span class="text-xs font-medium text-ink-muted whitespace-nowrap px-1">
+        {{ filteredCommissions().length }} sur {{ commissionsCount() }} commission{{
+          commissionsCount() > 1 ? 's' : ''
+        }}
+      </span>
+      <button
+        type="button"
+        appUiButton
+        variant="secondary"
+        size="sm"
+        [attr.aria-label]="sortDirection() === 'asc' ? 'Trier de Z à A' : 'Trier de A à Z'"
+        (click)="toggleSortDirection()"
+      >
+        <svg lucideArrowUpDown [size]="14" />
+        <span>{{ sortDirection() === 'asc' ? 'A → Z' : 'Z → A' }}</span>
+      </button>
+    </div>
+  </app-ui-toolbar>
+
+  @if (loading()) {
+    <div class="grid grid-cols-1 @md:grid-cols-2 @xl:grid-cols-3 gap-4" aria-busy="true">
+      @for (item of skeletonPlaceholders; track item) {
+        <app-ui-card padding="md">
+          <div class="flex items-start gap-3">
+            <app-ui-skeleton variant="rect" width="40px" height="40px" />
+            <div class="flex-1 min-w-0 flex flex-col gap-2">
+              <app-ui-skeleton variant="text" width="70%" />
+              <div class="flex gap-2">
+                <app-ui-skeleton variant="rect" width="90px" height="20px" />
+                <app-ui-skeleton variant="rect" width="76px" height="20px" />
+              </div>
             </div>
           </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              appUiButton
-              variant="ghost"
-              size="icon"
-              aria-label="Modifier la commission"
-              (click)="openCommissionModal(commission)"
-            >
-              <svg lucidePencil [size]="15" />
-            </button>
-            <button
-              type="button"
-              appUiButton
-              variant="danger-soft"
-              size="icon"
-              aria-label="Supprimer la commission"
-              (click)="openDeleteConfirm(commission)"
-            >
-              <svg lucideTrash2 [size]="15" />
-            </button>
+          <div class="mt-4 pt-3 border-t border-line">
+            <app-ui-skeleton variant="text" width="40%" />
           </div>
-        </div>
-      </ng-template>
-    </app-ui-data-table>
-  </div>
-</app-ui-section>
+        </app-ui-card>
+      }
+    </div>
+  } @else if (errorMessage()) {
+    <app-ui-error-state
+      title="Impossible de charger les commissions"
+      [message]="errorMessage()!"
+      (retry)="loadCommissions()"
+    />
+  } @else if (filteredCommissions().length === 0) {
+    <app-ui-empty-state
+      [title]="hasLocalFilters() ? 'Aucune commission trouvée' : 'Aucune commission enregistrée'"
+      [description]="
+        hasLocalFilters()
+          ? 'Aucune commission ne correspond à vos critères actuels.'
+          : 'Ajoutez une commission pour structurer les activités de la section.'
+      "
+    >
+      <div actions class="flex flex-wrap items-center justify-center gap-2">
+        @if (hasLocalFilters()) {
+          <button
+            type="button"
+            appUiButton
+            variant="secondary"
+            size="sm"
+            (click)="resetLocalFilters()"
+          >
+            <svg lucideRotateCcw [size]="14" />
+            <span>Réinitialiser les filtres</span>
+          </button>
+        } @else if (canManageCommissions) {
+          <button
+            type="button"
+            appUiButton
+            variant="primary"
+            size="sm"
+            (click)="openCommissionModal()"
+          >
+            <svg lucidePlus [size]="14" />
+            <span>Ajouter une commission</span>
+          </button>
+        }
+      </div>
+    </app-ui-empty-state>
+  } @else {
+    <div class="grid grid-cols-1 @md:grid-cols-2 @xl:grid-cols-3 gap-4">
+      @for (commission of filteredCommissions(); track commission.id) {
+        <app-ui-card padding="md" [fullHeight]="true" class="block h-full">
+          <div class="flex flex-col justify-between gap-4 h-full">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-3 min-w-0">
+                  <div
+                    class="h-10 w-10 rounded-lg bg-brand-soft text-brand flex items-center justify-center shrink-0"
+                    aria-hidden="true"
+                  >
+                    <svg lucideGitBranch [size]="18" />
+                  </div>
+                  <div class="min-w-0">
+                    <h2 class="font-display text-base font-semibold text-ink m-0 leading-snug break-words">
+                      {{ commission.name }}
+                    </h2>
+                  </div>
+                </div>
+
+                @if (canManageCommissions) {
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      appUiButton
+                      variant="ghost"
+                      size="icon"
+                      [attr.aria-label]="'Modifier ' + commission.name"
+                      title="Modifier"
+                      (click)="openCommissionModal(commission)"
+                    >
+                      <svg lucidePencil [size]="15" />
+                    </button>
+                    <button
+                      type="button"
+                      appUiButton
+                      variant="ghost"
+                      size="icon"
+                      class="text-danger-600 hover:text-danger-700 hover:bg-danger-50 dark:text-red-400 dark:hover:bg-danger-500/15"
+                      [attr.aria-label]="'Supprimer ' + commission.name"
+                      title="Supprimer"
+                      (click)="openDeleteConfirm(commission)"
+                    >
+                      <svg lucideTrash2 [size]="15" />
+                    </button>
+                  </div>
+                }
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                <app-ui-badge
+                  [variant]="commission.section === 'FEMININE' ? 'gold' : 'brand'"
+                  size="sm"
+                  [dot]="true"
+                >
+                  {{ commission.section === 'FEMININE' ? 'Section Féminine' : 'Section Masculine' }}
+                </app-ui-badge>
+                <app-ui-badge
+                  [variant]="commission.accessMode === 'COOPTATION' ? 'warning' : 'success'"
+                  size="sm"
+                >
+                  {{ commission.accessMode === 'COOPTATION' ? 'Sur cooptation' : 'Ouverte' }}
+                </app-ui-badge>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-line flex items-center justify-between gap-2">
+              @if (canReadMembers) {
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                  (click)="openCommissionMembers(commission)"
+                >
+                  <span>Voir les membres</span>
+                  <svg lucideArrowRight [size]="14" />
+                </button>
+              } @else {
+                <span class="text-xs text-ink-subtle">Commission opérationnelle</span>
+              }
+            </div>
+          </div>
+        </app-ui-card>
+      }
+    </div>
+  }
+</div>
 
 <!-- Modale Création / Édition Commission -->
 @if (isModalOpen()) {
@@ -177,13 +241,17 @@
     (click)="$event.target === $event.currentTarget && closeCommissionModal()"
     (keydown.escape)="closeCommissionModal()"
   >
-    <div class="w-full md:max-w-[460px]">
+    <div class="w-full md:max-w-[500px]">
       <app-ui-dialog-shell
         [title]="selectedCommission() ? 'Modifier la commission' : 'Ajouter une commission'"
-        subtitle="Renseignez la dénomination officielle de la commission."
+        subtitle="Renseignez la dénomination et les paramètres de la commission."
+        [closable]="true"
+        (closed)="closeCommissionModal()"
       >
         <app-commission-form
           [commission]="selectedCommission()"
+          [existingCommissions]="commissions()"
+          [serverError]="modalServerError()"
           [isSaving]="isSaving()"
           (save)="onSaveCommission($event)"
           (closeModal)="closeCommissionModal()"
@@ -204,14 +272,25 @@
     (keydown.escape)="closeDeleteConfirm()"
   >
     <div class="w-full md:max-w-[440px]">
-      <app-ui-dialog-shell title="Supprimer la commission" subtitle="Cette action est irréversible.">
+      <app-ui-dialog-shell
+        title="Supprimer la commission"
+        subtitle="Cette action est irréversible."
+        [closable]="true"
+        (closed)="closeDeleteConfirm()"
+      >
         <p class="text-sm text-ink-muted m-0 leading-relaxed">
           Confirmez-vous la suppression de la commission
           <strong class="text-ink">{{ selectedCommission()?.name }}</strong> ?
         </p>
 
         <ng-container dialog-footer>
-          <button type="button" appUiButton variant="secondary" size="sm" (click)="closeDeleteConfirm()">
+          <button
+            type="button"
+            appUiButton
+            variant="secondary"
+            size="sm"
+            (click)="closeDeleteConfirm()"
+          >
             Annuler
           </button>
           <button
