@@ -550,7 +550,7 @@
     aria-modal="true"
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget && closeCampaignModal()"
+    (click)="$event.target === $event.currentTarget ? closeCampaignModal() : null"
     (keydown.escape)="closeCampaignModal()"
   >
     <div class="w-full md:max-w-[580px]">
@@ -617,7 +617,7 @@
     aria-modal="true"
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget && closeProlongModal()"
+    (click)="$event.target === $event.currentTarget ? closeProlongModal() : null"
     (keydown.escape)="closeProlongModal()"
   >
     <div class="w-full md:max-w-[580px]">
@@ -696,7 +696,7 @@
     aria-modal="true"
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget && closeClosePhaseModal()"
+    (click)="$event.target === $event.currentTarget ? closeClosePhaseModal() : null"
     (keydown.escape)="closeClosePhaseModal()"
   >
     <div class="w-full md:max-w-[620px]">
@@ -835,7 +835,7 @@
     aria-modal="true"
     tabindex="-1"
     class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget && closeDeleteModal()"
+    (click)="$event.target === $event.currentTarget ? closeDeleteModal() : null"
     (keydown.escape)="closeDeleteModal()"
   >
     <div class="w-full md:max-w-[440px]">
