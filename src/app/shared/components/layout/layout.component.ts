@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   HostListener,
@@ -24,10 +25,11 @@ import {
   LucidePauseCircle,
   LucidePlayCircle,
 } from '@lucide/angular';
-import {filter, Observable, switchMap} from 'rxjs';
+import {catchError, EMPTY, filter, Observable, switchMap} from 'rxjs';
 import {SectionScope} from '../../../core/models/user.model';
 import {AppStateService} from '../../../core/services/app-state.service';
 import {SessionService} from '../../../core/services/session.service';
+import {AuthHttpService} from '../../../features/auth/services/auth-http.service';
 import {PeriodeMandatDto,} from '../../../features/configuration/periode-mandat/models/periode-mandat.model';
 import {
   PeriodeMandatHttpService,
@@ -71,6 +73,8 @@ export class LayoutComponent implements OnInit {
   private readonly location = inject(Location);
   private readonly sidebarService = inject(SidebarService);
   private readonly sessionService = inject(SessionService);
+  private readonly authService = inject(AuthHttpService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly mandatHttpService = inject(PeriodeMandatHttpService);
   private readonly appStateService = inject(AppStateService);
 
@@ -236,6 +240,16 @@ export class LayoutComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    if (this.sessionService.getCurrentUser()) {
+      this.authService
+        .getMe()
+        .pipe(
+          catchError(() => EMPTY),
+          takeUntilDestroyed(this.destroyRef)
+        )
+        .subscribe();
+    }
+
     this.mandatHttpService
       .getAllPeriodeMandats()
       .pipe(

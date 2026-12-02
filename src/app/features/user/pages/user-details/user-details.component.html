@@ -373,6 +373,27 @@
 
               @if (isLoadingPermissions()) {
                 <app-ui-skeleton variant="text" [lines]="5" />
+              } @else if (permissionsError(); as permErr) {
+                <app-ui-error-state
+                  title="Impossible de charger les permissions"
+                  [message]="permErr"
+                  (retry)="loadPermissionsCatalog()"
+                />
+              } @else if (!canReadPermissionsCatalog()) {
+                @if ((u.permissions ?? []).length === 0) {
+                  <app-ui-empty-state
+                    title="Aucune permission effective"
+                    description="Ce compte ne dispose d'aucune permission active."
+                  />
+                } @else {
+                  <div class="flex flex-wrap gap-2">
+                    @for (code of u.permissions ?? []; track code) {
+                      <code class="text-xs font-mono px-2.5 py-1 rounded bg-subtle text-ink border border-line">
+                        {{ code }}
+                      </code>
+                    }
+                  </div>
+                }
               } @else if (groupedPermissions().length === 0) {
                 <app-ui-empty-state
                   title="Aucune permission trouvée"

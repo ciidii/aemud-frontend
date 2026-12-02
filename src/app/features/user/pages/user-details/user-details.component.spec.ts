@@ -1,7 +1,7 @@
 import {signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ActivatedRoute, convertToParamMap, Router} from '@angular/router';
-import {of} from 'rxjs';
+import {of, throwError} from 'rxjs';
 import {Role} from '../../../../core/models/user.model';
 import {SessionService} from '../../../../core/services/session.service';
 import {AemudTheme, ThemeService} from '../../../../core/services/theme.service';
@@ -160,5 +160,25 @@ describe('UserDetailsComponent Mon Espace & Apparence', () => {
     const html = fixture.nativeElement.textContent as string;
     expect(html).toContain('Amina Diallo');
     expect(html).toContain('Permissions fines');
+    expect(roleServiceSpy.getPermissions).not.toHaveBeenCalled();
+  });
+
+  it('displays error state with retry when catalog fetch fails for authorized viewer', async () => {
+    await configureTestingModule({}, { id: 'user-2' }, { tab: 'permissions' });
+    const session = TestBed.inject(SessionService) as unknown as {
+      hasPermission: (p: string) => boolean;
+    };
+    session.hasPermission = (p: string) => p === 'ROLE_READ';
+    roleServiceSpy.getPermissions.and.returnValue(
+      throwError(() => ({ status: 500, error: { message: 'Erreur serveur permissions' } }))
+    );
+
+    const fixture: ComponentFixture<UserDetailsComponent> = TestBed.createComponent(UserDetailsComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(roleServiceSpy.getPermissions).toHaveBeenCalled();
+    expect(component.permissionsError()).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('Impossible de charger les permissions');
   });
 });

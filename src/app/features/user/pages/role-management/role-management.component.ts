@@ -25,7 +25,8 @@ import {
   LucideTrash,
   LucideX,
 } from '@lucide/angular';
-import {forkJoin} from 'rxjs';
+import {catchError, forkJoin, of} from 'rxjs';
+import {ResponseEntityApi} from '../../../../core/models/response-entity-api';
 import {PermissionDto, RoleDto, RoleRequestDto} from '../../../../core/models/user.model';
 import {SessionService} from '../../../../core/services/session.service';
 import {ToastService} from '../../../../core/services/toast.service';
@@ -206,7 +207,11 @@ export class RoleManagementComponent implements OnInit {
     this.errorMessage.set(null);
     forkJoin({
       roles: this.roleHttp.getRoles(),
-      permissions: this.roleHttp.getPermissions(),
+      permissions: this.roleHttp.getPermissions().pipe(
+        catchError(() =>
+          of({ status: 'OK', result: 'SUCCESS', error: null, data: [] as PermissionDto[] } as unknown as ResponseEntityApi<PermissionDto[]>)
+        )
+      ),
     }).subscribe({
       next: ({ roles, permissions }) => {
         this.roles.set(roles.data ?? []);
