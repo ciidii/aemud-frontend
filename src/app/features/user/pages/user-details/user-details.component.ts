@@ -161,12 +161,14 @@ export class UserDetailsComponent implements OnInit {
   readonly canAssignRoles = signal(false);
   readonly canDeleteUsers = signal(false);
   readonly canManageUserPermissions = signal(false);
+  readonly canReadPermissionsCatalog = signal(false);
   readonly canAccessMembers = signal(false);
   readonly isSelfProfile = signal(false);
   readonly activeTab = signal<string>('compte');
 
   readonly permissionsCatalog = signal<PermissionDto[]>([]);
   readonly isLoadingPermissions = signal(false);
+  readonly permissionsError = signal<string | null>(null);
   readonly isSavingOverrides = signal(false);
   readonly overrideDraft = signal<Record<string, PermissionOverrideEffect>>({});
   readonly permissionSearch = signal('');
@@ -274,6 +276,12 @@ export class UserDetailsComponent implements OnInit {
     this.canAssignRoles.set(this.sessionService.hasPermission('USER_ASSIGN_ROLES'));
     this.canDeleteUsers.set(this.sessionService.hasPermission('USER_DELETE'));
     this.canManageUserPermissions.set(this.sessionService.canManageUserPermissions());
+    this.canReadPermissionsCatalog.set(
+      this.sessionService.isSuperAdmin() ||
+        this.sessionService.hasPermission('ROLE_READ') ||
+        this.sessionService.hasPermission('ROLE_MANAGE') ||
+        this.sessionService.hasPermission('USER_PERMISSION_MANAGE')
+    );
     this.canAccessMembers.set(this.sessionService.canAccessMembers());
   }
 
@@ -303,11 +311,14 @@ export class UserDetailsComponent implements OnInit {
       this.error.set('Identifiant utilisateur manquant.');
     }
 
-    this.loadPermissionsCatalog();
+    if (this.canReadPermissionsCatalog()) {
+      this.loadPermissionsCatalog();
+    }
   }
 
-  private loadPermissionsCatalog(): void {
+  loadPermissionsCatalog(): void {
     this.isLoadingPermissions.set(true);
+    this.permissionsError.set(null);
     this.roleHttpService
       .getPermissions()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -316,7 +327,14 @@ export class UserDetailsComponent implements OnInit {
           this.permissionsCatalog.set(resp.data ?? []);
           this.isLoadingPermissions.set(false);
         },
-        error: () => {
+        error: (err: unknown) => {
+          const parsed = this.toast.fromApiError(
+            err,
+            'Impossible de charger le catalogue des permissions.'
+          );
+          this.permissionsError.set(
+            parsed?.message ?? 'Impossible de charger le catalogue des permissions.'
+          );
           this.isLoadingPermissions.set(false);
         },
       });

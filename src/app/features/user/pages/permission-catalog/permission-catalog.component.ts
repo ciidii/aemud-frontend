@@ -5,7 +5,8 @@ import {
   LucideShieldCheck,
   LucideX,
 } from '@lucide/angular';
-import {forkJoin} from 'rxjs';
+import {catchError, forkJoin, of} from 'rxjs';
+import {ResponseEntityApi} from '../../../../core/models/response-entity-api';
 import {PermissionDto, RoleDto} from '../../../../core/models/user.model';
 import {ToastService} from '../../../../core/services/toast.service';
 import {
@@ -118,7 +119,11 @@ export class PermissionCatalogComponent implements OnInit {
 
     forkJoin({
       permissions: this.roleHttp.getPermissions(),
-      roles: this.roleHttp.getRoles(),
+      roles: this.roleHttp.getRoles().pipe(
+        catchError(() =>
+          of({ status: 'OK', result: 'SUCCESS', error: null, data: [] as RoleDto[] } as unknown as ResponseEntityApi<RoleDto[]>)
+        )
+      ),
     }).subscribe({
       next: ({ permissions, roles }) => {
         this.permissions.set(permissions.data ?? []);
