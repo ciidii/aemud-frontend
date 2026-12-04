@@ -17,7 +17,8 @@ import {focusFirstInvalidControl} from '../../../../core/utils/form-error.utils'
 import {
   ValidationMessageComponent,
 } from '../../../../shared/components/validation-message/validation-message.component';
-import {UiButtonDirective, UiCardComponent, UiFormFieldComponent} from '../../../../shared/ui';
+import {UiButtonDirective, UiFormFieldComponent} from '../../../../shared/ui';
+import {AuthFormShellComponent} from '../../layout/auth-form-shell/auth-form-shell.component';
 import {AuthHttpService} from '../../services/auth-http.service';
 
 export function passwordMatchValidator(controlName: string, matchingControlName: string): ValidatorFn {
@@ -58,9 +59,9 @@ export function passwordMatchValidator(controlName: string, matchingControlName:
   imports: [
     ReactiveFormsModule,
     ValidationMessageComponent,
-    UiCardComponent,
     UiFormFieldComponent,
     UiButtonDirective,
+    AuthFormShellComponent,
   ],
 })
 export class FirstConnectionPasswordComponent implements OnInit {

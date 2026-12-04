@@ -12,12 +12,12 @@ export const APP_ROUTES: Routes = [
     path: '',
     component: AuthLayoutComponent,
     children: [
-      {path: 'login', component: LoginComponent, title: 'Authentication'},
+      {path: 'login', component: LoginComponent, title: 'AEMUD — Connexion'},
       {path: 'signup', redirectTo: 'login', pathMatch: 'full'},
-      {path: 'password-forgotten', component: PasswordForgottenComponent, title: 'Mot de passe oublier'},
-      {path: 'first-connection-password', component: FirstConnectionPasswordComponent, canActivate: [authGuard], title: 'Premier mot de passe'},
-      {path: 'change-password', component: ChangePasswordComponent, canActivate: [authGuard], title: 'Changer le mot de passe'},
-      {path: 'unauthorized', component: UnauthorizedComponent, title: 'Accès non autorisé'},
+      {path: 'password-forgotten', component: PasswordForgottenComponent, title: 'AEMUD — Mot de passe oublié'},
+      {path: 'first-connection-password', component: FirstConnectionPasswordComponent, canActivate: [authGuard], title: 'AEMUD — Première connexion'},
+      {path: 'change-password', component: ChangePasswordComponent, canActivate: [authGuard], title: 'AEMUD — Changer le mot de passe'},
+      {path: 'unauthorized', component: UnauthorizedComponent, title: 'AEMUD — Accès non autorisé'},
       {path: '', redirectTo: 'login', pathMatch: 'full'},
     ]
   }

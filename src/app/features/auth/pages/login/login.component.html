@@ -1,24 +1,26 @@
-<div class="flex flex-col gap-5">
-  <div class="hidden lg:flex items-center gap-3">
-    <img
-      alt="AEMUD Logo"
-      class="h-12 w-12 object-contain"
-      src="assets/background/logo_aemud_Plan_de_travail_1.png"
-    />
-  </div>
+<app-auth-form-shell
+  badge="Espace Bureau & Membres"
+  title="Connexion au portail"
+  subtitle="Accédez à la gestion des membres, mandats, bourses et commissions."
+>
+  <form (ngSubmit)="handleLogin()" [formGroup]="formGroup" class="flex flex-col gap-4">
+    @if (authError(); as errorMessage) {
+      <div
+        role="alert"
+        class="flex items-start gap-2.5 px-3.5 py-2.5 rounded-md bg-danger-50 dark:bg-danger-500/15 border border-danger-500/30 text-xs text-danger-700 dark:text-red-300"
+      >
+        <svg lucideCircleAlert [size]="16" class="shrink-0 mt-0.5" />
+        <span class="leading-snug font-medium">{{ errorMessage }}</span>
+      </div>
+    }
 
-  <div>
-    <h2 class="font-display text-2xl font-bold text-ink tracking-tight m-0">
-      Content de vous revoir
-    </h2>
-    <p class="text-sm text-ink-muted mt-1.5 mb-0">
-      Connectez-vous pour accéder à votre espace de gestion AEMUD.
-    </p>
-  </div>
-
-  <app-ui-card padding="lg">
-    <form (ngSubmit)="handleLogin()" [formGroup]="formGroup" class="flex flex-col gap-4">
-      <app-ui-form-field label="Nom d'utilisateur" htmlFor="login-username" [required]="true">
+    <app-ui-form-field label="Nom d'utilisateur" htmlFor="login-username" [required]="true">
+      <div class="relative">
+        <svg
+          lucideUser
+          [size]="17"
+          class="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none"
+        />
         <input
           id="login-username"
           type="text"
@@ -27,59 +29,73 @@
           placeholder="Entrez votre identifiant"
           [class.border-danger]="formGroup.get('username')?.invalid && (formGroup.get('username')?.dirty || formGroup.get('username')?.touched)"
           [attr.aria-invalid]="formGroup.get('username')?.invalid && (formGroup.get('username')?.dirty || formGroup.get('username')?.touched)"
-          class="w-full h-11 px-3.5 rounded-md border border-line-strong bg-surface text-ink text-[16px] placeholder:text-ink-subtle focus:outline-none focus:border-brand transition-colors"
+          class="w-full h-11 pl-10 pr-3.5 rounded-md border border-line-strong bg-surface text-ink text-[16px] placeholder:text-ink-subtle focus:outline-none focus:border-brand transition-colors"
         />
-        <app-validation-message [control]="formGroup.get('username')" label="Nom d'utilisateur"></app-validation-message>
-      </app-ui-form-field>
-
-      <app-ui-form-field label="Mot de passe" htmlFor="login-password" [required]="true">
-        <div class="relative">
-          <input
-            id="login-password"
-            [type]="showPassword() ? 'text' : 'password'"
-            formControlName="password"
-            autocomplete="current-password"
-            placeholder="••••••••"
-            [class.border-danger]="formGroup.get('password')?.invalid && (formGroup.get('password')?.dirty || formGroup.get('password')?.touched)"
-            [attr.aria-invalid]="formGroup.get('password')?.invalid && (formGroup.get('password')?.dirty || formGroup.get('password')?.touched)"
-            class="w-full h-11 pl-3.5 pr-11 rounded-md border border-line-strong bg-surface text-ink text-[16px] placeholder:text-ink-subtle focus:outline-none focus:border-brand transition-colors"
-          />
-          <button
-            type="button"
-            (click)="togglePasswordVisibility()"
-            [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
-            class="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 w-9 inline-flex items-center justify-center rounded-md border-0 bg-transparent text-ink-muted hover:text-ink hover:bg-subtle cursor-pointer transition-colors"
-          >
-            @if (showPassword()) {
-              <svg lucideEyeOff [size]="18" />
-            } @else {
-              <svg lucideEye [size]="18" />
-            }
-          </button>
-        </div>
-        <app-validation-message [control]="formGroup.get('password')" label="Mot de passe"></app-validation-message>
-      </app-ui-form-field>
-
-      <div class="flex justify-end">
-        <a
-          [routerLink]="['/auth', 'password-forgotten']"
-          class="text-xs font-semibold text-brand no-underline hover:underline"
-        >
-          Mot de passe oublié ?
-        </a>
       </div>
+      <app-validation-message [control]="formGroup.get('username')" label="Nom d'utilisateur"></app-validation-message>
+    </app-ui-form-field>
 
-      <button
-        type="submit"
-        appUiButton
-        variant="primary"
-        size="lg"
-        [fullWidth]="true"
-        [loading]="(loading$ | async) === true"
-        [disabled]="(loading$ | async) === true"
+    <app-ui-form-field label="Mot de passe" htmlFor="login-password" [required]="true">
+      <div class="relative">
+        <svg
+          lucideLock
+          [size]="17"
+          class="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none"
+        />
+        <input
+          id="login-password"
+          [type]="showPassword() ? 'text' : 'password'"
+          formControlName="password"
+          autocomplete="current-password"
+          placeholder="••••••••"
+          [class.border-danger]="formGroup.get('password')?.invalid && (formGroup.get('password')?.dirty || formGroup.get('password')?.touched)"
+          [attr.aria-invalid]="formGroup.get('password')?.invalid && (formGroup.get('password')?.dirty || formGroup.get('password')?.touched)"
+          class="w-full h-11 pl-10 pr-11 rounded-md border border-line-strong bg-surface text-ink text-[16px] placeholder:text-ink-subtle focus:outline-none focus:border-brand transition-colors"
+        />
+        <button
+          type="button"
+          (click)="togglePasswordVisibility()"
+          [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+          class="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 w-9 inline-flex items-center justify-center rounded-md border-0 bg-transparent text-ink-muted hover:text-ink hover:bg-subtle cursor-pointer transition-colors"
+        >
+          @if (showPassword()) {
+            <svg lucideEyeOff [size]="18" />
+          } @else {
+            <svg lucideEye [size]="18" />
+          }
+        </button>
+      </div>
+      <app-validation-message [control]="formGroup.get('password')" label="Mot de passe"></app-validation-message>
+    </app-ui-form-field>
+
+    <div class="flex items-center justify-end">
+      <a
+        [routerLink]="['/auth', 'password-forgotten']"
+        class="text-xs font-semibold text-brand no-underline hover:underline"
       >
-        Connexion
-      </button>
-    </form>
-  </app-ui-card>
-</div>
+        Mot de passe oublié ?
+      </a>
+    </div>
+
+    <button
+      type="submit"
+      appUiButton
+      variant="primary"
+      size="lg"
+      [fullWidth]="true"
+      [loading]="(loading$ | async) === true"
+      [disabled]="(loading$ | async) === true"
+    >
+      Se connecter
+    </button>
+
+    <p class="text-[11.5px] text-ink-muted leading-relaxed pt-3 mt-1 border-t border-line/70 mb-0">
+      Première connexion ou accès bloqué ? Utilisez vos identifiants transmis par le secrétariat ou contactez
+      <a
+        href="mailto:mosqueeaemud@gmail.com"
+        class="font-semibold text-brand no-underline hover:underline"
+      >mosqueeaemud&#64;gmail.com</a>
+      <span class="whitespace-nowrap">(+221 78 350 11 59)</span>.
+    </p>
+  </form>
+</app-auth-form-shell>

@@ -1,30 +1,89 @@
-<div class="min-h-dvh w-full flex flex-col lg:grid lg:grid-cols-12 bg-canvas text-ink">
-  <!-- Mobile Hero Header (< 1024px) -->
-  <header class="lg:hidden relative overflow-hidden bg-gradient-to-br from-teal-900 via-teal-900 to-teal-950 text-white px-5 pt-7 pb-11">
-    <div class="max-w-[440px] mx-auto flex items-center gap-3.5 relative z-10">
-      <div class="h-12 w-12 rounded-xl bg-white/10 border border-white/15 backdrop-blur-sm flex items-center justify-center shrink-0 p-1.5">
-        <img
-          src="assets/background/logo_aemud_Plan_de_travail_1.png"
-          alt="Logo AEMUD"
-          class="h-full w-full object-contain"
-        />
-      </div>
-      <div class="min-w-0">
-        <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-gold-300">
-          <span>Portail Associatif</span>
+<div class="auth-fullbleed-shell min-h-dvh w-full relative overflow-hidden flex flex-col text-white">
+  <!-- Single Full-Bleed Animated Background from aemud.com -->
+  <div class="auth-fullbleed-bg-wrap" aria-hidden="true">
+    <img
+      src="assets/background/aemud-site-hero.png"
+      alt=""
+      class="auth-fullbleed-bg"
+      decoding="async"
+    />
+    <div class="auth-fullbleed-scrim"></div>
+  </div>
+
+  <!-- Single Unified Header (Mobile compact bar + Desktop top bar) -->
+  <header class="relative z-10 w-full px-4 py-3.5 lg:px-10 lg:pt-7 lg:pb-0 bg-black/30 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none border-b border-white/15 lg:border-b-0">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="h-10 w-10 lg:h-11 lg:w-11 rounded-xl bg-white/95 border border-white/30 shadow-md flex items-center justify-center shrink-0 p-1.5">
+          <img
+            src="assets/background/icone_Plan_de_travail_1.png"
+            alt="Emblème AEMUD"
+            class="h-full w-full object-contain"
+          />
         </div>
-        <h1 class="font-display text-xl font-bold text-white m-0 tracking-tight">AEMUD • UCAD Dakar</h1>
+        <div class="min-w-0">
+          <div class="font-display text-base lg:text-lg font-bold text-white leading-tight tracking-tight truncate drop-shadow-sm">
+            AEMUD
+          </div>
+          <div class="text-[11px] lg:text-xs text-gold-300/95 font-medium truncate drop-shadow-sm">
+            Grande Mosquée UCAD • Dakar
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <a
+          href="https://aemud.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1 h-9 px-3 rounded-full bg-black/30 hover:bg-black/45 backdrop-blur-md border border-white/25 text-xs font-semibold text-white no-underline transition-colors"
+          aria-label="Visiter le site public aemud.com"
+        >
+          <span>aemud.com</span>
+          <svg lucideArrowUpRight [size]="13" />
+        </a>
+        <button
+          type="button"
+          (click)="toggleTheme()"
+          class="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 lg:px-3 rounded-full bg-black/30 hover:bg-black/45 backdrop-blur-md border border-white/25 text-xs font-medium text-white cursor-pointer transition-colors"
+          [title]="isDark() ? 'Passer en mode clair' : 'Passer en mode sombre'"
+          [attr.aria-label]="isDark() ? 'Passer en mode clair' : 'Passer en mode sombre'"
+        >
+          @if (isDark()) {
+            <svg lucideSun [size]="15" class="text-gold-300" />
+            <span class="hidden lg:inline">Clair</span>
+          } @else {
+            <svg lucideMoon [size]="15" />
+            <span class="hidden lg:inline">Sombre</span>
+          }
+        </button>
       </div>
     </div>
   </header>
 
-  <!-- Desktop Left Visual Panel (>= 1024px) -->
-  <app-image-panel class="hidden lg:block lg:col-span-5 xl:col-span-5" />
+  <!-- Main Stage: Editorial Narrative Left + Frosted Form Card Right -->
+  <main class="relative z-10 flex-1 w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 items-center gap-8 xl:gap-12 px-4 py-6 sm:px-8 lg:px-10">
+    <!-- Desktop Left Editorial Panel -->
+    <app-image-panel class="hidden lg:block lg:col-span-6 xl:col-span-7" />
 
-  <!-- Form Sheet (rounded top sheet on mobile, centered panel on desktop) -->
-  <main class="flex-1 flex flex-col justify-center items-center bg-canvas rounded-t-[24px] -mt-5 lg:mt-0 lg:rounded-none lg:col-span-7 xl:col-span-7 px-4 py-6 sm:px-8 lg:px-12 relative z-10">
-    <div class="w-full max-w-[440px]">
+    <!-- Form Column -->
+    <div class="w-full max-w-[440px] mx-auto lg:mx-0 lg:ml-auto lg:col-span-6 xl:col-span-5">
       <router-outlet></router-outlet>
     </div>
   </main>
+
+  <!-- Unified Institutional Footer -->
+  <footer class="relative z-10 w-full px-4 py-3.5 lg:px-10 border-t border-white/15 bg-black/25 lg:bg-transparent backdrop-blur-sm lg:backdrop-blur-none">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-white/85">
+      <span>Université Cheikh Anta Diop · Depuis les années 70-80</span>
+      <div class="flex items-center gap-3">
+        <a
+          href="mailto:mosqueeaemud@gmail.com"
+          class="font-mono text-[11px] text-gold-300 no-underline hover:underline"
+        >mosqueeaemud&#64;gmail.com</a>
+        <span class="hidden sm:inline text-white/40" aria-hidden="true">•</span>
+        <span class="hidden sm:inline font-mono text-[11px] text-white/80">+221 78 350 11 59</span>
+      </div>
+    </div>
+  </footer>
 </div>
