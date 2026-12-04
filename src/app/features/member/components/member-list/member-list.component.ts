@@ -16,6 +16,7 @@ import {
   LucideBanknote,
   LucideBriefcase,
   LucideBuilding,
+  LucideCheck,
   LucideClock,
   LucideDownload,
   LucideEllipsisVertical,
@@ -125,6 +126,7 @@ const SUPPORT_TYPE_LABELS: Record<string, string> = {
     LucideMessageCircle,
     LucideUsers,
     LucideUserCheck,
+    LucideCheck,
     LucideClock,
     LucideRefreshCw,
     LucideBanknote,
@@ -171,6 +173,7 @@ export class MemberListComponent implements OnInit, OnDestroy {
   readonly isDeleteModalOpen = signal(false);
   readonly memberToDelete = signal<MemberDataResponse | null>(null);
   readonly activeDropdownMemberId = signal<string | null>(null);
+  readonly mobileActionsMember = signal<MemberDataResponse | null>(null);
 
   readonly breadcrumbs: UiBreadcrumbItem[] = [
     { label: 'Membres' },
@@ -413,7 +416,19 @@ export class MemberListComponent implements OnInit, OnDestroy {
     this.activeDropdownMemberId.update(current => (current === memberId ? null : memberId));
   }
 
+  openMobileActions(member: MemberDataResponse, event: Event): void {
+    event.stopPropagation();
+    this.activeDropdownMemberId.set(null);
+    this.mobileActionsMember.set(member);
+  }
+
+  closeMobileActions(): void {
+    this.mobileActionsMember.set(null);
+  }
+
   navigateToMember(member: MemberDataResponse): void {
+    this.activeDropdownMemberId.set(null);
+    this.mobileActionsMember.set(null);
     this.router.navigate(['/members/details', member.id]);
   }
 
@@ -424,6 +439,7 @@ export class MemberListComponent implements OnInit, OnDestroy {
   onOpenReregister(memberId?: string, event?: Event): void {
     event?.stopPropagation();
     this.activeDropdownMemberId.set(null);
+    this.mobileActionsMember.set(null);
     if (memberId) {
       this.router.navigate(['/members/reregister', memberId]);
     } else {
@@ -434,6 +450,7 @@ export class MemberListComponent implements OnInit, OnDestroy {
   onEditMember(memberId: string, event: Event): void {
     event.stopPropagation();
     this.activeDropdownMemberId.set(null);
+    this.mobileActionsMember.set(null);
     this.router.navigate(['/members/details', memberId]);
   }
 
@@ -485,6 +502,7 @@ export class MemberListComponent implements OnInit, OnDestroy {
   handleSingleDelete(member: MemberDataResponse, event: Event): void {
     event.stopPropagation();
     this.activeDropdownMemberId.set(null);
+    this.mobileActionsMember.set(null);
     this.memberToDelete.set(member);
     this.isDeleteModalOpen.set(true);
   }

@@ -52,7 +52,7 @@ let nextAccordionId = 0;
                   {{ title() }}
                 </span>
                 @if (badge() !== null && badge() !== undefined && badge() !== '') {
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-subtle text-ink-muted border border-line leading-none">
+                  <span class="inline-flex items-center px-1.5 py-0.5 sm:px-2 rounded-full text-[10px] sm:text-[11px] font-mono font-semibold bg-subtle text-ink-muted border border-line leading-none">
                     {{ badge() }}
                   </span>
                 }

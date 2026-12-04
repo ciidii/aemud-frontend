@@ -24,7 +24,7 @@
       }
     </ng-container>
 
-    <div actions class="flex flex-wrap items-center gap-2 w-full @md:w-auto">
+    <div actions class="flex flex-wrap items-center justify-end gap-2">
       @if (canCreateRegistration) {
         <button
           type="button"
@@ -44,7 +44,6 @@
           appUiButton
           variant="primary"
           size="sm"
-          class="flex-1 @md:flex-initial"
           (click)="onAddMember()"
           title="Ajouter un nouveau membre"
         >
@@ -150,11 +149,11 @@
             <button
               type="button"
               (click)="removeChip(chip)"
-              class="h-4 w-4 rounded-full inline-flex items-center justify-center border-0 bg-transparent text-current hover:bg-black/10 cursor-pointer"
+              class="h-8 w-8 -my-1.5 -mr-0.5 sm:my-0 sm:mr-0 sm:h-4 sm:w-4 rounded-full inline-flex items-center justify-center border-0 bg-transparent text-current hover:bg-black/10 cursor-pointer"
               title="Retirer ce filtre"
               aria-label="Retirer ce filtre"
             >
-              <svg lucideX [size]="11" />
+              <svg lucideX [size]="12" />
             </button>
           </span>
         }
@@ -201,7 +200,7 @@
             target="_blank"
             rel="noopener noreferrer"
             (click)="$event.stopPropagation()"
-            class="h-7 w-7 rounded-full bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-emerald-300 inline-flex items-center justify-center hover:scale-105 transition-transform"
+            class="aemud-touch-target h-7 w-7 rounded-full bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-emerald-300 inline-flex items-center justify-center hover:scale-105 transition-transform"
             title="Contacter sur WhatsApp"
             aria-label="Contacter sur WhatsApp"
           >
@@ -444,15 +443,29 @@
       @let badge = getStatusBadge(member);
       <div class="flex flex-col gap-2.5" [class.opacity-95]="selected">
         <div class="flex items-start justify-between gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <input
-              type="checkbox"
-              class="h-4 w-4 rounded border-line-strong accent-teal-600 shrink-0"
-              [checked]="selected"
-              (click)="$event.stopPropagation()"
-              (change)="onToggleRowSelect(member.id)"
+          <div class="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              role="checkbox"
+              [attr.aria-checked]="selected"
               [attr.aria-label]="'Sélectionner ' + getFullName(member)"
-            />
+              (click)="$event.stopPropagation(); onToggleRowSelect(member.id)"
+              class="aemud-touch-target -ml-2 h-11 w-11 inline-flex items-center justify-center rounded-md bg-transparent border-0 p-0 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              <span
+                aria-hidden="true"
+                class="h-5 w-5 rounded border inline-flex items-center justify-center transition-colors"
+                [class.bg-brand]="selected"
+                [class.border-brand]="selected"
+                [class.text-white]="selected"
+                [class.bg-surface]="!selected"
+                [class.border-line-strong]="!selected"
+              >
+                @if (selected) {
+                  <svg lucideCheck [size]="13" [strokeWidth]="3" />
+                }
+              </span>
+            </button>
             <app-ui-avatar [name]="getFullName(member)" size="md" />
             <div class="min-w-0">
               <div class="font-display text-sm font-bold text-ink truncate">
@@ -467,47 +480,16 @@
             </div>
           </div>
 
-          <div class="relative shrink-0">
-            <button
-              type="button"
-              appUiButton
-              variant="ghost"
-              size="icon"
-              (click)="toggleDropdown(member.id, $event)"
-              aria-label="Menu options"
-            >
-              <svg lucideEllipsisVertical [size]="16" />
-            </button>
-            @if (activeDropdownMemberId() === member.id) {
-              <div class="absolute right-0 mt-1 w-44 rounded-lg border border-line bg-elevated shadow-ds-lg py-1 z-30">
-                <button
-                  type="button"
-                  (click)="navigateToMember(member)"
-                  class="w-full px-3 py-2 text-left text-xs font-medium text-ink bg-transparent border-0 hover:bg-subtle flex items-center gap-2"
-                >
-                  <svg lucideEye [size]="14" class="text-brand" />
-                  <span>Voir la fiche</span>
-                </button>
-                <button
-                  type="button"
-                  (click)="onEditMember(member.id, $event)"
-                  class="w-full px-3 py-2 text-left text-xs font-medium text-ink bg-transparent border-0 hover:bg-subtle flex items-center gap-2"
-                >
-                  <svg lucidePencil [size]="14" class="text-info-500" />
-                  <span>Modifier</span>
-                </button>
-                <div class="my-1 border-t border-line"></div>
-                <button
-                  type="button"
-                  (click)="handleSingleDelete(member, $event)"
-                  class="w-full px-3 py-2 text-left text-xs font-medium text-danger-700 dark:text-red-300 bg-transparent border-0 hover:bg-danger-50 flex items-center gap-2"
-                >
-                  <svg lucideTrash [size]="14" />
-                  <span>Supprimer</span>
-                </button>
-              </div>
-            }
-          </div>
+          <button
+            type="button"
+            appUiButton
+            variant="ghost"
+            size="icon"
+            (click)="openMobileActions(member, $event)"
+            aria-label="Menu options"
+          >
+            <svg lucideEllipsisVertical [size]="18" />
+          </button>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
@@ -530,24 +512,38 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 (click)="$event.stopPropagation()"
-                class="h-8 w-8 rounded-full bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-emerald-300 inline-flex items-center justify-center"
+                class="aemud-touch-target h-10 w-10 rounded-full bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-emerald-300 inline-flex items-center justify-center"
                 title="WhatsApp"
                 aria-label="WhatsApp"
               >
-                <svg lucideMessageCircle [size]="14" />
+                <svg lucideMessageCircle [size]="16" />
               </a>
               <a
                 [href]="'tel:' + member.contactInfo.numberPhone"
                 (click)="$event.stopPropagation()"
-                class="h-8 w-8 rounded-full bg-brand-soft text-brand inline-flex items-center justify-center"
+                class="aemud-touch-target h-10 w-10 rounded-full bg-brand-soft text-brand inline-flex items-center justify-center"
                 title="Appeler"
                 aria-label="Appeler"
               >
-                <svg lucidePhone [size]="14" />
+                <svg lucidePhone [size]="16" />
               </a>
             </div>
           }
         </div>
+
+        @if (canCreateRegistration && member.status !== 'ALUMNI' && activeSegment() === 'NOT_REGISTERED') {
+          <button
+            type="button"
+            appUiButton
+            variant="primary"
+            size="sm"
+            class="w-full"
+            (click)="onOpenReregister(member.id, $event)"
+          >
+            <svg lucideRefreshCw [size]="14" />
+            <span>Réinscrire</span>
+          </button>
+        }
 
         @if (member.status === 'ALUMNI' && member.alumniProfile) {
           <div class="flex items-center gap-2 text-xs text-ink-muted bg-subtle/60 rounded px-2.5 py-1.5">
@@ -611,7 +607,7 @@
 
       <button type="button" appUiButton variant="danger" size="sm" (click)="toggleDeleteModal()">
         <svg lucideTrash [size]="14" />
-        <span class="hidden sm:inline">Supprimer</span>
+        <span>Supprimer</span>
       </button>
     </ng-container>
 
@@ -637,6 +633,103 @@
   [isOpen]="isFilterPanelOpen()"
 />
 
+@if (mobileActionsMember(); as target) {
+  <app-ui-modal
+    [open]="true"
+    [title]="getFullName(target)"
+    [subtitle]="target.memberNumber || target.contactInfo?.email || 'Actions sur la fiche'"
+    size="sm"
+    (closed)="closeMobileActions()"
+  >
+    <div class="flex flex-col gap-2">
+      <button
+        type="button"
+        appUiButton
+        variant="secondary"
+        size="md"
+        class="w-full !justify-start"
+        (click)="navigateToMember(target)"
+      >
+        <svg lucideEye [size]="16" class="text-brand shrink-0" />
+        <span>{{ activeSegment() === 'UNPAID_REGISTRATIONS' ? 'Encaisser / Fiche' : 'Voir la fiche complète' }}</span>
+      </button>
+
+      @if (canCreateRegistration && target.status !== 'ALUMNI' && (activeSegment() === 'NOT_REGISTERED' || target.registrationOverview?.nextRegistrablePhase)) {
+        <button
+          type="button"
+          appUiButton
+          variant="primary"
+          size="md"
+          class="w-full !justify-start"
+          (click)="onOpenReregister(target.id, $event)"
+        >
+          <svg lucideRefreshCw [size]="16" class="shrink-0" />
+          <span>Réinscrire / Inscrire</span>
+        </button>
+      }
+
+      @if (target.contactInfo?.numberPhone; as phone) {
+        <div class="grid grid-cols-2 gap-2">
+          <a
+            [href]="getWhatsAppUrl(phone)"
+            target="_blank"
+            rel="noopener noreferrer"
+            appUiButton
+            variant="secondary"
+            size="md"
+            (click)="closeMobileActions()"
+          >
+            <svg lucideMessageCircle [size]="16" class="text-success-600 shrink-0" />
+            <span>WhatsApp</span>
+          </a>
+          <a
+            [href]="'tel:' + phone"
+            appUiButton
+            variant="secondary"
+            size="md"
+            (click)="closeMobileActions()"
+          >
+            <svg lucidePhone [size]="16" class="text-brand shrink-0" />
+            <span>Appeler</span>
+          </a>
+        </div>
+      }
+
+      <button
+        type="button"
+        appUiButton
+        variant="secondary"
+        size="md"
+        class="w-full !justify-start"
+        (click)="onEditMember(target.id, $event)"
+      >
+        <svg lucidePencil [size]="16" class="text-info-500 shrink-0" />
+        <span>Modifier les infos</span>
+      </button>
+
+      <div class="my-1 border-t border-line"></div>
+
+      <button
+        type="button"
+        appUiButton
+        variant="danger-soft"
+        size="md"
+        class="w-full !justify-start"
+        (click)="handleSingleDelete(target, $event)"
+      >
+        <svg lucideTrash [size]="16" class="shrink-0" />
+        <span>Archiver / Supprimer</span>
+      </button>
+    </div>
+
+    <ng-container modal-footer>
+      <button type="button" appUiButton variant="secondary" size="md" (click)="closeMobileActions()">
+        Fermer
+      </button>
+    </ng-container>
+  </app-ui-modal>
+}
+
 <app-ui-modal
   [open]="isDeleteModalOpen()"
   title="Supprimer la sélection"
@@ -651,10 +744,10 @@
   </p>
 
   <ng-container modal-footer>
-    <button type="button" appUiButton variant="secondary" size="sm" (click)="toggleDeleteModal()">
+    <button type="button" appUiButton variant="secondary" size="md" (click)="toggleDeleteModal()">
       Annuler
     </button>
-    <button type="button" appUiButton variant="danger" size="sm" (click)="onDeleteConfirmed()">
+    <button type="button" appUiButton variant="danger" size="md" (click)="onDeleteConfirmed()">
       Oui, supprimer
     </button>
   </ng-container>

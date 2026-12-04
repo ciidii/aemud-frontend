@@ -24,7 +24,7 @@ export type UiKpiVariant = 'default' | 'highlight';
       </div>
 
       @if (subtext() || trend()) {
-        <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2.5" [class]="footerBorderClass()">
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5 pt-2 sm:mt-3 sm:pt-2.5" [class]="footerBorderClass()">
           @if (subtext()) {
             <span [class]="subtextClasses()">{{ subtext() }}</span>
           }
@@ -48,7 +48,7 @@ export class UiKpiCardComponent {
   readonly variant = input<UiKpiVariant>('default');
 
   protected readonly cardClasses = computed(() => {
-    const base = 'rounded-lg border p-4 @md:p-5 flex flex-col justify-between transition-all duration-150';
+    const base = 'rounded-lg border p-3.5 sm:p-4 @md:p-5 flex flex-col justify-between transition-all duration-150';
     if (this.variant() === 'highlight') {
       return `${base} bg-gradient-to-br from-teal-900 to-teal-800 border-teal-700/60 text-white shadow-ds-md`;
     }
@@ -57,14 +57,14 @@ export class UiKpiCardComponent {
 
   protected readonly labelClasses = computed(() =>
     this.variant() === 'highlight'
-      ? 'text-xs font-semibold uppercase tracking-wider text-teal-200'
-      : 'text-xs font-semibold uppercase tracking-wider text-ink-muted'
+      ? 'text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-teal-200'
+      : 'text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-ink-muted'
   );
 
   protected readonly valueClasses = computed(() =>
     this.variant() === 'highlight'
-      ? 'font-mono text-2xl font-bold tabular-nums text-white leading-none'
-      : 'font-mono text-2xl font-bold tabular-nums text-ink leading-none'
+      ? 'font-mono text-xl sm:text-2xl font-bold tabular-nums text-white leading-none'
+      : 'font-mono text-xl sm:text-2xl font-bold tabular-nums text-ink leading-none'
   );
 
   protected readonly unitClasses = computed(() =>

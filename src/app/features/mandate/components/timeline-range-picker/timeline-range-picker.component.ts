@@ -1,3 +1,4 @@
+import {BreakpointObserver} from '@angular/cdk/layout';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,7 +12,9 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {LucideCalendar, LucideChevronDown, LucideChevronUp, LucideCircleAlert, LucideX,} from '@lucide/angular';
+import {map} from 'rxjs';
 import {UiControlDirective} from '../../../../shared/ui';
 import {
   addDaysIso,
@@ -96,7 +99,13 @@ export class TimelineRangePickerComponent implements OnDestroy {
   readonly rangeClear = output<void>();
 
   readonly trackRef = viewChild<ElementRef<HTMLElement>>('trackRef');
-  readonly showExactInputs = signal(false);
+  private readonly breakpointObserver = inject(BreakpointObserver);
+  private readonly isMobile = toSignal(
+    this.breakpointObserver.observe('(max-width: 767.98px)').pipe(map(state => state.matches)),
+    {initialValue: this.breakpointObserver.isMatched('(max-width: 767.98px)')}
+  );
+  private readonly exactInputsUserOverride = signal<boolean | null>(null);
+  readonly showExactInputs = computed(() => this.exactInputsUserOverride() ?? this.isMobile());
   readonly activeDragKind = signal<'start' | 'end' | 'move' | null>(null);
 
   private readonly ngZone = inject(NgZone);
@@ -239,7 +248,7 @@ export class TimelineRangePickerComponent implements OnDestroy {
   }
 
   protected toggleExactInputs(): void {
-    this.showExactInputs.update(v => !v);
+    this.exactInputsUserOverride.set(!this.showExactInputs());
   }
 
   protected applyPreset(preset: TimelineRangePreset): void {

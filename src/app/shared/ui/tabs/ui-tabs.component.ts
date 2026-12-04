@@ -1,14 +1,19 @@
 import {NgTemplateOutlet} from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   contentChildren,
+  DestroyRef,
   effect,
   ElementRef,
+  inject,
   input,
   model,
   output,
+  signal,
+  viewChild,
   viewChildren,
 } from '@angular/core';
 import {UiTabComponent} from './ui-tab.component';
@@ -31,9 +36,13 @@ export type UiTabsSize = 'sm' | 'md';
   template: `
     <div class="@container flex flex-col gap-4 w-full">
       <div
+        #tablistEl
         role="tablist"
         [attr.aria-label]="ariaLabel()"
         [class]="tablistClasses()"
+        [style.mask-image]="scrollMaskStyle()"
+        [style.-webkit-mask-image]="scrollMaskStyle()"
+        (scroll)="updateScrollState()"
       >
         @for (tab of tabs(); track tab.id()) {
           @let active = isTabActive(tab.id());
@@ -60,7 +69,7 @@ export type UiTabsSize = 'sm' | 'md';
 
             @if (tab.badge() !== null && tab.badge() !== undefined && tab.badge() !== '') {
               <span
-                class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[11px] font-mono font-semibold leading-none"
+                class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-mono font-semibold leading-none"
                 [class]="getBadgeClasses(active)"
               >
                 {{ tab.badge() }}
@@ -120,8 +129,29 @@ export class UiTabsComponent {
 
   readonly tabChange = output<string>();
 
+  private readonly destroyRef = inject(DestroyRef);
+
   protected readonly tabs = contentChildren(UiTabComponent);
   protected readonly tabButtons = viewChildren<ElementRef<HTMLButtonElement>>('tabBtn');
+  protected readonly tablistEl = viewChild<ElementRef<HTMLElement>>('tablistEl');
+
+  protected readonly canScrollLeft = signal(false);
+  protected readonly canScrollRight = signal(false);
+
+  protected readonly scrollMaskStyle = computed(() => {
+    const left = this.canScrollLeft();
+    const right = this.canScrollRight();
+    if (left && right) {
+      return 'linear-gradient(to right, transparent 0, black 20px, black calc(100% - 20px), transparent 100%)';
+    }
+    if (right) {
+      return 'linear-gradient(to right, black 0, black calc(100% - 20px), transparent 100%)';
+    }
+    if (left) {
+      return 'linear-gradient(to right, transparent 0, black 20px, black 100%)';
+    }
+    return null;
+  });
 
   protected readonly activeTabComponent = computed(() => {
     const list = this.tabs();
@@ -157,7 +187,37 @@ export class UiTabsComponent {
           this.activeTab.set(firstEnabled.id());
         }
       }
+      queueMicrotask(() => this.updateScrollState());
     });
+
+    effect(() => {
+      const current = this.activeTab();
+      const buttons = this.tabButtons();
+      const idx = this.tabs().findIndex(t => t.id() === current);
+      if (idx >= 0) {
+        buttons[idx]?.nativeElement.scrollIntoView?.({
+          behavior: 'smooth',
+          inline: 'nearest',
+          block: 'nearest',
+        });
+      }
+    });
+
+    afterNextRender(() => {
+      this.updateScrollState();
+      const el = this.tablistEl()?.nativeElement;
+      if (!el || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() => this.updateScrollState());
+      observer.observe(el);
+      this.destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
+
+  protected updateScrollState(): void {
+    const el = this.tablistEl()?.nativeElement;
+    if (!el) return;
+    this.canScrollLeft.set(el.scrollLeft > 4);
+    this.canScrollRight.set(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
   }
 
   protected isTabActive(id: string): boolean {
@@ -204,7 +264,9 @@ export class UiTabsComponent {
 
   protected getTabClasses(active: boolean, disabled: boolean): string {
     const sizePad =
-      this.size() === 'sm' ? 'min-h-[38px] px-3 py-1.5 text-xs' : 'min-h-[42px] px-3.5 py-2 text-xs @md:text-sm';
+      this.size() === 'sm'
+        ? 'min-h-[34px] @md:min-h-[38px] px-2.5 py-1 text-[11px] @md:px-3 @md:py-1.5 @md:text-xs'
+        : 'min-h-[42px] px-3 py-2 text-xs @md:px-3.5 @md:text-sm';
     const flexItem = this.fullWidth() ? 'flex-1' : 'shrink-0';
     const state = disabled ? 'opacity-45 cursor-not-allowed' : 'cursor-pointer';
 

@@ -308,9 +308,9 @@ type ShowcaseSection = 'all' | 'structure' | 'display' | 'foundations' | 'atoms'
                         }
                       </ng-container>
 
-                      <div actions class="flex flex-wrap items-center gap-2 w-full @md:w-auto">
+                      <div actions class="flex flex-wrap items-center justify-end gap-2">
                         <button type="button" appUiButton variant="secondary" size="sm">Exporter</button>
-                        <button type="button" appUiButton variant="primary" size="sm" class="flex-1 @md:flex-initial">
+                        <button type="button" appUiButton variant="primary" size="sm">
                           <svg lucidePlus [size]="15" />
                           <span>Enrôler / Réinscrire</span>
                         </button>

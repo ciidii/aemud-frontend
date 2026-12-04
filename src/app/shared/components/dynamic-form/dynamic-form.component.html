@@ -14,7 +14,7 @@
       <div class="rounded-lg border border-line bg-surface overflow-hidden shadow-ds-sm">
         <!-- En-tête de l'étape active -->
         <header class="px-4 py-3.5 @md:px-6 @md:py-4 border-b border-line bg-subtle/30 flex flex-wrap items-center justify-between gap-2.5">
-          <h3 class="font-display text-base @md:text-lg font-bold text-ink m-0 truncate">
+          <h3 class="font-display text-base @md:text-lg font-bold text-ink m-0 leading-snug">
             {{ currentStep.title }}
           </h3>
 
@@ -169,7 +169,13 @@
       </div>
 
       <!-- Pied de navigation du stepper -->
-      <div class="rounded-lg border border-line bg-surface px-4 py-3.5 @md:px-6 shadow-ds-sm flex items-center justify-between gap-3">
+      <div
+        [class]="
+          stickyFooter
+            ? 'sticky bottom-[calc(72px+env(safe-area-inset-bottom,0px))] lg:bottom-4 z-20 rounded-lg border border-line bg-surface/95 backdrop-blur px-4 py-3 @md:px-6 shadow-ds-md flex flex-wrap items-center justify-between gap-2.5 [&>button]:flex-1 sm:[&>button]:flex-initial'
+            : 'rounded-lg border border-line bg-surface px-4 py-3.5 @md:px-6 shadow-ds-sm flex flex-wrap items-center justify-between gap-2.5 [&>button]:flex-1 sm:[&>button]:flex-initial'
+        "
+      >
         <button
           type="button"
           appUiButton

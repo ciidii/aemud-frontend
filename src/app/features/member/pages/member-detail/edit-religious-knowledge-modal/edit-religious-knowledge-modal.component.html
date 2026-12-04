@@ -60,7 +60,7 @@
             <app-ui-form-field label="Lieu" [htmlFor]="'fiqh-place-' + i" class="sm:col-span-3">
               <input [id]="'fiqh-place-' + i" appUiControl size="sm" formControlName="learningPlace" placeholder="Ex: Mosquée UCAD" />
             </app-ui-form-field>
-            <div class="sm:col-span-1 flex justify-end pt-6">
+            <div class="sm:col-span-1 flex justify-end pt-1 sm:pt-6">
               <button type="button" appUiButton variant="danger-soft" size="icon" aria-label="Supprimer" (click)="removeItem('fiqh', i)">
                 <svg lucideTrash2 [size]="14" />
               </button>
@@ -103,7 +103,7 @@
             <app-ui-form-field label="Lieu" [htmlFor]="'aqida-place-' + i" class="sm:col-span-3">
               <input [id]="'aqida-place-' + i" appUiControl size="sm" formControlName="learningPlace" placeholder="Ex: Mosquée UCAD" />
             </app-ui-form-field>
-            <div class="sm:col-span-1 flex justify-end pt-6">
+            <div class="sm:col-span-1 flex justify-end pt-1 sm:pt-6">
               <button type="button" appUiButton variant="danger-soft" size="icon" aria-label="Supprimer" (click)="removeItem('aqida', i)">
                 <svg lucideTrash2 [size]="14" />
               </button>
@@ -115,10 +115,10 @@
   </form>
 
   <ng-container modal-footer>
-    <button type="button" appUiButton variant="secondary" size="sm" [disabled]="isSaving" (click)="onClose()">
+    <button type="button" appUiButton variant="secondary" size="md" [disabled]="isSaving" (click)="onClose()">
       Annuler
     </button>
-    <button type="button" appUiButton variant="primary" size="sm" [loading]="isSaving" [disabled]="isSaving" (click)="onSave()">
+    <button type="button" appUiButton variant="primary" size="md" [loading]="isSaving" [disabled]="isSaving" (click)="onSave()">
       Enregistrer les modifications
     </button>
   </ng-container>

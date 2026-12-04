@@ -39,7 +39,95 @@
   </div>
 
   @if (s.totalDays > 0) {
-    <div class="relative flex flex-col gap-1">
+    <!-- Vue Mobile (< 768px) : Frise verticale tactile -->
+    <div class="flex md:hidden flex-col gap-2">
+      @for (seg of s.segments; track $index) {
+        @if (seg.type === 'phase') {
+          <div
+            class="rounded-lg border bg-surface overflow-hidden flex items-stretch transition-colors"
+            [class.border-brand]="seg.isSelected"
+            [class.ring-2]="seg.isSelected"
+            [class.ring-brand/20]="seg.isSelected"
+            [class.border-danger-500]="seg.isValid === false && !seg.isSelected"
+            [class.border-line]="!seg.isSelected && seg.isValid !== false"
+          >
+            <span
+              aria-hidden="true"
+              [class]="
+                'w-1.5 shrink-0 ' +
+                (seg.isValid !== false ? (seg.blockClass || 'bg-indigo-600') : 'bg-danger-500')
+              "
+            ></span>
+
+            <button
+              type="button"
+              (click)="onPhaseClick(seg)"
+              class="flex-1 min-w-0 text-left px-3 py-2.5 min-h-[44px] bg-transparent border-0 flex flex-col gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display text-sm font-bold text-ink leading-snug break-words">
+                  {{ seg.name }}
+                </span>
+                <span class="text-[11px] font-mono font-semibold text-ink-muted bg-subtle px-2 py-0.5 rounded shrink-0">
+                  {{ seg.durationDays | number: '1.0-0' }} j
+                </span>
+              </div>
+
+              @if (seg.startShort && seg.endShort) {
+                <div class="inline-flex flex-wrap items-center gap-1.5 text-xs font-mono text-ink-muted tabular-nums">
+                  <svg lucideFlagTriangleRight [size]="11" class="shrink-0 text-ink-subtle" />
+                  <span>{{ seg.startShort }}</span>
+                  <span class="opacity-60">→</span>
+                  <span>{{ seg.endShort }}</span>
+                  <svg lucideFlagTriangleLeft [size]="11" class="shrink-0 text-ink-subtle" />
+                </div>
+              }
+
+              @if (seg.inscriptionBar) {
+                <div class="inline-flex items-center gap-1.5 text-[11px] font-medium text-warning-700 dark:text-amber-300 mt-0.5">
+                  <span class="h-2 w-2 rounded-full bg-gold shrink-0"></span>
+                  <span class="break-words">{{ seg.inscriptionBar.label }}</span>
+                </div>
+              }
+            </button>
+
+            @if (interactive() && seg.durationDays >= 2 && seg.originalIndex !== undefined) {
+              <div class="flex items-center pr-2">
+                <button
+                  type="button"
+                  (click)="onSplitPhase($event, seg.originalIndex!)"
+                  title="Scinder cette phase en 2"
+                  aria-label="Scinder cette phase en 2"
+                  class="aemud-touch-target h-10 w-10 rounded-md inline-flex items-center justify-center bg-subtle hover:bg-brand-soft text-ink-muted hover:text-brand border border-line cursor-pointer shrink-0 transition-colors"
+                >
+                  <svg lucideScissors [size]="15" />
+                </button>
+              </div>
+            }
+          </div>
+        } @else if (interactive()) {
+          <button
+            type="button"
+            (click)="onGapClick(seg)"
+            class="w-full min-h-[44px] rounded-lg border border-dashed border-line-strong bg-subtle/60 hover:bg-brand-soft/60 px-3 py-2 flex items-center justify-between gap-2 text-xs text-ink-muted hover:text-brand cursor-pointer transition-colors"
+          >
+            <span class="inline-flex items-center gap-1.5 font-medium">
+              <svg lucidePlus [size]="14" class="shrink-0" />
+              <span>Ajouter sur ce créneau libre ({{ seg.durationDays }} j)</span>
+            </span>
+            <span class="font-mono text-[11px] shrink-0">{{ seg.dateDebut }} → {{ seg.dateFin }}</span>
+          </button>
+        } @else {
+          <div class="rounded-lg border border-dashed border-line bg-subtle/40 px-3 py-2 flex items-center justify-between gap-2 text-xs text-ink-muted">
+            <span>Inter-session · {{ seg.durationDays }} j libres</span>
+            <span class="font-mono text-[11px] shrink-0">{{ seg.dateDebut }} → {{ seg.dateFin }}</span>
+          </div>
+        }
+      }
+    </div>
+
+    <!-- Vue Desktop (>= 768px) : Piste horizontale graduée -->
+    <div class="hidden md:flex relative flex-col gap-1">
       <!-- Règle graduée par mois -->
       <div class="relative h-5 w-full">
         @for (tick of s.monthTicks; track tick.startIso) {

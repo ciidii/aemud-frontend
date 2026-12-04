@@ -20,7 +20,7 @@ import {ChangeDetectionStrategy, Component} from '@angular/core';
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 shrink-0 empty:hidden">
+      <div class="flex flex-wrap items-center justify-end gap-2 w-full @lg:w-auto @lg:ml-auto shrink-0 empty:hidden">
         <ng-content select="[toolbar-actions]" />
       </div>
     </section>

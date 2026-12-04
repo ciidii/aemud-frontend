@@ -50,7 +50,7 @@ const TONE_CLASSES: Record<UiCalloutTone, string> = {
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 shrink-0 empty:hidden">
+      <div class="flex flex-wrap items-center justify-end gap-2 w-full @sm:w-auto @sm:ml-auto shrink-0 empty:hidden">
         <ng-content select="[callout-actions]" />
       </div>
     </div>

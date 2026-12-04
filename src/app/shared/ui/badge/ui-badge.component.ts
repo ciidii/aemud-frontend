@@ -49,11 +49,15 @@ export class UiBadgeComponent {
   readonly dot = input<boolean>(false);
 
   protected readonly badgeClasses = computed(() => {
-    const padding = this.size() === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs';
-    return `inline-flex items-center gap-1.5 rounded-full border font-semibold leading-none whitespace-nowrap ${padding} ${VARIANT_CLASSES[this.variant()]}`;
+    const padding =
+      this.size() === 'sm'
+        ? 'px-1.5 py-[2px] text-[10px] gap-1 sm:px-2 sm:py-0.5 sm:text-[11px] sm:gap-1.5'
+        : 'px-2 py-0.5 text-[11px] gap-1 sm:px-2.5 sm:py-1 sm:text-xs sm:gap-1.5';
+    return `inline-flex items-center rounded-full border font-semibold leading-none whitespace-nowrap ${padding} ${VARIANT_CLASSES[this.variant()]}`;
   });
 
-  protected readonly dotClasses = computed(
-    () => `inline-block h-1.5 w-1.5 rounded-full shrink-0 ${DOT_CLASSES[this.variant()]}`
-  );
+  protected readonly dotClasses = computed(() => {
+    const dotSize = this.size() === 'sm' ? 'h-1 w-1 sm:h-1.5 sm:w-1.5' : 'h-1.5 w-1.5';
+    return `inline-block ${dotSize} rounded-full shrink-0 ${DOT_CLASSES[this.variant()]}`;
+  });
 }

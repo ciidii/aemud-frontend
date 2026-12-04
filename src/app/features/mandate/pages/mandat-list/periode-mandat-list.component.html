@@ -21,13 +21,12 @@
     </ng-container>
 
     @if (canManageMandates) {
-      <div actions class="flex items-center gap-2 w-full @md:w-auto">
+      <div actions class="flex flex-wrap items-center justify-end gap-2">
         <button
           type="button"
           appUiButton
           variant="primary"
           size="sm"
-          class="w-full @md:w-auto"
           (click)="goToAdd()"
           title="Créer un nouveau mandat"
         >
@@ -87,14 +86,14 @@
             (input)="onSearchInput($event)"
             placeholder="Rechercher un mandat ou une phase..."
             aria-label="Rechercher un mandat"
-            class="!pl-9 !pr-8 !h-9 text-xs"
+            class="!pl-9 !pr-10"
           />
           @if (searchTerm().length > 0) {
             <button
               type="button"
               (click)="clearSearch()"
               aria-label="Effacer la recherche"
-              class="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full border-0 bg-transparent text-ink-muted transition-colors hover:bg-subtle hover:text-ink cursor-pointer"
+              class="aemud-touch-target absolute right-1.5 top-1/2 flex h-7 w-7 sm:h-5 sm:w-5 -translate-y-1/2 items-center justify-center rounded-full border-0 bg-transparent text-ink-muted transition-colors hover:bg-subtle hover:text-ink cursor-pointer"
             >
               <svg lucideX [size]="13" />
             </button>
@@ -108,7 +107,7 @@
           [value]="sortMode()"
           (change)="onSortModeChange($event)"
           aria-label="Trier les mandats"
-          class="!w-full @sm:!w-auto !h-9 text-xs font-medium shrink-0"
+          class="!w-full @sm:!w-auto font-medium shrink-0"
         >
           <option value="date-desc">Plus récents d'abord</option>
           <option value="date-asc">Plus anciens d'abord</option>
@@ -185,29 +184,26 @@
     </app-ui-empty-state>
   } @else {
     <div class="flex flex-col gap-6">
-      <!-- Carte Focus : Mandat Actif -->
+      <!-- Carte Focus : Mandat Actif (épurée, mobile-first, sans border-l-4) -->
       @if (heroMandat(); as hero) {
         @let timeStats = getMandatTimeStats(hero);
         @let currentPhase = getActivePhase(hero);
         <section aria-label="Mandat actif en cours">
           <app-ui-card padding="none" [interactive]="true" (click)="goToDetail(hero)">
-            <div class="border-l-4 border-l-brand rounded-lg overflow-hidden">
-              <!-- En-tête Hero : Identité + Période du mandat (Début °------° Fin) -->
+            <div class="rounded-lg overflow-hidden">
+              <!-- En-tête Hero : Identité + Période du mandat -->
               <div class="p-4 @md:p-5 bg-gradient-to-r from-brand-soft/60 via-surface to-surface border-b border-line flex flex-col gap-4">
-                <div class="flex flex-col @md:flex-row @md:items-center @md:justify-between gap-4">
-                  <div class="flex items-center gap-3.5 min-w-0">
+                <div class="flex items-start @sm:items-center justify-between gap-3">
+                  <div class="flex items-start @sm:items-center gap-3 min-w-0 flex-1">
                     <span class="h-10 w-10 rounded-lg bg-brand text-white inline-flex items-center justify-center shrink-0 shadow-ds-sm">
                       <svg lucideCalendarRange [size]="18" />
                     </span>
                     <div class="min-w-0 flex-1">
                       <div class="flex flex-wrap items-center gap-2">
-                        <h2 class="font-display text-lg @md:text-xl font-bold text-ink m-0 leading-tight truncate">
+                        <h2 class="font-display text-lg @md:text-xl font-bold text-ink m-0 leading-tight break-words">
                           {{ hero.nom }}
                         </h2>
                         <app-ui-badge variant="success" [dot]="true" size="sm">Mandat Actif</app-ui-badge>
-                        <app-ui-badge variant="neutral" size="sm">
-                          {{ hero.phases.length }} phase{{ hero.phases.length > 1 ? 's' : '' }}
-                        </app-ui-badge>
                       </div>
                       @if (hero.slogan) {
                         <p class="text-xs @md:text-sm text-ink-muted m-0 mt-1 line-clamp-1">
@@ -216,47 +212,31 @@
                       }
                     </div>
                   </div>
-
-                  <div class="flex flex-wrap items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      appUiButton
-                      variant="primary"
-                      size="sm"
-                      (click)="goToDetail(hero, $event)"
-                    >
-                      <span>Piloter le mandat</span>
-                      <svg lucideArrowRight [size]="14" />
-                    </button>
-                    @if (canManageMandates) {
-                      <button
-                        type="button"
-                        appUiButton
-                        variant="secondary"
-                        size="sm"
-                        (click)="goToEdit(hero.id, $event)"
-                      >
-                        <svg lucidePencil [size]="14" />
-                        <span>Modifier</span>
-                      </button>
-                    }
-                  </div>
                 </div>
 
-                <!-- Période globale du mandat intégrée dans le header -->
+                <!-- Période globale + barre d'avancement (empilée proprement sur mobile) -->
                 <div class="pt-3.5 border-t border-line/70 flex flex-col @lg:flex-row @lg:items-center gap-3 @lg:gap-5">
-                  <div class="flex items-center gap-3 flex-1 min-w-0">
-                    <div class="shrink-0">
+                  <div class="grid grid-cols-2 @lg:flex @lg:items-center gap-x-3 gap-y-2 flex-1 min-w-0">
+                    <div class="shrink-0 @lg:order-1">
                       <span class="block text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
-                        Début du mandat
+                        Début
                       </span>
                       <span class="text-xs @sm:text-sm font-display font-bold text-ink tabular-nums">
                         {{ dateArrayToString(hero.dateDebut) | date: 'dd MMM yyyy' : '' : 'fr' }}
                       </span>
                     </div>
 
+                    <div class="shrink-0 text-right @lg:order-3">
+                      <span class="block text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
+                        Fin
+                      </span>
+                      <span class="text-xs @sm:text-sm font-display font-bold text-ink tabular-nums">
+                        {{ dateArrayToString(hero.dateFin) | date: 'dd MMM yyyy' : '' : 'fr' }}
+                      </span>
+                    </div>
+
                     <div
-                      class="flex-1 flex items-center min-w-[60px]"
+                      class="col-span-2 @lg:order-2 @lg:flex-1 flex items-center min-w-[60px]"
                       role="progressbar"
                       [attr.aria-valuenow]="timeStats.progressPct"
                       aria-valuemin="0"
@@ -280,19 +260,10 @@
                         [class.bg-surface]="timeStats.progressPct < 100"
                       ></span>
                     </div>
-
-                    <div class="shrink-0 text-right">
-                      <span class="block text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
-                        Fin du mandat
-                      </span>
-                      <span class="text-xs @sm:text-sm font-display font-bold text-ink tabular-nums">
-                        {{ dateArrayToString(hero.dateFin) | date: 'dd MMM yyyy' : '' : 'fr' }}
-                      </span>
-                    </div>
                   </div>
 
                   @if (timeStats.totalDays > 0) {
-                    <div class="flex items-center justify-between @lg:justify-end gap-3 text-xs font-medium text-ink-muted shrink-0 @lg:border-l @lg:border-line/70 @lg:pl-5">
+                    <div class="flex flex-wrap items-center justify-between @lg:justify-end gap-2 text-xs font-medium text-ink-muted shrink-0 @lg:border-l @lg:border-line/70 @lg:pl-5">
                       <span class="inline-flex items-center gap-1.5">
                         <svg lucideClock [size]="13" class="text-brand shrink-0" />
                         <span>{{ timeStats.elapsedDays }} / {{ timeStats.totalDays }} j ({{ timeStats.progressPct }} %)</span>
@@ -309,68 +280,56 @@
                 </div>
               </div>
 
-              <!-- Corps Hero : 100 % réservé aux Phases du mandat -->
-              <div class="p-4 @md:p-5 flex flex-col gap-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-muted">
-                    <svg lucideLayers [size]="14" class="text-brand" />
-                    <span>Découpage en phases ({{ hero.phases.length }})</span>
-                  </div>
-                  @if (currentPhase; as cp) {
-                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-success-700 dark:text-emerald-300">
-                      <svg lucideZap [size]="13" />
-                      <span>Phase active : {{ cp.nom }}</span>
-                    </span>
+              <!-- Synthèse Phases : compteur + repère de phase active -->
+              <div class="px-4 py-3 @md:px-5 flex flex-col @sm:flex-row @sm:items-center @sm:justify-between gap-2 bg-surface">
+                <div class="inline-flex items-center gap-2 text-xs @sm:text-sm font-semibold text-ink">
+                  <svg lucideLayers [size]="15" class="text-brand shrink-0" />
+                  @if (hero.phases.length > 0) {
+                    <span>{{ hero.phases.length }} phase{{ hero.phases.length > 1 ? 's' : '' }}</span>
+                  } @else {
+                    <span class="text-ink-muted font-normal">Aucune phase configurée</span>
                   }
                 </div>
 
-                @if (hero.phases.length > 0) {
-                  <div class="grid grid-cols-1 @md:grid-cols-2 @xl:grid-cols-3 gap-3">
-                    @for (phase of hero.phases; track phase.id || $index) {
-                      @let pb = getPhaseStatusBadge(phase);
-                      @let isCurrent = currentPhase?.id ? phase.id === currentPhase?.id : (phase.status === 'CURRENT' || phase.status === 'ACTIVE' || phase.status === 'EXTENDED');
-                      <div
-                        class="rounded-md border px-3.5 py-2.5 flex flex-col gap-1.5"
-                        [class.border-emerald-500/40]="isCurrent"
-                        [class.bg-success-50/50]="isCurrent"
-                        [class.dark:bg-success-500/10]="isCurrent"
-                        [class.border-line]="!isCurrent"
-                        [class.bg-subtle/40]="!isCurrent"
-                      >
-                        <div class="flex items-center justify-between gap-2">
-                          <span class="font-display font-bold text-sm text-ink truncate">
-                            {{ phase.nom }}
-                          </span>
-                          <app-ui-badge [variant]="pb.variant" [dot]="isCurrent" size="sm">
-                            {{ pb.label }}
-                          </app-ui-badge>
-                        </div>
-
-                        <div class="text-xs text-ink-muted tabular-nums">
-                          <span>
-                            {{ dateArrayToString(phase.dateDebut) | date: 'dd MMM' : '' : 'fr' }}
-                            →
-                            {{ dateArrayToString(phase.dateFin) | date: 'dd MMM yyyy' : '' : 'fr' }}
-                          </span>
-                        </div>
-
-                        @if (phase.dateDebutInscription && phase.dateFinInscription) {
-                          <div class="text-[11px] text-ink-muted border-t border-line/60 pt-1.5 mt-0.5">
-                            Inscriptions :
-                            <strong class="text-ink font-medium tabular-nums">
-                              {{ dateArrayToString(phase.dateDebutInscription) | date: 'dd MMM' : '' : 'fr' }}
-                              →
-                              {{ dateArrayToString(phase.dateFinInscription) | date: 'dd MMM yyyy' : '' : 'fr' }}
-                            </strong>
-                          </div>
-                        }
-                      </div>
-                    }
+                @if (currentPhase; as cp) {
+                  @let cpb = getPhaseStatusBadge(cp);
+                  <div class="inline-flex flex-wrap items-center gap-2 text-xs">
+                    <span class="inline-flex items-center gap-1 font-semibold text-success-700 dark:text-emerald-300">
+                      <svg lucideZap [size]="13" class="shrink-0" />
+                      <span>Phase active : {{ cp.nom }}</span>
+                    </span>
+                    <app-ui-badge [variant]="cpb.variant" [dot]="true" size="sm">
+                      {{ cpb.label }}
+                    </app-ui-badge>
                   </div>
-                } @else {
-                  <div class="rounded-md border border-dashed border-line bg-subtle/40 px-3.5 py-3 text-xs text-ink-muted">
-                    Aucune phase configurée sur ce mandat. Ouvrez le pilotage pour découper les campagnes.
-                  </div>
+                }
+              </div>
+
+              <!-- Pied de carte Hero : Actions ergonomiques mobile-first -->
+              <div class="px-4 py-3 @md:px-5 border-t border-line bg-subtle/25 flex flex-col @sm:flex-row @sm:items-center @sm:justify-end gap-2">
+                <button
+                  type="button"
+                  appUiButton
+                  variant="primary"
+                  size="sm"
+                  class="w-full @sm:w-auto @sm:order-2"
+                  (click)="goToDetail(hero, $event)"
+                >
+                  <span>Piloter le mandat</span>
+                  <svg lucideArrowRight [size]="14" />
+                </button>
+                @if (canManageMandates) {
+                  <button
+                    type="button"
+                    appUiButton
+                    variant="secondary"
+                    size="sm"
+                    class="w-full @sm:w-auto @sm:order-1"
+                    (click)="goToEdit(hero.id, $event)"
+                  >
+                    <svg lucidePencil [size]="14" />
+                    <span>Modifier</span>
+                  </button>
                 }
               </div>
             </div>
@@ -436,28 +395,29 @@
   }
 </app-ui-page-shell>
 
-<!-- Template partagé pour les cartes standard de mandat -->
+<!-- Template partagé pour les cartes standard de mandat (simplifié & mobile-first) -->
 <ng-template #mandatCardTpl let-mandat>
   @let badge = getMandatStatusBadge(mandat);
   <app-ui-card padding="none" [interactive]="true" [fullHeight]="true" class="block h-full" (click)="goToDetail(mandat)">
     <div class="flex flex-col justify-between h-full">
-      <!-- Header carte : Identité + Période globale du mandat -->
-      <div class="p-4 bg-subtle/40 border-b border-line flex flex-col gap-3">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
+      <!-- En-tête : Identité + Statut -->
+      <div class="p-4 pb-3 flex flex-col gap-2">
+        <div class="flex items-start justify-between gap-2.5">
+          <div class="flex items-start gap-2.5 min-w-0 flex-1">
             <span
               class="h-9 w-9 rounded-md inline-flex items-center justify-center shrink-0"
               [class.bg-amber-500/10]="isDraftOrUpcoming(mandat)"
               [class.text-amber-700]="isDraftOrUpcoming(mandat)"
-              [class.bg-surface]="!isDraftOrUpcoming(mandat)"
+              [class.dark:text-amber-300]="isDraftOrUpcoming(mandat)"
+              [class.bg-subtle]="!isDraftOrUpcoming(mandat)"
               [class.border]="!isDraftOrUpcoming(mandat)"
               [class.border-line]="!isDraftOrUpcoming(mandat)"
               [class.text-ink-muted]="!isDraftOrUpcoming(mandat)"
             >
               <svg lucideCalendarRange [size]="16" />
             </span>
-            <div class="min-w-0">
-              <h3 class="font-display font-bold text-base text-ink m-0 truncate">
+            <div class="min-w-0 flex-1">
+              <h3 class="font-display font-bold text-base text-ink m-0 leading-snug break-words">
                 {{ mandat.nom }}
               </h3>
               @if (mandat.slogan) {
@@ -472,91 +432,56 @@
             {{ badge.label }}
           </app-ui-badge>
         </div>
+      </div>
 
-        <!-- Période du mandat intégrée au header : Début °------° Fin -->
-        <div class="flex items-center gap-2.5 pt-2.5 border-t border-line/70">
-          <div class="shrink-0">
-            <span class="block text-[10px] uppercase tracking-wider text-ink-subtle font-semibold">Début</span>
-            <span class="text-xs font-semibold text-ink tabular-nums">
-              {{ dateArrayToString(mandat.dateDebut) | date: 'dd MMM yyyy' : '' : 'fr' }}
-            </span>
-          </div>
+      <!-- Métadonnées scannables : Période + Nombre de phases -->
+      <div class="px-4 pb-4 flex flex-col gap-2 text-xs text-ink-muted flex-1 justify-end">
+        <div class="flex items-center justify-between gap-2 rounded-md bg-subtle/50 border border-line/80 px-3 py-2">
+          <span class="inline-flex items-center gap-1.5 text-ink-muted shrink-0">
+            <svg lucideClock [size]="13" />
+            <span>Période</span>
+          </span>
+          <span class="font-semibold text-ink tabular-nums text-right">
+            {{ dateArrayToString(mandat.dateDebut) | date: 'dd MMM yyyy' : '' : 'fr' }}
+            →
+            {{ dateArrayToString(mandat.dateFin) | date: 'dd MMM yyyy' : '' : 'fr' }}
+          </span>
+        </div>
 
-          <div class="flex-1 flex items-center min-w-[28px]">
-            <span
-              class="h-2 w-2 rounded-full border-[1.5px] bg-surface shrink-0"
-              [class.border-amber-500]="isDraftOrUpcoming(mandat)"
-              [class.border-ink-muted]="!isDraftOrUpcoming(mandat)"
-            ></span>
-            <span class="flex-1 h-px bg-line-strong mx-1"></span>
-            <span
-              class="h-2 w-2 rounded-full border-[1.5px] shrink-0"
-              [class.border-amber-500]="isDraftOrUpcoming(mandat)"
-              [class.bg-surface]="isDraftOrUpcoming(mandat)"
-              [class.border-ink-muted]="!isDraftOrUpcoming(mandat)"
-              [class.bg-ink-muted]="!isDraftOrUpcoming(mandat)"
-            ></span>
-          </div>
-
-          <div class="shrink-0 text-right">
-            <span class="block text-[10px] uppercase tracking-wider text-ink-subtle font-semibold">Fin</span>
-            <span class="text-xs font-semibold text-ink tabular-nums">
-              {{ dateArrayToString(mandat.dateFin) | date: 'dd MMM yyyy' : '' : 'fr' }}
-            </span>
-          </div>
+        <div class="flex items-center justify-between gap-2 px-1">
+          <span class="inline-flex items-center gap-1.5">
+            <svg lucideLayers [size]="13" />
+            <span>Phases</span>
+          </span>
+          <span
+            class="font-semibold tabular-nums"
+            [class.text-ink]="mandat.phases.length > 0"
+            [class.text-ink-subtle]="mandat.phases.length === 0"
+          >
+            @if (mandat.phases.length > 0) {
+              {{ mandat.phases.length }} phase{{ mandat.phases.length > 1 ? 's' : '' }}
+            } @else {
+              Aucune phase
+            }
+          </span>
         </div>
       </div>
 
-      <!-- Body carte : 100 % réservé aux Phases -->
-      <div class="p-4 flex-1 flex flex-col gap-2">
-        <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
-          <svg lucideLayers [size]="13" />
-          <span>{{ mandat.phases.length }} Phase{{ mandat.phases.length > 1 ? 's' : '' }}</span>
-        </div>
-
-        @if (mandat.phases.length > 0) {
-          <div class="flex flex-col gap-1.5">
-            @for (phase of mandat.phases.slice(0, 3); track phase.id || $index) {
-              @let pb = getPhaseStatusBadge(phase);
-              <div class="rounded-md border border-line bg-subtle/35 px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
-                <div class="min-w-0">
-                  <div class="font-medium text-ink truncate">{{ phase.nom }}</div>
-                  <div class="text-[11px] text-ink-muted tabular-nums">
-                    {{ dateArrayToString(phase.dateDebut) | date: 'dd MMM' : '' : 'fr' }}
-                    →
-                    {{ dateArrayToString(phase.dateFin) | date: 'dd MMM yyyy' : '' : 'fr' }}
-                  </div>
-                </div>
-                <app-ui-badge [variant]="pb.variant" size="sm" class="shrink-0">
-                  {{ pb.label }}
-                </app-ui-badge>
-              </div>
-            }
-            @if (mandat.phases.length > 3) {
-              <div class="text-[11px] font-medium text-ink-muted px-1 pt-0.5">
-                + {{ mandat.phases.length - 3 }} autre{{ mandat.phases.length - 3 > 1 ? 's' : '' }} phase{{ mandat.phases.length - 3 > 1 ? 's' : '' }}
-              </div>
-            }
-          </div>
-        } @else {
-          <span class="text-xs text-ink-subtle italic">Aucune phase configurée</span>
-        }
-      </div>
-
-      <!-- Pied de carte : Actions -->
-      <div class="px-4 py-3 border-t border-line flex flex-wrap items-center justify-between gap-2">
+      <!-- Pied de carte : Actions adaptées mobile -->
+      <div class="px-4 py-3 border-t border-line bg-subtle/25 flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           appUiButton
           variant="secondary"
           size="sm"
+          class="flex-1 @sm:flex-initial"
           (click)="goToDetail(mandat, $event)"
         >
           <svg lucideEye [size]="14" />
           <span>Détails</span>
         </button>
 
-        <div class="inline-flex items-center gap-1">
+        <div class="inline-flex items-center gap-1 shrink-0">
           @if (canManageMandates && !isMandateActive(mandat)) {
             <button
               type="button"

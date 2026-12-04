@@ -121,7 +121,7 @@ export interface UiPaginationState {
               <ng-content select="[table-filters]" />
             </div>
 
-            <div class="hidden flex-wrap items-center gap-2 has-[>*]:flex @md:ml-auto">
+            <div class="hidden flex-wrap items-center justify-end gap-2 w-full @md:w-auto has-[>*]:flex @md:ml-auto">
               @if (filterable()) {
                 <button
                   type="button"
@@ -134,7 +134,7 @@ export interface UiPaginationState {
                   <span>{{ filterButtonLabel() }}</span>
                   @if (activeFilterCount() > 0) {
                     <span
-                      class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white"
+                      class="inline-flex h-4 min-w-4 sm:h-5 sm:min-w-5 items-center justify-center rounded-full bg-brand px-1 sm:px-1.5 text-[10px] sm:text-[11px] font-bold text-white"
                     >
                       {{ activeFilterCount() }}
                     </span>
@@ -290,18 +290,59 @@ export interface UiPaginationState {
         <!-- MOBILE CARDS VIEW (< 768px)                              -->
         <!-- ======================================================== -->
         <div class="@md:hidden flex flex-col gap-3">
-          @if (selectable() && !loading() && hasItems()) {
-            <div class="flex items-center justify-between px-3 py-2 rounded-md border border-line bg-surface">
-              <label class="inline-flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer m-0">
-                <input
-                  type="checkbox"
-                  class="h-4 w-4 rounded border-line-strong accent-teal-600"
-                  [checked]="isAllSelected()"
-                  (change)="toggleSelectAll.emit()"
-                />
-                <span>Tout sélectionner</span>
-              </label>
-              <span class="text-xs font-mono text-ink-muted">{{ items()?.length || 0 }} affiché(s)</span>
+          @if (!loading() && hasItems() && (selectable() || sortableColumns().length > 0)) {
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md border border-line bg-surface">
+              @if (selectable()) {
+                <label class="inline-flex items-center gap-2.5 min-h-[44px] text-xs font-semibold text-ink cursor-pointer m-0">
+                  <input
+                    type="checkbox"
+                    class="h-5 w-5 rounded border-line-strong accent-teal-600 cursor-pointer shrink-0"
+                    [checked]="isAllSelected()"
+                    (change)="toggleSelectAll.emit()"
+                  />
+                  <span>Tout ({{ items()?.length || 0 }})</span>
+                </label>
+              } @else {
+                <span class="text-xs font-mono text-ink-muted">{{ items()?.length || 0 }} affiché(s)</span>
+              }
+
+              @if (sortableColumns().length > 0) {
+                <div class="flex items-center gap-1.5 ml-auto">
+                  <label [for]="'uiTableMobileSort-' + uid" class="sr-only">Trier par</label>
+                  <select
+                    [id]="'uiTableMobileSort-' + uid"
+                    appUiControl
+                    size="sm"
+                    [value]="sortColumn() ?? ''"
+                    (change)="onMobileSortSelect($event)"
+                    class="!w-auto max-w-[170px]"
+                  >
+                    <option value="">Trier par…</option>
+                    @for (col of sortableColumns(); track col.key) {
+                      <option [value]="col.key">{{ col.label }}</option>
+                    }
+                  </select>
+                  @if (sortColumn(); as activeSort) {
+                    <button
+                      type="button"
+                      appUiButton
+                      variant="secondary"
+                      size="icon"
+                      (click)="sortChange.emit(activeSort)"
+                      [attr.aria-label]="sortDirection() === 'desc' ? 'Ordre décroissant — inverser le tri' : 'Ordre croissant — inverser le tri'"
+                      [title]="sortDirection() === 'desc' ? 'Inverser vers croissant' : 'Inverser vers décroissant'"
+                    >
+                      @if (sortDirection() === 'desc') {
+                        <svg lucideArrowDown [size]="15" />
+                      } @else if (sortDirection() === 'asc') {
+                        <svg lucideArrowUp [size]="15" />
+                      } @else {
+                        <svg lucideArrowUpDown [size]="15" />
+                      }
+                    </button>
+                  }
+                </div>
+              }
             </div>
           }
 
@@ -387,7 +428,7 @@ export interface UiPaginationState {
         <!-- FLOATING BULK SELECTION BAR                              -->
         <!-- ======================================================== -->
         @if (selectable() && selectedIds().length > 0) {
-          <div class="fixed bottom-[76px] lg:bottom-5 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-24px)] max-w-[780px] rounded-xl bg-teal-900 text-white border border-teal-700/80 shadow-ds-lg px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div class="fixed bottom-[calc(76px+env(safe-area-inset-bottom,0px))] lg:bottom-5 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-24px)] max-w-[780px] rounded-xl bg-teal-900 text-white border border-teal-700/80 shadow-ds-lg px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <div class="flex items-center gap-2.5">
               <span class="h-7 w-7 rounded-full bg-gold-500 text-teal-950 inline-flex items-center justify-center shrink-0">
                 <svg lucideCheckCheck [size]="15" />
@@ -402,11 +443,11 @@ export interface UiPaginationState {
               <button
                 type="button"
                 (click)="clearSelection.emit()"
-                class="h-8 w-8 rounded-md border-0 bg-white/10 text-white hover:bg-white/20 inline-flex items-center justify-center cursor-pointer ml-auto sm:ml-1"
+                class="aemud-touch-target h-9 w-9 sm:h-8 sm:w-8 rounded-md border-0 bg-white/10 text-white hover:bg-white/20 inline-flex items-center justify-center cursor-pointer ml-auto sm:ml-1"
                 title="Désélectionner tout"
                 aria-label="Désélectionner tout"
               >
-                <svg lucideX [size]="14" />
+                <svg lucideX [size]="15" />
               </button>
             </div>
           </div>
@@ -426,12 +467,14 @@ export interface UiPaginationState {
                 </span>
               }
               <div class="inline-flex items-center gap-1.5">
-                <label for="uiTablePageSize" class="m-0">Par page :</label>
+                <label [for]="'uiTablePageSize-' + uid" class="m-0">Par page :</label>
                 <select
-                  id="uiTablePageSize"
+                  [id]="'uiTablePageSize-' + uid"
+                  appUiControl
+                  size="sm"
                   [value]="pag.pageSize"
                   (change)="onPageSizeSelect($event)"
-                  class="h-8 px-2 rounded border border-line-strong bg-surface text-ink text-xs font-semibold focus:outline-none focus:border-brand"
+                  class="!w-auto font-semibold"
                 >
                   @for (size of pageSizes(); track size) {
                     <option [value]="size">{{ size }}</option>
@@ -447,6 +490,7 @@ export interface UiPaginationState {
                   appUiButton
                   variant="secondary"
                   size="sm"
+                  class="aemud-touch-target min-w-[44px]"
                   (click)="pageChange.emit(pag.pageIndex - 1)"
                   [disabled]="pag.pageIndex <= 1"
                   title="Page précédente"
@@ -462,6 +506,7 @@ export interface UiPaginationState {
                   appUiButton
                   variant="secondary"
                   size="sm"
+                  class="aemud-touch-target min-w-[44px]"
                   (click)="pageChange.emit(pag.pageIndex + 1)"
                   [disabled]="pag.pageIndex >= pag.totalPages"
                   title="Page suivante"
@@ -519,6 +564,9 @@ export class UiDataTableComponent<T = Record<string, unknown>> implements OnDest
   readonly searchSubmit = output<string>();
   readonly searchClear = output<void>();
   readonly filterClick = output<void>();
+
+  private static nextId = 0;
+  protected readonly uid = UiDataTableComponent.nextId++;
 
   protected readonly inputValue = signal<string>('');
   private lastSyncedQuery = '';
@@ -596,6 +644,10 @@ export class UiDataTableComponent<T = Record<string, unknown>> implements OnDest
     return map;
   });
 
+  protected readonly sortableColumns = computed(() =>
+    this.columns().filter(col => col.sortable)
+  );
+
   protected readonly skeletonList = computed(() =>
     Array.from({ length: Math.max(1, this.skeletonRows()) }, (_, i) => i)
   );
@@ -609,7 +661,7 @@ export class UiDataTableComponent<T = Record<string, unknown>> implements OnDest
     const list = this.items();
     const ids = this.selectedIds();
     if (!list || list.length === 0) return false;
-    return list.every(item => ids.includes(this.getItemId(item, 0)));
+    return list.every((item, index) => ids.includes(this.getItemId(item, index)));
   });
 
   protected readonly displayRange = computed(() => {
@@ -640,6 +692,13 @@ export class UiDataTableComponent<T = Record<string, unknown>> implements OnDest
       }
     }
     return current === null || current === undefined || current === '' ? '—' : String(current);
+  }
+
+  protected onMobileSortSelect(event: Event): void {
+    const key = (event.target as HTMLSelectElement).value;
+    if (key) {
+      this.sortChange.emit(key);
+    }
   }
 
   protected onPageSizeSelect(event: Event): void {

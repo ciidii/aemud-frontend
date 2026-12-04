@@ -21,7 +21,6 @@ import {
   LucideChevronRight,
   LucideClock,
   LucideLayers,
-  LucideMenu,
   LucidePauseCircle,
   LucidePlayCircle,
 } from '@lucide/angular';
@@ -57,7 +56,6 @@ interface GlobalHeaderBackTarget {
     MobileBottomNavComponent,
     LucideArrowLeft,
     LucideChevronRight,
-    LucideMenu,
     LucideCalendar,
     LucideChevronDown,
     LucideCheck,
@@ -153,10 +151,6 @@ export class LayoutComponent implements OnInit {
         this.isMandatDropdownOpen.set(false);
         this.isSectionDropdownOpen.set(false);
       });
-  }
-
-  openMobileSidebar(): void {
-    this.sidebarService.openMobile();
   }
 
   closeMobileSidebar(): void {

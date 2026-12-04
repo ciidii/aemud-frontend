@@ -1,7 +1,7 @@
 <router-outlet></router-outlet>
 <ngx-sonner-toaster
   [theme]="themeService.theme()"
-  position="bottom-right"
+  [position]="toastPosition()"
   [richColors]="true"
   [closeButton]="true"
   [expand]="true"

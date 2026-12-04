@@ -305,7 +305,7 @@
                   <button
                     type="button"
                     (click)="toggleClub(club.value)"
-                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-semibold border cursor-pointer transition-colors"
                     [class.bg-brand]="active"
                     [class.text-white]="active"
                     [class.border-brand]="active"
@@ -330,7 +330,7 @@
                   <button
                     type="button"
                     (click)="toggleCommission(com.value)"
-                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-semibold border cursor-pointer transition-colors"
                     [class.bg-brand]="active"
                     [class.text-white]="active"
                     [class.border-brand]="active"
@@ -421,7 +421,7 @@
       <!-- Barre d'actions sticky -->
       <div
         page-footer
-        class="sticky bottom-[72px] lg:bottom-4 z-20 rounded-lg border border-line bg-surface/95 backdrop-blur px-4 py-3 shadow-ds-md flex items-center justify-end gap-2.5"
+        class="sticky bottom-[calc(72px+env(safe-area-inset-bottom,0px))] lg:bottom-4 z-20 rounded-lg border border-line bg-surface/95 backdrop-blur px-4 py-3 shadow-ds-md flex flex-wrap items-center justify-end gap-2.5 [&>button]:flex-1 [&>a]:flex-1 sm:[&>button]:flex-initial sm:[&>a]:flex-initial"
       >
         <a routerLink="/members/list-members" appUiButton variant="secondary" size="md">
           Annuler

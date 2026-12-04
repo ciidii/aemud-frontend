@@ -6,8 +6,8 @@ export type UiCardVariant = 'default' | 'highlight' | 'subtle';
 const PADDING_MAP: Record<UiCardPadding, string> = {
   none: 'p-0',
   sm: 'p-3',
-  md: 'p-4 md:p-5',
-  lg: 'p-5 md:p-6',
+  md: 'p-3.5 md:p-5',
+  lg: 'p-4 md:p-6',
 };
 
 @Component({

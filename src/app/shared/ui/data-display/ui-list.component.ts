@@ -50,14 +50,14 @@ export class UiListComponent {
         >
           <div class="font-display font-semibold text-sm text-ink truncate">{{ title() }}</div>
           @if (subtitle()) {
-            <div class="text-xs text-ink-muted truncate mt-0.5">{{ subtitle() }}</div>
+            <div [class]="subtitleClasses()">{{ subtitle() }}</div>
           }
         </button>
       } @else {
         <div class="flex-1 min-w-0">
           <div class="font-display font-semibold text-sm text-ink truncate">{{ title() }}</div>
           @if (subtitle()) {
-            <div class="text-xs text-ink-muted truncate mt-0.5">{{ subtitle() }}</div>
+            <div [class]="subtitleClasses()">{{ subtitle() }}</div>
           }
         </div>
       }
@@ -78,8 +78,15 @@ export class UiListRowComponent {
   readonly title = input.required<string>();
   readonly subtitle = input<string>('');
   readonly interactive = input<boolean>(false);
+  readonly wrapSubtitle = input<boolean>(false);
 
   readonly rowClick = output<void>();
+
+  protected readonly subtitleClasses = computed(() =>
+    this.wrapSubtitle()
+      ? 'text-xs text-ink-muted mt-0.5 break-words whitespace-normal'
+      : 'text-xs text-ink-muted mt-0.5 line-clamp-2 sm:line-clamp-none sm:truncate'
+  );
 
   protected readonly rowClasses = computed(() => {
     const isSpaced = this.parent?.variant() === 'spaced';

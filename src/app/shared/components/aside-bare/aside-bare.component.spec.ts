@@ -81,4 +81,13 @@ describe('AsideBareComponent brand header', () => {
     expect(compactImg!.getAttribute('src')).toBe('assets/background/icone_Plan_de_travail_1.png');
     expect(fixture.nativeElement.querySelector('.app-name')).toBeNull();
   });
+
+  it('blurs the collapse button on pointer click so the collapsed logo shows immediately', () => {
+    const toggleBtn = fixture.nativeElement.querySelector('button.toggle-btn') as HTMLButtonElement;
+    const blurSpy = spyOn(toggleBtn, 'blur');
+
+    toggleBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+
+    expect(blurSpy).toHaveBeenCalledTimes(1);
+  });
 });

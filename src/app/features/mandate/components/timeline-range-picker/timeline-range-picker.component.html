@@ -10,7 +10,7 @@
 
       @if (s.selection.hasSelection) {
         <span
-          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold border"
+          class="inline-flex items-center gap-1.5 px-2 py-0.5 sm:px-2.5 rounded-full text-[11px] sm:text-xs font-mono font-semibold border"
           [class.bg-brand-soft]="accent() === 'brand'"
           [class.text-brand]="accent() === 'brand'"
           [class.border-teal-200]="accent() === 'brand'"
@@ -38,15 +38,15 @@
       }
     </div>
 
-    <div class="flex items-center gap-1.5 shrink-0">
+    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
       @if (allowClear() && s.selection.hasSelection) {
         <button
           type="button"
           (click)="clearSelection()"
-          class="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border border-line bg-surface hover:text-danger-700 text-ink-muted cursor-pointer transition-colors"
+          class="aemud-touch-target inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-2 sm:py-1 rounded text-xs sm:text-[11px] font-medium border border-line bg-surface hover:text-danger-700 text-ink-muted cursor-pointer transition-colors"
           title="Effacer cette plage"
         >
-          <svg lucideX [size]="11" />
+          <svg lucideX [size]="12" />
           <span>Effacer</span>
         </button>
       }
@@ -54,7 +54,7 @@
       <button
         type="button"
         (click)="toggleExactInputs()"
-        class="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border border-line bg-surface hover:border-brand hover:text-brand text-ink-muted cursor-pointer transition-colors"
+        class="aemud-touch-target inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-2 sm:py-1 rounded text-xs sm:text-[11px] font-medium border border-line bg-surface hover:border-brand hover:text-brand text-ink-muted cursor-pointer transition-colors"
         [attr.aria-expanded]="showExactInputs()"
       >
         <svg lucideCalendar [size]="12" />
@@ -183,7 +183,7 @@
               (keydown)="onHandleKeydown('start', $event)"
               [style.left.%]="s.selection.leftPct"
               [title]="'Début : ' + s.selection.startShort + ' (glisser ou flèches)'"
-              class="group absolute top-0 bottom-0 -translate-x-1/2 w-4 z-20 flex items-center justify-center cursor-ew-resize touch-none focus:outline-none"
+              class="group absolute top-0 bottom-0 -translate-x-1/2 w-7 sm:w-4 z-20 flex items-center justify-center cursor-ew-resize touch-none focus:outline-none"
             >
               <span
                 class="h-7 w-2 rounded-full border-2 bg-surface shadow-sm transition-transform group-hover:scale-110 group-focus:ring-2 group-focus:ring-brand"
@@ -235,7 +235,7 @@
         <button
           type="button"
           (click)="applyPreset(preset)"
-          class="px-2 py-0.5 rounded-full border border-line bg-surface hover:border-brand hover:text-brand text-[11px] font-medium text-ink-muted cursor-pointer transition-colors"
+          class="px-2.5 py-1 sm:px-2 sm:py-0.5 rounded-full border border-line bg-surface hover:border-brand hover:text-brand text-[11px] font-medium text-ink-muted cursor-pointer transition-colors"
         >
           {{ preset.label }}
         </button>
@@ -257,7 +257,6 @@
           [id]="startInputId() || null"
           type="date"
           appUiControl
-          size="sm"
           [value]="startDate() || ''"
           [min]="s.validContext ? minDate() : null"
           [max]="endDate() || (s.validContext ? maxDate() : null)"
@@ -277,7 +276,6 @@
           [id]="endInputId() || null"
           type="date"
           appUiControl
-          size="sm"
           [value]="endDate() || ''"
           [min]="startDate() || (s.validContext ? minDate() : null)"
           [max]="s.validContext ? maxDate() : null"

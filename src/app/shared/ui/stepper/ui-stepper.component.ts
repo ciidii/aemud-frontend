@@ -83,7 +83,7 @@ export interface UiStepperStep {
 
       <!-- Vue Mobile (< 768px) : Indicateur compact + barre de progression -->
       <div class="@md:hidden flex flex-col gap-2.5">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="min-w-0">
             <span class="text-[11px] font-bold uppercase tracking-wider text-brand block">
               Étape {{ currentIndex() + 1 }} sur {{ steps().length }}
@@ -95,19 +95,25 @@ export interface UiStepperStep {
             }
           </div>
 
-          <div class="flex items-center gap-1 shrink-0">
+          <div class="flex items-center gap-0.5 shrink-0 -mr-1.5">
             @for (step of steps(); track step.id; let idx = $index) {
               <button
                 type="button"
                 [disabled]="step.disabled || (!allowStepClick() && idx > currentIndex())"
                 [attr.aria-label]="'Étape ' + (idx + 1) + ' : ' + step.label"
+                [attr.aria-current]="idx === currentIndex() ? 'step' : null"
                 (click)="selectStep(idx)"
-                class="h-2 rounded-full border-0 p-0 transition-all cursor-pointer disabled:cursor-default"
-                [class.w-5]="idx === currentIndex()"
-                [class.w-2]="idx !== currentIndex()"
-                [class.bg-brand]="idx <= currentIndex()"
-                [class.bg-line-strong]="idx > currentIndex()"
-              ></button>
+                class="h-11 min-w-[30px] px-1 inline-flex items-center justify-center rounded-full border-0 bg-transparent cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                <span
+                  aria-hidden="true"
+                  class="h-2.5 rounded-full transition-all"
+                  [class.w-6]="idx === currentIndex()"
+                  [class.w-2.5]="idx !== currentIndex()"
+                  [class.bg-brand]="idx <= currentIndex()"
+                  [class.bg-line-strong]="idx > currentIndex()"
+                ></span>
+              </button>
             }
           </div>
         </div>

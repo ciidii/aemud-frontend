@@ -23,20 +23,20 @@
             <h4 class="text-xs font-bold uppercase tracking-wider text-ink-muted m-0 mb-2.5">
               {{ group.groupTitle }}
             </h4>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-2">
               @for (column of group.columns; track column.id) {
                 <label
                   [for]="'col-' + column.id"
-                  class="flex items-center gap-2 text-sm text-ink cursor-pointer m-0"
+                  class="flex items-center gap-2.5 min-h-[44px] sm:min-h-0 py-1 text-sm text-ink cursor-pointer m-0"
                 >
                   <input
                     type="checkbox"
                     [id]="'col-' + column.id"
-                    class="h-4 w-4 rounded border-line-strong accent-teal-600 cursor-pointer shrink-0"
+                    class="h-5 w-5 sm:h-4 sm:w-4 rounded border-line-strong accent-teal-600 cursor-pointer shrink-0"
                     [checked]="selectedColumns()[column.id]"
                     (change)="toggleColumn(column.id)"
                   />
-                  <span class="truncate">{{ column.label }}</span>
+                  <span class="leading-snug">{{ column.label }}</span>
                 </label>
               }
             </div>
@@ -79,14 +79,14 @@
   </div>
 
   <ng-container modal-footer>
-    <button type="button" appUiButton variant="secondary" size="sm" (click)="closed.emit()">
+    <button type="button" appUiButton variant="secondary" size="md" (click)="closed.emit()">
       Annuler
     </button>
     <button
       type="button"
       appUiButton
       variant="primary"
-      size="sm"
+      size="md"
       [loading]="isExporting()"
       (click)="onExport()"
     >

@@ -15,19 +15,10 @@
     <!-- Workspace Column : Top Header + Main Content -->
     <div class="workspace-column">
       <header class="app-top-header">
-        <!-- Gauche : Menu Mobile + Logo Mobile + Bouton Retour Global + Fil d'Ariane -->
+        <!-- Gauche : Logo Mobile + Bouton Retour Global + Fil d'Ariane -->
         <div class="header-left-group">
           <div class="flex items-center gap-2 min-w-0 lg:hidden shrink-0">
-            <button
-              type="button"
-              (click)="openMobileSidebar()"
-              class="mobile-menu-trigger-btn"
-              aria-label="Ouvrir le menu"
-              title="Menu"
-            >
-              <svg lucideMenu [size]="19" />
-            </button>
-            <a [routerLink]="defaultLandingRoute()" class="mobile-brand-link">
+            <a [routerLink]="defaultLandingRoute()" class="mobile-brand-link" aria-label="AEMUD — Accueil">
               <img
                 src="assets/background/icone_Plan_de_travail_1.png"
                 alt="Logo AEMUD"
@@ -39,12 +30,14 @@
 
           <span class="header-divider lg:hidden" aria-hidden="true"></span>
 
-          <!-- Bouton Retour toujours présent dans le header global -->
+          <!-- Bouton Retour toujours accessible dans le header global -->
           <button
             type="button"
             (click)="goBack()"
             [disabled]="!canGoBack()"
             class="header-back-btn"
+            [class.hidden]="!canGoBack()"
+            [class.sm:inline-flex]="!canGoBack()"
             [title]="backTooltip()"
             [attr.aria-label]="backTooltip()"
           >
@@ -52,17 +45,19 @@
             <span class="hidden sm:inline">Retour</span>
           </button>
 
-          <!-- Fil d'Ariane global persistant -->
+          <!-- Fil d'Ariane global persistant (segment courant seul sur < sm pour éviter l'écrasement) -->
           @if (breadcrumbs().length > 0) {
             <nav aria-label="Fil d'Ariane global" class="header-breadcrumbs">
               @for (item of breadcrumbs(); track item.label; let last = $last) {
                 @if (item.link && !last) {
-                  <a [routerLink]="item.link" class="header-crumb-link">
+                  <a [routerLink]="item.link" class="header-crumb-link hidden sm:inline">
                     {{ item.label }}
                   </a>
                 } @else {
                   <span
                     class="header-crumb-label"
+                    [class.hidden]="!last"
+                    [class.sm:inline]="!last"
                     [class.is-current]="last"
                     [attr.aria-current]="last ? 'page' : null"
                   >
@@ -70,7 +65,7 @@
                   </span>
                 }
                 @if (!last) {
-                  <svg lucideChevronRight [size]="13" class="text-ink-subtle shrink-0" />
+                  <svg lucideChevronRight [size]="13" class="text-ink-subtle shrink-0 hidden sm:inline" />
                 }
               }
             </nav>
@@ -214,6 +209,6 @@
     </div>
   </div>
 
-  <!-- Mobile Bottom Navigation Bar (< 992px) -->
+  <!-- Mobile Bottom Navigation Bar (< 1024px) -->
   <app-mobile-bottom-nav></app-mobile-bottom-nav>
 </div>

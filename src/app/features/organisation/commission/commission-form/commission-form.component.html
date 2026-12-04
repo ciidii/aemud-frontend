@@ -37,15 +37,15 @@
     </select>
   </app-ui-form-field>
 
-  <div class="pt-3 border-t border-line flex flex-wrap items-center justify-end gap-2">
-    <button type="button" appUiButton variant="secondary" size="sm" (click)="closeModal.emit()">
+  <div class="pt-3 border-t border-line flex flex-wrap items-center justify-end gap-2 [&>button]:flex-1 sm:[&>button]:flex-initial">
+    <button type="button" appUiButton variant="secondary" size="md" (click)="closeModal.emit()">
       Annuler
     </button>
     <button
       type="submit"
       appUiButton
       variant="primary"
-      size="sm"
+      size="md"
       [loading]="isSaving"
       [disabled]="isSaving"
     >

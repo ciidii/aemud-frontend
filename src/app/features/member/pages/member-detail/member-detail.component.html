@@ -23,7 +23,7 @@
           <button
             type="button"
             (click)="copyMatricule(m.memberNumber)"
-            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-line bg-subtle text-xs font-mono font-semibold text-ink hover:border-brand transition-colors cursor-pointer"
+            class="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full border border-line bg-subtle text-[11px] sm:text-xs font-mono font-semibold text-ink hover:border-brand transition-colors cursor-pointer"
             title="Cliquer pour copier le matricule officiel"
           >
             <span>{{ m.memberNumber }}</span>
@@ -32,7 +32,7 @@
         }
       </ng-container>
 
-      <div actions class="flex flex-wrap items-center gap-2 w-full @md:w-auto">
+      <div actions class="flex flex-wrap items-center justify-end gap-2">
         @if (m.contactInfo?.numberPhone) {
           <a
             [href]="getWhatsAppUrl(m.contactInfo.numberPhone)"
@@ -41,6 +41,7 @@
             appUiButton
             variant="secondary"
             size="sm"
+            class="min-w-[36px] sm:min-w-0"
             title="Contacter sur WhatsApp"
           >
             <svg lucideMessageCircle [size]="15" class="text-success-500" />
@@ -52,6 +53,7 @@
             appUiButton
             variant="secondary"
             size="sm"
+            class="min-w-[36px] sm:min-w-0"
             title="Appeler directement"
           >
             <svg lucidePhone [size]="15" />
@@ -86,7 +88,7 @@
               <svg lucideEllipsisVertical [size]="16" />
             </button>
 
-            @if (isActionsDropdownOpen()) {
+            @if (isActionsDropdownOpen() && !isMobile()) {
               <div class="absolute right-0 mt-1.5 w-56 rounded-lg border border-line bg-elevated shadow-ds-lg py-1.5 z-30 flex flex-col">
                 @if (canUpdateMember()) {
                   <button
@@ -567,6 +569,7 @@
                           @let pb = getPhaseStatusBadge(phaseItem.status);
                           <app-ui-list-row
                             [title]="phaseItem.phase.nom"
+                            [wrapSubtitle]="true"
                             [subtitle]="
                               phaseItem.registration?.academicSnapshot
                                 ? phaseItem.registration!.academicSnapshot!.studiesLevel + ' — ' + phaseItem.registration!.academicSnapshot!.studiesDomain + ' (' + phaseItem.registration!.academicSnapshot!.institutionName + ')'
@@ -752,257 +755,285 @@
   />
 }
 
+<!-- Modale Bottom Sheet Actions Mobile -->
+@if (isMobileActionsModalOpen() && member(); as m) {
+  <app-ui-modal
+    [open]="true"
+    [title]="getFullName(m)"
+    [subtitle]="m.memberNumber || m.contactInfo?.email || 'Actions sur le dossier'"
+    size="sm"
+    (closed)="closeMobileActionsModal()"
+  >
+    <div class="flex flex-col gap-2">
+      @if (canUpdateMember()) {
+        <button
+          type="button"
+          appUiButton
+          variant="secondary"
+          size="md"
+          class="w-full !justify-start"
+          (click)="openChangeStatusModal()"
+        >
+          <svg lucideRefreshCw [size]="16" class="text-warning-500 shrink-0" />
+          <span>Changer le statut...</span>
+        </button>
+      }
+      @if (canExportMembers()) {
+        <button
+          type="button"
+          appUiButton
+          variant="secondary"
+          size="md"
+          class="w-full !justify-start"
+          (click)="openExportModal()"
+        >
+          <svg lucideDownload [size]="16" class="text-info-500 shrink-0" />
+          <span>Exporter la fiche</span>
+        </button>
+      }
+      @if (canDeleteMember()) {
+        <div class="my-1 border-t border-line"></div>
+        <button
+          type="button"
+          appUiButton
+          variant="danger-soft"
+          size="md"
+          class="w-full !justify-start"
+          (click)="toggleDeleteModal()"
+        >
+          <svg lucideTrash [size]="16" class="shrink-0" />
+          <span>Supprimer ce membre</span>
+        </button>
+      }
+    </div>
+
+    <ng-container modal-footer>
+      <button type="button" appUiButton variant="secondary" size="md" (click)="closeMobileActionsModal()">
+        Fermer
+      </button>
+    </ng-container>
+  </app-ui-modal>
+}
+
 <!-- Modale Édition Complète Formulaire Dynamique -->
 @if (isEditFullMemberModalOpen()) {
-  <div
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget ? closeEditFullMemberModal() : null"
-    (keydown.escape)="closeEditFullMemberModal()"
+  <app-ui-modal
+    [open]="true"
+    title="Modifier la Fiche du Membre"
+    subtitle="Mettez à jour les informations générales et personnalisées via le formulaire."
+    size="lg"
+    (closed)="closeEditFullMemberModal()"
   >
-    <div class="w-full md:max-w-[820px]">
-      <app-ui-dialog-shell
-        title="Modifier la Fiche du Membre"
-        subtitle="Mettez à jour les informations générales et personnalisées via le formulaire."
-      >
-        @if (fullMemberSchema(); as schema) {
-          <app-dynamic-form
-            [schema]="schema"
-            [initialValues]="prefilledMemberValues()"
-            [excludeMemberId]="member()?.id"
-            [showReviewStep]="false"
-            [submitButtonText]="'Mettre à jour la fiche'"
-            [isSubmitting]="isUpdatingMember()"
-            (formSubmit)="handleFullMemberSave($event)"
-          />
-        }
-        <ng-container dialog-footer>
-          <button type="button" appUiButton variant="secondary" size="sm" (click)="closeEditFullMemberModal()">
-            Fermer
-          </button>
-        </ng-container>
-      </app-ui-dialog-shell>
-    </div>
-  </div>
+    @if (fullMemberSchema(); as schema) {
+      <app-dynamic-form
+        [schema]="schema"
+        [initialValues]="prefilledMemberValues()"
+        [excludeMemberId]="member()?.id"
+        [showReviewStep]="false"
+        [stickyFooter]="false"
+        [submitButtonText]="'Mettre à jour la fiche'"
+        [isSubmitting]="isUpdatingMember()"
+        (formSubmit)="handleFullMemberSave($event)"
+      />
+    }
+  </app-ui-modal>
 }
 
 <!-- Modale Encaissement Frais d'Adhésion -->
 @if (isPayFeeModalOpen()) {
-  <div
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget ? closePayFeeModal() : null"
-    (keydown.escape)="closePayFeeModal()"
+  <app-ui-modal
+    [open]="true"
+    title="Encaisser les Frais d'Adhésion"
+    [subtitle]="(member()?.personalInfo?.firstname || '') + ' ' + (member()?.personalInfo?.name || '') + ' — ' + (selectedRegistrationForFee()?.mandatName || '')"
+    size="md"
+    (closed)="closePayFeeModal()"
   >
-    <div class="w-full md:max-w-[500px]">
-      <app-ui-dialog-shell
-        title="Encaisser les Frais d'Adhésion"
-        [subtitle]="(member()?.personalInfo?.firstname || '') + ' ' + (member()?.personalInfo?.name || '') + ' — ' + (selectedRegistrationForFee()?.mandatName || '')"
+    <div class="flex flex-col gap-4">
+      <div class="rounded-md border border-line bg-subtle px-3 py-2 flex items-center justify-between text-xs">
+        <span class="text-ink-muted">
+          {{ selectedRegistrationForFee()?.registrationType === 'INITIAL' ? '1ère Inscription' : 'Réinscription' }}
+        </span>
+        <app-ui-badge variant="brand" size="sm">{{ selectedRegistrationForFee()?.registrationType }}</app-ui-badge>
+      </div>
+
+      <app-ui-form-field
+        label="Montant des Frais (FCFA)"
+        htmlFor="feeAmountInput"
+        [required]="true"
+        [error]="feeAmountError()"
       >
-        <div class="flex flex-col gap-4">
-          <div class="rounded-md border border-line bg-subtle px-3 py-2 flex items-center justify-between text-xs">
-            <span class="text-ink-muted">
-              {{ selectedRegistrationForFee()?.registrationType === 'INITIAL' ? '1ère Inscription' : 'Réinscription' }}
-            </span>
-            <app-ui-badge variant="brand" size="sm">{{ selectedRegistrationForFee()?.registrationType }}</app-ui-badge>
-          </div>
+        <input
+          id="feeAmountInput"
+          appUiControl
+          type="number"
+          min="1"
+          step="500"
+          [ngModel]="feeAmount()"
+          (ngModelChange)="onFeeAmountChange($event)"
+          [attr.data-state]="feeAmountError() ? 'invalid' : null"
+          class="font-mono font-bold"
+        />
+      </app-ui-form-field>
 
-          <app-ui-form-field
-            label="Montant des Frais (FCFA)"
-            htmlFor="feeAmountInput"
-            [required]="true"
-            [error]="feeAmountError()"
-          >
-            <input
-              id="feeAmountInput"
-              type="number"
-              min="1"
-              step="500"
-              [ngModel]="feeAmount()"
-              (ngModelChange)="onFeeAmountChange($event)"
-              [class.border-danger]="!!feeAmountError()"
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm font-mono font-bold text-ink focus:outline-none focus:border-brand"
-            />
-          </app-ui-form-field>
+      <app-ui-form-field label="Moyen de Paiement" htmlFor="feeMethodSelect" [required]="true">
+        <select
+          id="feeMethodSelect"
+          appUiControl
+          [ngModel]="feePaymentMethod()"
+          (ngModelChange)="feePaymentMethod.set($event)"
+        >
+          <option value="CASH">Espèces (Cash en mains propres)</option>
+          <option value="WAVE_MONEY">Wave (Transfert direct)</option>
+          <option value="ORANGE_MONEY">Orange Money (Transfert direct)</option>
+          <option value="BANK_TRANSFER">Virement bancaire / Chèque</option>
+        </select>
+      </app-ui-form-field>
 
-          <app-ui-form-field label="Moyen de Paiement" htmlFor="feeMethodSelect" [required]="true">
-            <select
-              id="feeMethodSelect"
-              [ngModel]="feePaymentMethod()"
-              (ngModelChange)="feePaymentMethod.set($event)"
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-            >
-              <option value="CASH">Espèces (Cash en mains propres)</option>
-              <option value="WAVE_MONEY">Wave (Transfert direct)</option>
-              <option value="ORANGE_MONEY">Orange Money (Transfert direct)</option>
-              <option value="BANK_TRANSFER">Virement bancaire / Chèque</option>
-            </select>
-          </app-ui-form-field>
-
-          <app-ui-form-field label="Notes / Référence (facultatif)" htmlFor="feeNotesInput">
-            <input
-              id="feeNotesInput"
-              type="text"
-              [ngModel]="feeNotes()"
-              (ngModelChange)="feeNotes.set($event)"
-              placeholder="Ex: Réf Wave TX-992..."
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-            />
-          </app-ui-form-field>
-        </div>
-
-        <ng-container dialog-footer>
-          <button type="button" appUiButton variant="secondary" size="sm" (click)="closePayFeeModal()">
-            Annuler
-          </button>
-          <button
-            type="button"
-            appUiButton
-            variant="primary"
-            size="sm"
-            [loading]="isSubmittingFee()"
-            [disabled]="isSubmittingFee()"
-            (click)="submitPayFee()"
-          >
-            <svg lucideCheck [size]="14" />
-            <span>Valider &amp; Émettre Quittance</span>
-          </button>
-        </ng-container>
-      </app-ui-dialog-shell>
+      <app-ui-form-field label="Notes / Référence (facultatif)" htmlFor="feeNotesInput">
+        <input
+          id="feeNotesInput"
+          appUiControl
+          type="text"
+          [ngModel]="feeNotes()"
+          (ngModelChange)="feeNotes.set($event)"
+          placeholder="Ex: Réf Wave TX-992..."
+        />
+      </app-ui-form-field>
     </div>
-  </div>
+
+    <ng-container modal-footer>
+      <button type="button" appUiButton variant="secondary" size="md" (click)="closePayFeeModal()">
+        Annuler
+      </button>
+      <button
+        type="button"
+        appUiButton
+        variant="primary"
+        size="md"
+        [loading]="isSubmittingFee()"
+        [disabled]="isSubmittingFee()"
+        (click)="submitPayFee()"
+      >
+        <svg lucideCheck [size]="14" />
+        <span>Valider &amp; Émettre Quittance</span>
+      </button>
+    </ng-container>
+  </app-ui-modal>
 }
 
 <!-- Modale Quittance Officielle (avec app-ui-description-list layout="rows") -->
 @if (isReceiptModalOpen()) {
-  <div
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget ? closeReceiptModal() : null"
-    (keydown.escape)="closeReceiptModal()"
+  <app-ui-modal
+    [open]="true"
+    title="Quittance d'Adhésion"
+    subtitle="Reçu officiel de paiement"
+    size="md"
+    (closed)="closeReceiptModal()"
   >
-    <div class="w-full md:max-w-[480px]">
-      <app-ui-dialog-shell title="Quittance d'Adhésion" subtitle="Reçu officiel de paiement">
-        @if (receiptRegistration(); as r) {
-          <div id="printable-receipt" class="rounded-lg border border-line bg-subtle/60 p-4 flex flex-col gap-3">
-            <div class="flex items-start justify-between pb-3 border-b border-line">
-              <div>
-                <div class="font-display font-bold text-base text-brand">AEMUD</div>
-                <div class="text-xs text-ink-muted">Association des Étudiants Musulmans</div>
-              </div>
-              <div class="text-right">
-                <app-ui-badge variant="success" size="sm">Payé</app-ui-badge>
-                <div class="font-mono text-xs font-bold text-ink mt-1">{{ r.receiptNumber || 'REC-ADH-2026' }}</div>
-              </div>
-            </div>
-
-            <app-ui-description-list layout="rows">
-              <app-ui-description-item
-                label="Adhérent"
-                [value]="(member()?.personalInfo?.firstname || '') + ' ' + (member()?.personalInfo?.name || '')"
-              />
-              <app-ui-description-item
-                label="Mandat / Phase"
-                [value]="r.mandatName + ' (' + r.phase.nom + ')'"
-              />
-              <app-ui-description-item
-                label="Nature"
-                [value]="r.registrationType === 'INITIAL' ? '1ère Inscription' : 'Réinscription'"
-              />
-              <app-ui-description-item label="Moyen">
-                <app-ui-badge variant="neutral" size="sm">{{ r.paymentMethod || 'CASH' }}</app-ui-badge>
-              </app-ui-description-item>
-              <app-ui-description-item
-                label="Date"
-                [value]="formatDateString(r.paymentDate || r.dateInscription)"
-              />
-              <app-ui-description-item
-                label="Montant Réglé"
-                [value]="((r.amount || 2000) | currency: 'XOF' : 'symbol' : '1.0-0') || '—'"
-                [mono]="true"
-              />
-            </app-ui-description-list>
+    @if (receiptRegistration(); as r) {
+      <div id="printable-receipt" class="rounded-lg border border-line bg-subtle/60 p-4 flex flex-col gap-3">
+        <div class="flex items-start justify-between pb-3 border-b border-line">
+          <div>
+            <div class="font-display font-bold text-base text-brand">AEMUD</div>
+            <div class="text-xs text-ink-muted">Association des Étudiants Musulmans</div>
           </div>
-        }
+          <div class="text-right">
+            <app-ui-badge variant="success" size="sm">Payé</app-ui-badge>
+            <div class="font-mono text-xs font-bold text-ink mt-1">{{ r.receiptNumber || 'REC-ADH-2026' }}</div>
+          </div>
+        </div>
 
-        <ng-container dialog-footer>
-          <button type="button" appUiButton variant="secondary" size="sm" (click)="closeReceiptModal()">
-            Fermer
-          </button>
-          <button type="button" appUiButton variant="primary" size="sm" (click)="printReceipt()">
-            <svg lucidePrinter [size]="14" />
-            <span>Imprimer</span>
-          </button>
-        </ng-container>
-      </app-ui-dialog-shell>
-    </div>
-  </div>
+        <app-ui-description-list layout="rows">
+          <app-ui-description-item
+            label="Adhérent"
+            [value]="(member()?.personalInfo?.firstname || '') + ' ' + (member()?.personalInfo?.name || '')"
+          />
+          <app-ui-description-item
+            label="Mandat / Phase"
+            [value]="r.mandatName + ' (' + r.phase.nom + ')'"
+          />
+          <app-ui-description-item
+            label="Nature"
+            [value]="r.registrationType === 'INITIAL' ? '1ère Inscription' : 'Réinscription'"
+          />
+          <app-ui-description-item label="Moyen">
+            <app-ui-badge variant="neutral" size="sm">{{ r.paymentMethod || 'CASH' }}</app-ui-badge>
+          </app-ui-description-item>
+          <app-ui-description-item
+            label="Date"
+            [value]="formatDateString(r.paymentDate || r.dateInscription)"
+          />
+          <app-ui-description-item
+            label="Montant Réglé"
+            [value]="((r.amount || 2000) | currency: 'XOF' : 'symbol' : '1.0-0') || '—'"
+            [mono]="true"
+          />
+        </app-ui-description-list>
+      </div>
+    }
+
+    <ng-container modal-footer>
+      <button type="button" appUiButton variant="secondary" size="md" (click)="closeReceiptModal()">
+        Fermer
+      </button>
+      <button type="button" appUiButton variant="primary" size="md" (click)="printReceipt()">
+        <svg lucidePrinter [size]="14" />
+        <span>Imprimer</span>
+      </button>
+    </ng-container>
+  </app-ui-modal>
 }
 
 <!-- Modale Changement de Statut -->
 @if (isChangeStatusModalOpen()) {
-  <div
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget ? closeChangeStatusModal() : null"
-    (keydown.escape)="closeChangeStatusModal()"
+  <app-ui-modal
+    [open]="true"
+    title="Modifier le Statut du Membre"
+    [subtitle]="(member()?.personalInfo?.firstname || '') + ' ' + (member()?.personalInfo?.name || '')"
+    size="md"
+    (closed)="closeChangeStatusModal()"
   >
-    <div class="w-full md:max-w-[480px]">
-      <app-ui-dialog-shell
-        title="Modifier le Statut du Membre"
-        [subtitle]="(member()?.personalInfo?.firstname || '') + ' ' + (member()?.personalInfo?.name || '')"
-      >
-        <div class="flex flex-col gap-2">
-          @for (opt of statusOptions; track opt.value) {
-            @let selected = selectedNewStatus() === opt.value;
-            <label
-              class="rounded-md border p-3 flex items-center justify-between gap-3 cursor-pointer transition-colors"
-              [class.border-brand]="selected"
-              [class.bg-brand-soft]="selected"
-              [class.border-line]="!selected"
-              [class.bg-surface]="!selected"
-            >
-              <div>
-                <div class="font-display font-bold text-sm text-ink">{{ opt.label }}</div>
-                <div class="text-xs text-ink-muted">{{ opt.hint }}</div>
-              </div>
-              <input
-                type="radio"
-                name="memberStatusRadio"
-                [value]="opt.value"
-                [ngModel]="selectedNewStatus()"
-                (ngModelChange)="selectedNewStatus.set($event)"
-                class="h-4 w-4 accent-teal-600 cursor-pointer"
-              />
-            </label>
-          }
-        </div>
-
-        <ng-container dialog-footer>
-          <button type="button" appUiButton variant="secondary" size="sm" (click)="closeChangeStatusModal()">
-            Annuler
-          </button>
-          <button
-            type="button"
-            appUiButton
-            variant="primary"
-            size="sm"
-            [loading]="isUpdatingStatus()"
-            (click)="confirmChangeStatus()"
-          >
-            <svg lucideCheck [size]="14" />
-            <span>Appliquer le Changement</span>
-          </button>
-        </ng-container>
-      </app-ui-dialog-shell>
+    <div class="flex flex-col gap-2">
+      @for (opt of statusOptions; track opt.value) {
+        @let selected = selectedNewStatus() === opt.value;
+        <label
+          class="rounded-md border p-3 min-h-[48px] flex items-center justify-between gap-3 cursor-pointer transition-colors"
+          [class.border-brand]="selected"
+          [class.bg-brand-soft]="selected"
+          [class.border-line]="!selected"
+          [class.bg-surface]="!selected"
+        >
+          <div>
+            <div class="font-display font-bold text-sm text-ink">{{ opt.label }}</div>
+            <div class="text-xs text-ink-muted">{{ opt.hint }}</div>
+          </div>
+          <input
+            type="radio"
+            name="memberStatusRadio"
+            [value]="opt.value"
+            [ngModel]="selectedNewStatus()"
+            (ngModelChange)="selectedNewStatus.set($event)"
+            class="h-5 w-5 sm:h-4 sm:w-4 accent-teal-600 cursor-pointer shrink-0"
+          />
+        </label>
+      }
     </div>
-  </div>
+
+    <ng-container modal-footer>
+      <button type="button" appUiButton variant="secondary" size="md" (click)="closeChangeStatusModal()">
+        Annuler
+      </button>
+      <button
+        type="button"
+        appUiButton
+        variant="primary"
+        size="md"
+        [loading]="isUpdatingStatus()"
+        (click)="confirmChangeStatus()"
+      >
+        <svg lucideCheck [size]="14" />
+        <span>Appliquer le Changement</span>
+      </button>
+    </ng-container>
+  </app-ui-modal>
 }
