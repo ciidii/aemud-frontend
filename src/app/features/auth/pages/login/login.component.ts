@@ -1,9 +1,16 @@
 import {AsyncPipe} from '@angular/common';
 import {HttpErrorResponse} from '@angular/common/http';
-import {ChangeDetectionStrategy, Component, inject, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
 import {Router, RouterLink} from '@angular/router';
-import {LucideEye, LucideEyeOff} from '@lucide/angular';
+import {
+  LucideCircleAlert,
+  LucideEye,
+  LucideEyeOff,
+  LucideLock,
+  LucideUser,
+} from '@lucide/angular';
 import {BehaviorSubject, finalize, switchMap} from 'rxjs';
 import {FormErrorService} from '../../../../core/services/form-error.service';
 import {SessionService} from '../../../../core/services/session.service';
@@ -12,7 +19,8 @@ import {focusFirstInvalidControl} from '../../../../core/utils/form-error.utils'
 import {
   ValidationMessageComponent,
 } from '../../../../shared/components/validation-message/validation-message.component';
-import {UiButtonDirective, UiCardComponent, UiFormFieldComponent} from '../../../../shared/ui';
+import {UiButtonDirective, UiFormFieldComponent} from '../../../../shared/ui';
+import {AuthFormShellComponent} from '../../layout/auth-form-shell/auth-form-shell.component';
 import {AuthHttpService} from '../../services/auth-http.service';
 
 @Component({
@@ -26,11 +34,14 @@ import {AuthHttpService} from '../../services/auth-http.service';
     RouterLink,
     AsyncPipe,
     ValidationMessageComponent,
-    UiCardComponent,
     UiFormFieldComponent,
     UiButtonDirective,
+    AuthFormShellComponent,
+    LucideUser,
+    LucideLock,
     LucideEye,
     LucideEyeOff,
+    LucideCircleAlert,
   ],
 })
 export class LoginComponent implements OnInit {
@@ -41,15 +52,25 @@ export class LoginComponent implements OnInit {
   private toast = inject(ToastService);
   private router = inject(Router);
   private formErrorService = inject(FormErrorService);
+  private destroyRef = inject(DestroyRef);
   private _loading = new BehaviorSubject<boolean>(false);
   loading$ = this._loading.asObservable();
   readonly showPassword = signal(false);
+  readonly authError = signal<string | null>(null);
 
   ngOnInit(): void {
     this.formGroup = this.formBuilder.group({
       username: ['', [Validators.required]],
       password: ['', [Validators.required]],
     });
+
+    this.formGroup.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.authError()) {
+          this.authError.set(null);
+        }
+      });
   }
 
   togglePasswordVisibility(): void {
@@ -57,6 +78,7 @@ export class LoginComponent implements OnInit {
   }
 
   handleLogin(): void {
+    this.authError.set(null);
     this.formErrorService.clearServerErrors(this.formGroup);
     if (this.formGroup.invalid) {
       this.formGroup.markAllAsTouched();
@@ -80,13 +102,14 @@ export class LoginComponent implements OnInit {
             });
             this.router.navigateByUrl('auth/first-connection-password');
           } else if (user.locked) {
-            this.formErrorService.handleServerErrors(
+            const parsed = this.formErrorService.handleServerErrors(
               new HttpErrorResponse({
                 status: 403,
                 error: { message: 'Votre compte est verrouillé. Veuillez contacter un administrateur.' },
               }),
               this.formGroup
             );
+            this.authError.set(parsed.message);
           } else {
             const roleLabel = this.sessionService.getRoleLabel(user.roles);
             const scopeLabel = this.sessionService.getSectionLabel();
@@ -97,7 +120,8 @@ export class LoginComponent implements OnInit {
           }
         },
         error: err => {
-          this.formErrorService.handleServerErrors(err, this.formGroup);
+          const parsed = this.formErrorService.handleServerErrors(err, this.formGroup);
+          this.authError.set(parsed.message);
         },
       });
   }

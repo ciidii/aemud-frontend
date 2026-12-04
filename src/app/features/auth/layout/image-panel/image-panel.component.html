@@ -1,57 +1,47 @@
-<div class="login-image-panel h-full w-full relative flex flex-col justify-between p-10 xl:p-12 text-white overflow-hidden">
-  <!-- Top Brand & Badge -->
-  <div class="relative z-10 flex items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <div class="h-11 w-11 rounded-xl bg-white/10 border border-white/20 backdrop-blur-sm p-1.5 flex items-center justify-center">
-        <img
-          src="assets/background/logo_aemud_Plan_de_travail_1.png"
-          alt="Logo AEMUD"
-          class="h-full w-full object-contain"
-        />
-      </div>
-      <div>
-        <div class="font-display text-lg font-bold tracking-tight text-white">AEMUD</div>
-        <div class="text-xs text-teal-200/80">Grande Mosquée UCAD • Dakar</div>
-      </div>
-    </div>
-    <span class="px-3 py-1 rounded-full text-[11px] font-semibold bg-gold-500/20 text-gold-300 border border-gold-300/30">
-      Portail Officiel
-    </span>
+<div class="w-full max-w-[490px] py-4 text-white">
+  <div class="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-gold-300 mb-3 drop-shadow-sm">
+    <span class="h-1.5 w-1.5 rounded-full bg-gold-300"></span>
+    <span>Association des Étudiants Musulmans de Dakar</span>
   </div>
 
-  <!-- Center Hero Copy -->
-  <div class="relative z-10 my-auto py-10 max-w-[440px]">
-    <p class="text-xs font-semibold uppercase tracking-widest text-gold-300 mb-3">
-      Suivre le Coran et la Sounna
-    </p>
-    <h2 class="font-display text-3xl font-bold text-white leading-tight tracking-tight mb-4">
-      Votre gestion associative, centralisée et fluide.
-    </h2>
-    <p class="text-sm text-teal-100/85 leading-relaxed mb-8">
-      Pilotez l'annuaire des membres, les mandats de gouvernance, l'organisation associative et les accès depuis un espace unique.
-    </p>
+  <h1 class="font-display text-4xl xl:text-[42px] font-bold text-white leading-[1.12] tracking-tight mt-0 mb-4 drop-shadow-sm">
+    L'AEMUD est plus qu'une école.
+  </h1>
 
-    <div class="grid grid-cols-3 gap-3">
-      <div class="rounded-lg bg-white/10 border border-white/15 backdrop-blur-sm p-3">
-        <svg lucideUsers [size]="20" class="text-gold-300 mb-2" />
-        <div class="text-xs font-semibold text-white">Membres</div>
-        <div class="text-[11px] text-teal-100/75">Annuaire &amp; suivi</div>
+  <p class="text-sm xl:text-[15px] text-white/90 leading-relaxed mb-6 drop-shadow-sm">
+    Unis autour du Coran et de la Sounna depuis la Grande Mosquée de l'UCAD, nous cultivons la foi, la solidarité étudiante et la quête du savoir sur les campus et au-delà.
+  </p>
+
+  <!-- 2 Core Values from aemud.com -->
+  <div class="grid grid-cols-2 gap-3 mb-5">
+    <div class="rounded-xl bg-black/35 border border-white/20 backdrop-blur-md p-3.5">
+      <div class="flex items-center gap-2 mb-1.5">
+        <svg lucideBookOpen [size]="16" class="text-gold-300 shrink-0" />
+        <span class="text-xs font-bold text-white">Foi &amp; Éthique</span>
       </div>
-      <div class="rounded-lg bg-white/10 border border-white/15 backdrop-blur-sm p-3">
-        <svg lucideCalendarRange [size]="20" class="text-gold-300 mb-2" />
-        <div class="text-xs font-semibold text-white">Mandats</div>
-        <div class="text-[11px] text-teal-100/75">Phases &amp; campagnes</div>
+      <p class="text-[11.5px] text-white/85 leading-snug m-0">
+        Sincérité, respect et intégrité guidés par les principes de l'islam.
+      </p>
+    </div>
+
+    <div class="rounded-xl bg-black/35 border border-white/20 backdrop-blur-md p-3.5">
+      <div class="flex items-center gap-2 mb-1.5">
+        <svg lucideHeartHandshake [size]="16" class="text-gold-300 shrink-0" />
+        <span class="text-xs font-bold text-white">Solidarité &amp; Excellence</span>
       </div>
-      <div class="rounded-lg bg-white/10 border border-white/15 backdrop-blur-sm p-3">
-        <svg lucideShieldCheck [size]="20" class="text-gold-300 mb-2" />
-        <div class="text-xs font-semibold text-white">Gouvernance</div>
-        <div class="text-[11px] text-teal-100/75">Accès &amp; paramétrage</div>
-      </div>
+      <p class="text-[11.5px] text-white/85 leading-snug m-0">
+        Fraternité étudiante et réussite spirituelle et académique.
+      </p>
     </div>
   </div>
 
-  <!-- Footer Note -->
-  <div class="relative z-10 text-xs text-teal-200/70">
-    Association des Étudiants Musulmans de l'Université de Dakar
+  <!-- 4 Official Domains -->
+  <div class="flex flex-wrap items-center gap-1.5" aria-label="Domaines d'action de l'AEMUD">
+    @for (domain of domains; track domain) {
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-black/35 backdrop-blur-md border border-white/20 text-white">
+        <span class="h-1.5 w-1.5 rounded-full bg-gold-300/90" aria-hidden="true"></span>
+        {{ domain }}
+      </span>
+    }
   </div>
 </div>
