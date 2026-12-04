@@ -132,9 +132,13 @@ describe('Auth UI & LoginComponent', () => {
 
       const rootEl = layoutFixture.nativeElement as HTMLElement;
       expect(rootEl.querySelector('a[href="https://aemud.com/"]')).toBeTruthy();
+      expect(rootEl.textContent).toContain('Foi & Éthique');
+      expect(rootEl.textContent).toContain('Solidarité & Excellence');
       expect(rootEl.textContent).toContain('Religion');
-      expect(rootEl.textContent).toContain('Pédagogique');
+      expect(rootEl.textContent).toContain('Apprentissage de la religion selon le Coran et la Sunnah');
       expect(rootEl.textContent).toContain('Social');
+      expect(rootEl.textContent).toContain('Organiser des campagnes de charité');
+      expect(rootEl.textContent).toContain('Pédagogique');
       expect(rootEl.textContent).toContain('Partenariats');
 
       const themeBtns = rootEl.querySelectorAll('button[aria-label*="mode"]');
@@ -143,6 +147,7 @@ describe('Auth UI & LoginComponent', () => {
       expect(toggleThemeSpy).toHaveBeenCalledTimes(1);
 
       expect(rootEl.querySelectorAll('header').length).toBe(1);
+      expect(rootEl.querySelectorAll('app-image-panel .rounded-2xl').length).toBe(1);
       expect(rootEl.querySelector('.auth-geo-pattern')).toBeNull();
       expect(rootEl.querySelector('img[src="assets/background/aemud-site-hero.png"]')).toBeTruthy();
     });
