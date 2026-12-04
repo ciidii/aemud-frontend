@@ -19,7 +19,7 @@ import {LucideTrendingUp, LucideUsers} from '@lucide/angular';
         routerLinkActive
         #dirRla="routerLinkActive"
         [attr.aria-current]="dirRla.isActive ? 'page' : null"
-        class="inline-flex items-center gap-2 px-3 py-2.5 text-sm font-medium border-b-2 -mb-px whitespace-nowrap no-underline transition-colors shrink-0"
+        class="inline-flex items-center gap-2 px-3.5 min-h-[44px] py-2 text-sm font-medium border-b-2 -mb-px whitespace-nowrap no-underline transition-colors shrink-0"
         [class.border-brand]="dirRla.isActive"
         [class.text-brand]="dirRla.isActive"
         [class.font-semibold]="dirRla.isActive"
@@ -35,7 +35,7 @@ import {LucideTrendingUp, LucideUsers} from '@lucide/angular';
         routerLinkActive
         #statsRla="routerLinkActive"
         [attr.aria-current]="statsRla.isActive ? 'page' : null"
-        class="inline-flex items-center gap-2 px-3 py-2.5 text-sm font-medium border-b-2 -mb-px whitespace-nowrap no-underline transition-colors shrink-0"
+        class="inline-flex items-center gap-2 px-3.5 min-h-[44px] py-2 text-sm font-medium border-b-2 -mb-px whitespace-nowrap no-underline transition-colors shrink-0"
         [class.border-brand]="statsRla.isActive"
         [class.text-brand]="statsRla.isActive"
         [class.font-semibold]="statsRla.isActive"

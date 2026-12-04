@@ -17,6 +17,7 @@ import {
 import {SectionScope} from '../../../core/models/user.model';
 import {SectionScopeMeta, SessionService} from '../../../core/services/session.service';
 import {AuthHttpService} from '../../../features/auth/services/auth-http.service';
+import {getVisibleNavGroups} from '../../services/navigation-items';
 import {SidebarService} from '../../services/sidebar.service';
 
 @Component({
@@ -50,45 +51,22 @@ export class AsideBareComponent {
   readonly isOpen$ = this.sideBareService.isOpen$;
   readonly isMobileOpen$ = this.sideBareService.isMobileOpen$;
 
-  readonly canAccessMembers = computed(() => {
+  readonly navGroups = computed(() => {
     this.sessionService.currentUser();
-    return this.sessionService.canAccessMembers();
+    return getVisibleNavGroups(this.sessionService);
   });
-  readonly canCreateMember = computed(() => {
-    this.sessionService.currentUser();
-    return this.sessionService.canCreateMember();
-  });
-  readonly canAccessMandates = computed(() => {
-    this.sessionService.currentUser();
-    return this.sessionService.canAccessMandates();
-  });
-  readonly canAccessOrganisation = computed(() => {
-    this.sessionService.currentUser();
-    return this.sessionService.canAccessOrganisation();
-  });
-  readonly canManageUsers = computed(() => {
-    this.sessionService.currentUser();
-    return this.sessionService.canManageUsers();
-  });
-  readonly canManageRoles = computed(() => {
-    this.sessionService.currentUser();
-    return this.sessionService.canManageRoles();
-  });
-  readonly canAccessIam = computed(() => this.canManageUsers() || this.canManageRoles());
-  readonly canAccessConfigurations = computed(() => {
-    this.sessionService.currentUser();
-    return this.sessionService.canAccessConfigurations();
-  });
-  readonly showAdminGroup = computed(
-    () => this.canAccessIam() || this.canAccessConfigurations()
-  );
   readonly defaultLandingRoute = computed(() => {
     this.sessionService.currentUser();
     return this.sessionService.getDefaultLandingRoute();
   });
 
-  toggleCollapse(): void {
+  toggleCollapse(event?: Event): void {
     this.sideBareService.toggleCollapse();
+    // Relâche le focus uniquement après un clic souris/tactile afin que :focus-within/:focus-visible
+    // ne masque pas le logo rétracté tant que l'utilisateur n'a pas cliqué ailleurs.
+    if (event instanceof MouseEvent && event.detail > 0 && event.currentTarget instanceof HTMLElement) {
+      event.currentTarget.blur();
+    }
   }
 
   closeMobile(): void {

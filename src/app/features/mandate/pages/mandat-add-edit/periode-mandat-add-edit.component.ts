@@ -5,9 +5,11 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   OnInit,
   signal,
+  viewChild,
 } from '@angular/core';
 import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
 import {
@@ -190,6 +192,19 @@ export class PeriodeMandatAddEditComponent implements OnInit {
   readonly isLoading = signal(false);
   readonly selectedPhaseIndex = signal<number | null>(null);
   readonly serverErrorMessage = signal<string | null>(null);
+  readonly phaseEditorSection = viewChild<ElementRef<HTMLElement>>('phaseEditorSection');
+
+  selectPhaseAndScroll(index: number): void {
+    this.selectedPhaseIndex.set(index);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      queueMicrotask(() => {
+        this.phaseEditorSection()?.nativeElement.scrollIntoView?.({
+          behavior: 'smooth',
+          block: 'start',
+        });
+      });
+    }
+  }
 
   private readonly formTick = signal(0);
   private deletedPhaseIds: string[] = [];

@@ -50,7 +50,7 @@
           type="search"
           appUiControl
           size="sm"
-          uiControlClass="pl-9 pr-8"
+          uiControlClass="pl-9 pr-10"
           placeholder="Rechercher un rôle ou une description..."
           [value]="searchQuery()"
           (input)="onSearchInput($event)"
@@ -58,7 +58,7 @@
         @if (searchQuery()) {
           <button
             type="button"
-            class="absolute right-2 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full text-ink-subtle hover:text-ink hover:bg-subtle inline-flex items-center justify-center border-0 bg-transparent cursor-pointer"
+            class="aemud-touch-target absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 sm:h-6 sm:w-6 rounded-full text-ink-subtle hover:text-ink hover:bg-subtle inline-flex items-center justify-center border-0 bg-transparent cursor-pointer"
             aria-label="Effacer la recherche"
             (click)="clearSearch()"
           >
@@ -71,12 +71,12 @@
         <div
           role="group"
           aria-label="Filtrer par nature de rôle"
-          class="inline-flex items-center rounded-lg border border-line bg-subtle/60 p-0.5 gap-0.5"
+          class="inline-flex flex-wrap items-center rounded-lg border border-line bg-subtle/60 p-0.5 gap-0.5"
         >
           @for (opt of natureOptions; track opt.value) {
             <button
               type="button"
-              class="px-2.5 py-1 rounded-md text-xs font-medium border-0 transition-colors cursor-pointer whitespace-nowrap"
+              class="min-h-[44px] sm:min-h-0 px-3 py-2 sm:px-2.5 sm:py-1 rounded-md text-xs font-medium border-0 transition-colors cursor-pointer whitespace-nowrap"
               [class]="
                 natureFilter() === opt.value
                   ? 'bg-surface text-ink shadow-ds-xs font-semibold'
@@ -267,194 +267,175 @@
 
 <!-- Modale Création / Édition Rôle -->
 @if (showRoleModal()) {
-  <div
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget ? closeRoleModal() : null"
-    (keydown.escape)="closeRoleModal()"
+  <app-ui-modal
+    [open]="true"
+    [title]="
+      editingRole()
+        ? 'Configurer le rôle ' + formatRoleLabel(editingRole()!.name)
+        : 'Créer un rôle personnalisé'
+    "
+    subtitle="Sélectionnez les permissions atomiques accordées par ce rôle."
+    size="lg"
+    (closed)="closeRoleModal()"
   >
-    <div class="w-full md:max-w-[740px]">
-      <app-ui-dialog-shell
-        [title]="
-          editingRole()
-            ? 'Configurer le rôle ' + formatRoleLabel(editingRole()!.name)
-            : 'Créer un rôle personnalisé'
-        "
-        subtitle="Sélectionnez les permissions atomiques accordées par ce rôle."
-        [closable]="true"
-        (closed)="closeRoleModal()"
-      >
-        <form [formGroup]="roleForm" (ngSubmit)="saveRole()" class="flex flex-col gap-4">
-          <div class="grid grid-cols-1 @md:grid-cols-2 gap-3">
-            <app-ui-form-field label="Code du rôle" htmlFor="role-name" [required]="true">
-              <input
-                id="role-name"
-                type="text"
-                appUiControl
-                formControlName="name"
-                placeholder="Ex: CHARGE_COMMUNICATION"
-                class="font-mono uppercase"
-              />
-            </app-ui-form-field>
+    <form id="roleModalForm" [formGroup]="roleForm" (ngSubmit)="saveRole()" class="flex flex-col gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <app-ui-form-field label="Code du rôle" htmlFor="role-name" [required]="true">
+          <input
+            id="role-name"
+            type="text"
+            appUiControl
+            formControlName="name"
+            placeholder="Ex: CHARGE_COMMUNICATION"
+            class="font-mono uppercase"
+          />
+        </app-ui-form-field>
 
-            <app-ui-form-field label="Description" htmlFor="role-description">
-              <input
-                id="role-description"
-                type="text"
-                appUiControl
-                formControlName="description"
-                placeholder="Rôle métier ou responsabilités..."
-              />
-            </app-ui-form-field>
-          </div>
+        <app-ui-form-field label="Description" htmlFor="role-description">
+          <input
+            id="role-description"
+            type="text"
+            appUiControl
+            formControlName="description"
+            placeholder="Rôle métier ou responsabilités..."
+          />
+        </app-ui-form-field>
+      </div>
 
-          @if (editingRole()?.systemRole) {
-            <app-ui-callout tone="info">
-              <span>Le code d'un rôle système est fixe, mais ses permissions restent personnalisables.</span>
-            </app-ui-callout>
-          }
+      @if (editingRole()?.systemRole) {
+        <app-ui-callout tone="info">
+          <span>Le code d'un rôle système est fixe, mais ses permissions restent personnalisables.</span>
+        </app-ui-callout>
+      }
 
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="relative flex-1 min-w-[200px]">
-              <svg
-                lucideSearch
-                [size]="14"
-                class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
-              />
-              <input
-                type="search"
-                appUiControl
-                size="sm"
-                uiControlClass="pl-8"
-                placeholder="Filtrer les permissions dans la matrice..."
-                [value]="modalPermissionQuery()"
-                (input)="modalPermissionQuery.set($any($event.target).value)"
-              />
-            </div>
-            <app-ui-badge variant="brand" size="sm">
-              {{ selectedPermissions().size }} sélectionnée(s)
-            </app-ui-badge>
-          </div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="relative flex-1 min-w-[200px]">
+          <svg
+            lucideSearch
+            [size]="14"
+            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
+          />
+          <input
+            type="search"
+            appUiControl
+            size="sm"
+            uiControlClass="pl-8"
+            placeholder="Filtrer les permissions dans la matrice..."
+            [value]="modalPermissionQuery()"
+            (input)="modalPermissionQuery.set($any($event.target).value)"
+          />
+        </div>
+        <app-ui-badge variant="brand" size="sm">
+          {{ selectedPermissions().size }} sélectionnée(s)
+        </app-ui-badge>
+      </div>
 
-          <div class="flex flex-col gap-3 max-h-[360px] overflow-y-auto pr-1">
-            @for (group of permissionGroups(); track group.module) {
-              <div class="rounded-lg border border-line bg-subtle/40 p-3 flex flex-col gap-2.5">
-                <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-line">
-                  <div class="flex items-center gap-2">
-                    <svg lucideKeyRound [size]="14" class="text-brand" />
-                    <span class="font-display font-bold text-xs uppercase tracking-wider text-ink">
-                      {{ group.module }}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    appUiButton
-                    variant="ghost"
-                    size="sm"
-                    (click)="toggleGroup(group)"
-                  >
-                    <svg lucideCheck [size]="13" />
-                    <span>{{ isGroupFullySelected(group) ? 'Tout décocher' : 'Tout cocher' }}</span>
-                  </button>
-                </div>
-
-                <div class="grid grid-cols-1 @sm:grid-cols-2 gap-2">
-                  @for (perm of group.permissions; track perm.code) {
-                    @let checked = isPermissionSelected(perm.code);
-                    <button
-                      type="button"
-                      (click)="togglePermission(perm.code)"
-                      class="text-left rounded-md border p-2.5 flex items-start justify-between gap-2 transition-colors cursor-pointer"
-                      [class.border-brand]="checked"
-                      [class.bg-brand-soft]="checked"
-                      [class.border-line]="!checked"
-                      [class.bg-surface]="!checked"
-                    >
-                      <div class="min-w-0">
-                        <div class="text-xs font-semibold text-ink truncate">{{ perm.label }}</div>
-                        <div class="text-[11px] font-mono text-ink-subtle truncate">{{ perm.code }}</div>
-                      </div>
-                      @if (checked) {
-                        <span class="h-5 w-5 rounded-full bg-brand text-white inline-flex items-center justify-center shrink-0">
-                          <svg lucideCheck [size]="12" />
-                        </span>
-                      }
-                    </button>
-                  }
-                </div>
+      <div class="flex flex-col gap-3">
+        @for (group of permissionGroups(); track group.module) {
+          <div class="rounded-lg border border-line bg-subtle/40 p-3 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-line">
+              <div class="flex items-center gap-2">
+                <svg lucideKeyRound [size]="14" class="text-brand" />
+                <span class="font-display font-bold text-xs uppercase tracking-wider text-ink">
+                  {{ group.module }}
+                </span>
               </div>
-            }
-          </div>
+              <button
+                type="button"
+                appUiButton
+                variant="ghost"
+                size="sm"
+                (click)="toggleGroup(group)"
+              >
+                <svg lucideCheck [size]="13" />
+                <span>{{ isGroupFullySelected(group) ? 'Tout décocher' : 'Tout cocher' }}</span>
+              </button>
+            </div>
 
-          <div class="flex justify-end gap-2 pt-2 border-t border-line">
-            <button type="button" appUiButton variant="secondary" size="sm" (click)="closeRoleModal()">
-              Annuler
-            </button>
-            <button
-              type="submit"
-              appUiButton
-              variant="primary"
-              size="sm"
-              [loading]="saving()"
-              [disabled]="saving()"
-            >
-              <svg lucideCheck [size]="14" />
-              <span>Enregistrer</span>
-            </button>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              @for (perm of group.permissions; track perm.code) {
+                @let checked = isPermissionSelected(perm.code);
+                <button
+                  type="button"
+                  (click)="togglePermission(perm.code)"
+                  class="text-left rounded-md border p-3 md:p-2.5 min-h-[44px] flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                  [class.border-brand]="checked"
+                  [class.bg-brand-soft]="checked"
+                  [class.border-line]="!checked"
+                  [class.bg-surface]="!checked"
+                >
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-ink break-words sm:truncate">{{ perm.label }}</div>
+                    <div class="text-[11px] font-mono text-ink-subtle break-all sm:truncate">{{ perm.code }}</div>
+                  </div>
+                  @if (checked) {
+                    <span class="h-5 w-5 rounded-full bg-brand text-white inline-flex items-center justify-center shrink-0">
+                      <svg lucideCheck [size]="12" />
+                    </span>
+                  }
+                </button>
+              }
+            </div>
           </div>
-        </form>
-      </app-ui-dialog-shell>
-    </div>
-  </div>
+        }
+      </div>
+    </form>
+
+    <ng-container modal-footer>
+      <button type="button" appUiButton variant="secondary" size="md" (click)="closeRoleModal()">
+        Annuler
+      </button>
+      <button
+        type="submit"
+        form="roleModalForm"
+        appUiButton
+        variant="primary"
+        size="md"
+        [loading]="saving()"
+        [disabled]="saving()"
+      >
+        <svg lucideCheck [size]="14" />
+        <span>Enregistrer</span>
+      </button>
+    </ng-container>
+  </app-ui-modal>
 }
 
 <!-- Modale Confirmation Suppression Rôle -->
 @if (showDeleteModal() && deletingRole(); as target) {
-  <div
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget ? closeDeleteModal() : null"
-    (keydown.escape)="closeDeleteModal()"
+  <app-ui-modal
+    [open]="true"
+    title="Supprimer le rôle"
+    subtitle="Cette action est définitive."
+    size="sm"
+    (closed)="closeDeleteModal()"
   >
-    <div class="w-full md:max-w-[440px]">
-      <app-ui-dialog-shell
-        title="Supprimer le rôle"
-        subtitle="Cette action est définitive."
-        [closable]="true"
-        (closed)="closeDeleteModal()"
-      >
-        <p class="text-sm text-ink m-0 leading-relaxed">
-          Confirmez-vous la suppression du rôle
-          <strong class="font-mono">{{ target.name }}</strong> ?
-        </p>
+    <p class="text-sm text-ink m-0 leading-relaxed">
+      Confirmez-vous la suppression du rôle
+      <strong class="font-mono">{{ target.name }}</strong> ?
+    </p>
 
-        <ng-container dialog-footer>
-          <button
-            type="button"
-            appUiButton
-            variant="secondary"
-            size="sm"
-            (click)="closeDeleteModal()"
-          >
-            Annuler
-          </button>
-          <button
-            type="button"
-            appUiButton
-            variant="danger"
-            size="sm"
-            [loading]="saving()"
-            (click)="confirmDelete()"
-          >
-            <svg lucideTrash [size]="14" />
-            <span>Supprimer</span>
-          </button>
-        </ng-container>
-      </app-ui-dialog-shell>
-    </div>
-  </div>
+    <ng-container modal-footer>
+      <button
+        type="button"
+        appUiButton
+        variant="secondary"
+        size="md"
+        (click)="closeDeleteModal()"
+      >
+        Annuler
+      </button>
+      <button
+        type="button"
+        appUiButton
+        variant="danger"
+        size="md"
+        [loading]="saving()"
+        (click)="confirmDelete()"
+      >
+        <svg lucideTrash [size]="14" />
+        <span>Supprimer</span>
+      </button>
+    </ng-container>
+  </app-ui-modal>
 }

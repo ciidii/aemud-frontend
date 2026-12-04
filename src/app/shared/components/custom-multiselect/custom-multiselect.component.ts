@@ -1,16 +1,24 @@
+import {BreakpointObserver} from '@angular/cdk/layout';
+import {CdkConnectedOverlay, CdkOverlayOrigin} from '@angular/cdk/overlay';
+import {NgTemplateOutlet} from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  ElementRef,
   forwardRef,
   HostListener,
   inject,
   Input,
   signal,
 } from '@angular/core';
-import {ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR} from '@angular/forms';
+import {toSignal} from '@angular/core/rxjs-interop';
+import {ControlValueAccessor, NG_VALUE_ACCESSOR} from '@angular/forms';
 import {LucideChevronDown, LucideSearch, LucideX} from '@lucide/angular';
+import {map} from 'rxjs';
+import {UiButtonDirective} from '../../ui/button/ui-button.directive';
+import {UiModalComponent} from '../../ui/dialog/ui-modal.component';
+
+const MOBILE_MEDIA_QUERY = '(max-width: 767.98px)';
 
 /**
  * Multi-selection searchable dropdown compatible with Angular Forms (`ControlValueAccessor`)
@@ -20,7 +28,16 @@ import {LucideChevronDown, LucideSearch, LucideX} from '@lucide/angular';
   selector: 'app-custom-multiselect',
   templateUrl: './custom-multiselect.component.html',
   styleUrls: ['./custom-multiselect.component.scss'],
-  imports: [FormsModule, LucideChevronDown, LucideSearch, LucideX],
+  imports: [
+    NgTemplateOutlet,
+    CdkOverlayOrigin,
+    CdkConnectedOverlay,
+    UiModalComponent,
+    UiButtonDirective,
+    LucideChevronDown,
+    LucideSearch,
+    LucideX,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     {
@@ -31,7 +48,7 @@ import {LucideChevronDown, LucideSearch, LucideX} from '@lucide/angular';
   ],
 })
 export class CustomMultiselectComponent implements ControlValueAccessor {
-  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly breakpointObserver = inject(BreakpointObserver);
 
   @Input() displayField = 'name';
   @Input() valueField = 'id';
@@ -40,6 +57,10 @@ export class CustomMultiselectComponent implements ControlValueAccessor {
   private readonly itemsSignal = signal<readonly unknown[]>([]);
   private readonly valueSignal = signal<string[]>([]);
 
+  readonly isMobile = toSignal(
+    this.breakpointObserver.observe(MOBILE_MEDIA_QUERY).pipe(map(state => state.matches)),
+    {initialValue: this.breakpointObserver.isMatched(MOBILE_MEDIA_QUERY)}
+  );
   readonly searchTerm = signal<string>('');
   readonly isOpen = signal<boolean>(false);
   readonly isDisabled = signal<boolean>(false);
@@ -67,16 +88,21 @@ export class CustomMultiselectComponent implements ControlValueAccessor {
     );
   });
 
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: Event): void {
-    if (!this.elementRef.nativeElement.contains(event.target as Node) && this.isOpen()) {
+  onOverlayKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
       this.closeDropdown();
     }
   }
 
-  @HostListener('keydown.escape')
-  onEscapeKey(): void {
-    this.closeDropdown();
+  @HostListener('keydown.escape', ['$event'])
+  onEscapeKey(event: Event): void {
+    if (!this.isMobile() && this.isOpen()) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.closeDropdown();
+    }
   }
 
   writeValue(value: string[] | null): void {
@@ -125,6 +151,12 @@ export class CustomMultiselectComponent implements ControlValueAccessor {
 
   isSelected(item: unknown): boolean {
     return this.valueSignal().includes(this.readProp(item, this.valueField));
+  }
+
+  clearSelection(): void {
+    if (this.isDisabled() || this.valueSignal().length === 0) return;
+    this.valueSignal.set([]);
+    this.onChange?.([]);
   }
 
   removePill(item: unknown, event: Event): void {

@@ -12,7 +12,7 @@
         type="search"
         appUiControl
         size="sm"
-        uiControlClass="pl-9 pr-8"
+        uiControlClass="pl-9 pr-10"
         placeholder="Rechercher par code, libellé ou module..."
         [value]="searchQuery()"
         (input)="onSearchInput($event)"
@@ -20,7 +20,7 @@
       @if (searchQuery()) {
         <button
           type="button"
-          class="absolute right-2 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full text-ink-subtle hover:text-ink hover:bg-subtle inline-flex items-center justify-center border-0 bg-transparent cursor-pointer"
+          class="aemud-touch-target absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 sm:h-6 sm:w-6 rounded-full text-ink-subtle hover:text-ink hover:bg-subtle inline-flex items-center justify-center border-0 bg-transparent cursor-pointer"
           aria-label="Effacer la recherche"
           (click)="clearSearch()"
         >
@@ -33,7 +33,7 @@
       <button
         type="button"
         (click)="selectedModule.set('ALL')"
-        class="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer transition-colors whitespace-nowrap"
+        class="px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-semibold border cursor-pointer transition-colors whitespace-nowrap"
         [class]="
           selectedModule() === 'ALL'
             ? 'bg-brand text-white border-brand'
@@ -47,7 +47,7 @@
         <button
           type="button"
           (click)="selectedModule.set(mod)"
-          class="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer transition-colors whitespace-nowrap"
+          class="px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-semibold border cursor-pointer transition-colors whitespace-nowrap"
           [class]="
             selectedModule() === mod
               ? 'bg-brand text-white border-brand'

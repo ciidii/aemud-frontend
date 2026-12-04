@@ -64,7 +64,7 @@ export class UiDescriptionListComponent {
             <button
               type="button"
               (click)="copyValue()"
-              class="h-6 w-6 rounded inline-flex items-center justify-center text-ink-muted hover:text-brand hover:bg-subtle border-0 bg-transparent cursor-pointer shrink-0 transition-colors"
+              class="aemud-touch-target -my-2 -mr-2 sm:my-0 sm:mr-0 h-7 w-7 sm:h-6 sm:w-6 rounded inline-flex items-center justify-center text-ink-muted hover:text-brand hover:bg-subtle border-0 bg-transparent cursor-pointer shrink-0 transition-colors"
               [title]="'Copier : ' + displayValue()"
               [attr.aria-label]="'Copier ' + label()"
             >
@@ -93,7 +93,7 @@ export class UiDescriptionListComponent {
             <button
               type="button"
               (click)="copyValue()"
-              class="h-6 w-6 rounded inline-flex items-center justify-center text-ink-muted hover:text-brand hover:bg-subtle border-0 bg-transparent cursor-pointer shrink-0 transition-colors"
+              class="aemud-touch-target -my-2 -mr-2 sm:my-0 sm:mr-0 h-7 w-7 sm:h-6 sm:w-6 rounded inline-flex items-center justify-center text-ink-muted hover:text-brand hover:bg-subtle border-0 bg-transparent cursor-pointer shrink-0 transition-colors"
               [title]="'Copier : ' + displayValue()"
               [attr.aria-label]="'Copier ' + label()"
             >

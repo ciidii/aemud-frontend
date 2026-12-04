@@ -76,13 +76,13 @@
       }
 
       &:hover .logo-area,
-      &:focus-within .logo-area {
+      &:has(:focus-visible) .logo-area {
         opacity: 0;
         pointer-events: none;
       }
 
       &:hover .toggle-btn,
-      &:focus-within .toggle-btn {
+      &:has(:focus-visible) .toggle-btn {
         opacity: 1;
         pointer-events: auto;
       }
@@ -222,12 +222,12 @@
     }
 
     .logo-badge {
-      width: 34px;
-      height: 34px;
+      width: 40px;
+      height: 40px;
       border-radius: var(--aemud-radius-md);
       background-color: rgba(255, 255, 255, 0.94);
       border: 1px solid rgba(255, 255, 255, 0.25);
-      padding: 3px;
+      padding: 4px;
       display: none;
       align-items: center;
       justify-content: center;
@@ -257,7 +257,7 @@
     justify-content: center;
     flex-shrink: 0;
 
-    @media (min-width: 992px) {
+    @media (min-width: 1024px) {
       display: flex;
     }
 
@@ -273,8 +273,8 @@
     border: 1px solid rgba(255, 255, 255, 0.15);
     color: #dee2e6;
     cursor: pointer;
-    width: 34px;
-    height: 34px;
+    width: var(--aemud-touch-target-min);
+    height: var(--aemud-touch-target-min);
     border-radius: var(--aemud-radius-md);
     display: flex;
     align-items: center;
@@ -282,7 +282,7 @@
     flex-shrink: 0;
     transition: all 0.2s ease;
 
-    @media (min-width: 992px) {
+    @media (min-width: 1024px) {
       display: none;
     }
 
@@ -528,9 +528,9 @@
 }
 
 // -------------------------------------------------------------
-// RESPONSIVE STYLES & MOBILE DRAWER (< 992px)
+// RESPONSIVE STYLES & MOBILE DRAWER (< 1024px)
 // -------------------------------------------------------------
-@media (max-width: 991.98px) {
+@media (max-width: 1023.98px) {
   :host {
     height: auto;
     position: static;
@@ -614,7 +614,7 @@
       }
 
       .user-footer {
-        padding: 12px;
+        padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
         flex-direction: row;
         justify-content: space-between;
 
@@ -629,6 +629,10 @@
         }
       }
     }
+  }
+
+  .user-footer {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   }
 
   .nav-group .nav-link {

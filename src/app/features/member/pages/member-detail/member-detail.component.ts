@@ -1,3 +1,4 @@
+import {BreakpointObserver} from '@angular/cdk/layout';
 import {CurrencyPipe} from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -9,6 +10,7 @@ import {
   signal,
   ViewChild
 } from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
 import {
@@ -38,7 +40,7 @@ import {
   LucideUserPlus,
   LucideWallet,
 } from '@lucide/angular';
-import {filter, forkJoin, shareReplay, take} from 'rxjs';
+import {filter, forkJoin, map, shareReplay, take} from 'rxjs';
 import {BourseModel} from '../../../../core/models/bourse.model';
 import {FormSchema} from '../../../../core/models/form-schema.model';
 import {
@@ -72,9 +74,9 @@ import {
   UiButtonDirective,
   UiCalloutComponent,
   UiCardComponent,
+  UiControlDirective,
   UiDescriptionItemComponent,
   UiDescriptionListComponent,
-  UiDialogShellComponent,
   UiErrorStateComponent,
   UiFormFieldComponent,
   UiListComponent,
@@ -146,7 +148,7 @@ import {ReregisterModalComponent} from './reregister-modal/reregister-modal.comp
     UiButtonDirective,
     UiSkeletonComponent,
     UiErrorStateComponent,
-    UiDialogShellComponent,
+    UiControlDirective,
     UiModalComponent,
     UiFormFieldComponent,
     LucideArrowLeft,
@@ -189,6 +191,13 @@ export class MemberDetailComponent implements OnInit {
 
   readonly activeTab = signal<string>('profil');
   readonly isActionsDropdownOpen = signal(false);
+  readonly isMobileActionsModalOpen = signal(false);
+
+  private readonly breakpointObserver = inject(BreakpointObserver);
+  readonly isMobile = toSignal(
+    this.breakpointObserver.observe('(max-width: 767.98px)').pipe(map(state => state.matches)),
+    {initialValue: this.breakpointObserver.isMatched('(max-width: 767.98px)')}
+  );
 
   @ViewChild(DynamicFormComponent) editFullMemberForm?: DynamicFormComponent;
 
@@ -658,6 +667,8 @@ export class MemberDetailComponent implements OnInit {
   }
 
   toggleDeleteModal(): void {
+    this.isActionsDropdownOpen.set(false);
+    this.isMobileActionsModalOpen.set(false);
     this.isDeleteModalOpen.update(v => !v);
   }
 
@@ -674,6 +685,8 @@ export class MemberDetailComponent implements OnInit {
   }
 
   openExportModal(): void {
+    this.isActionsDropdownOpen.set(false);
+    this.isMobileActionsModalOpen.set(false);
     if (!this.memberId) return;
     this.isExportModalOpen.set(true);
   }
@@ -684,7 +697,16 @@ export class MemberDetailComponent implements OnInit {
 
   toggleActionsDropdown(event: Event): void {
     event.stopPropagation();
+    if (this.isMobile()) {
+      this.isActionsDropdownOpen.set(false);
+      this.isMobileActionsModalOpen.set(true);
+      return;
+    }
     this.isActionsDropdownOpen.update(v => !v);
+  }
+
+  closeMobileActionsModal(): void {
+    this.isMobileActionsModalOpen.set(false);
   }
 
   @HostListener('document:click')
@@ -1060,6 +1082,8 @@ export class MemberDetailComponent implements OnInit {
   }
 
   openChangeStatusModal(): void {
+    this.isActionsDropdownOpen.set(false);
+    this.isMobileActionsModalOpen.set(false);
     const current = this.member();
     if (current?.status) {
       this.selectedNewStatus.set(current.status);

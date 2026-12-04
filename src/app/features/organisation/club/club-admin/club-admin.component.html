@@ -12,7 +12,7 @@
         type="search"
         appUiControl
         size="sm"
-        uiControlClass="pl-9 pr-8"
+        uiControlClass="pl-9 pr-10"
         placeholder="Rechercher un club..."
         [value]="searchTerm()"
         (input)="onSearchInput($event)"
@@ -20,7 +20,7 @@
       @if (searchTerm()) {
         <button
           type="button"
-          class="absolute right-2 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full text-ink-subtle hover:text-ink hover:bg-subtle inline-flex items-center justify-center border-0 bg-transparent cursor-pointer"
+          class="aemud-touch-target absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 sm:h-6 sm:w-6 rounded-full text-ink-subtle hover:text-ink hover:bg-subtle inline-flex items-center justify-center border-0 bg-transparent cursor-pointer"
           aria-label="Effacer la recherche"
           (click)="clearSearch()"
         >
@@ -151,7 +151,7 @@
               @if (canReadMembers) {
                 <button
                   type="button"
-                  class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                  class="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 text-xs font-semibold text-brand hover:underline bg-transparent border-0 p-0 cursor-pointer"
                   (click)="openClubMembers(club)"
                 >
                   <span>Voir les membres</span>
@@ -170,72 +170,52 @@
 
 <!-- Modale Création / Édition Club -->
 @if (isModalOpen()) {
-  <div
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget ? closeClubModal() : null"
-    (keydown.escape)="closeClubModal()"
+  <app-ui-modal
+    [open]="true"
+    [title]="selectedClub() ? 'Modifier le club' : 'Ajouter un club'"
+    subtitle="Renseignez la dénomination officielle du club."
+    size="sm"
+    (closed)="closeClubModal()"
   >
-    <div class="w-full md:max-w-[460px]">
-      <app-ui-dialog-shell
-        [title]="selectedClub() ? 'Modifier le club' : 'Ajouter un club'"
-        subtitle="Renseignez la dénomination officielle du club."
-        [closable]="true"
-        (closed)="closeClubModal()"
-      >
-        <app-club-form
-          [club]="selectedClub()"
-          [existingClubs]="clubs()"
-          [serverError]="modalServerError()"
-          [isSaving]="isSaving()"
-          (save)="onSaveClub($event)"
-          (closeModal)="closeClubModal()"
-        />
-      </app-ui-dialog-shell>
-    </div>
-  </div>
+    <app-club-form
+      [club]="selectedClub()"
+      [existingClubs]="clubs()"
+      [serverError]="modalServerError()"
+      [isSaving]="isSaving()"
+      (save)="onSaveClub($event)"
+      (closeModal)="closeClubModal()"
+    />
+  </app-ui-modal>
 }
 
 <!-- Modale Confirmation Suppression -->
 @if (isConfirmOpen()) {
-  <div
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget ? closeDeleteConfirm() : null"
-    (keydown.escape)="closeDeleteConfirm()"
+  <app-ui-modal
+    [open]="true"
+    title="Supprimer le club"
+    subtitle="Cette action est irréversible."
+    size="sm"
+    (closed)="closeDeleteConfirm()"
   >
-    <div class="w-full md:max-w-[440px]">
-      <app-ui-dialog-shell
-        title="Supprimer le club"
-        subtitle="Cette action est irréversible."
-        [closable]="true"
-        (closed)="closeDeleteConfirm()"
-      >
-        <p class="text-sm text-ink-muted m-0 leading-relaxed">
-          Confirmez-vous la suppression du club
-          <strong class="text-ink">{{ selectedClub()?.name }}</strong> ?
-        </p>
+    <p class="text-sm text-ink-muted m-0 leading-relaxed">
+      Confirmez-vous la suppression du club
+      <strong class="text-ink">{{ selectedClub()?.name }}</strong> ?
+    </p>
 
-        <ng-container dialog-footer>
-          <button type="button" appUiButton variant="secondary" size="sm" (click)="closeDeleteConfirm()">
-            Annuler
-          </button>
-          <button
-            type="button"
-            appUiButton
-            variant="danger"
-            size="sm"
-            [loading]="isDeleting()"
-            (click)="onDeleteClub()"
-          >
-            Supprimer
-          </button>
-        </ng-container>
-      </app-ui-dialog-shell>
-    </div>
-  </div>
+    <ng-container modal-footer>
+      <button type="button" appUiButton variant="secondary" size="md" (click)="closeDeleteConfirm()">
+        Annuler
+      </button>
+      <button
+        type="button"
+        appUiButton
+        variant="danger"
+        size="md"
+        [loading]="isDeleting()"
+        (click)="onDeleteClub()"
+      >
+        Supprimer
+      </button>
+    </ng-container>
+  </app-ui-modal>
 }

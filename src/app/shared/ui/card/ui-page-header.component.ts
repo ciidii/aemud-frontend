@@ -62,7 +62,7 @@ export type UiPageHeaderVariant = 'default' | 'compact';
         </div>
       }
 
-      <div class="flex flex-col gap-2.5 @md:flex-row @md:items-center @md:justify-between">
+      <div class="flex flex-col gap-2.5 @lg:flex-row @lg:items-center @lg:justify-between">
         <div class="min-w-0">
           @if (eyebrow() && !backLink() && variant() === 'default') {
             <p class="text-[11px] font-bold uppercase tracking-wider text-brand m-0 mb-1">
@@ -70,12 +70,12 @@ export type UiPageHeaderVariant = 'default' | 'compact';
             </p>
           }
 
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <h1
               class="font-display font-bold tracking-tight text-ink leading-tight m-0"
-              [class.text-[22px]]="variant() === 'default'"
+              [class.text-[20px]]="variant() === 'default'"
               [class.@md:text-[28px]]="variant() === 'default'"
-              [class.text-[18px]]="variant() === 'compact'"
+              [class.text-[17px]]="variant() === 'compact'"
               [class.@md:text-[22px]]="variant() === 'compact'"
             >
               {{ title() }}
@@ -96,13 +96,13 @@ export type UiPageHeaderVariant = 'default' | 'compact';
           </div>
 
           @if (subtitle() && variant() === 'default') {
-            <p class="text-sm text-ink-muted leading-relaxed mt-1.5 mb-0">
+            <p class="text-xs @md:text-sm text-ink-muted leading-relaxed mt-1 sm:mt-1.5 mb-0">
               {{ subtitle() }}
             </p>
           }
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 shrink-0 empty:hidden">
+        <div class="flex flex-wrap items-center justify-end gap-2 w-full @lg:w-auto @lg:ml-auto shrink-0 empty:hidden">
           <ng-content select="[actions]" />
         </div>
       </div>

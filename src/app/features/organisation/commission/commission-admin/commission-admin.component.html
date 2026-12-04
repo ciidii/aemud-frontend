@@ -12,7 +12,7 @@
         type="search"
         appUiControl
         size="sm"
-        uiControlClass="pl-9 pr-8"
+        uiControlClass="pl-9 pr-10"
         placeholder="Rechercher une commission..."
         [value]="searchTerm()"
         (input)="onSearchInput($event)"
@@ -20,7 +20,7 @@
       @if (searchTerm()) {
         <button
           type="button"
-          class="absolute right-2 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full text-ink-subtle hover:text-ink hover:bg-subtle inline-flex items-center justify-center border-0 bg-transparent cursor-pointer"
+          class="aemud-touch-target absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 sm:h-6 sm:w-6 rounded-full text-ink-subtle hover:text-ink hover:bg-subtle inline-flex items-center justify-center border-0 bg-transparent cursor-pointer"
           aria-label="Effacer la recherche"
           (click)="clearSearch()"
         >
@@ -33,12 +33,12 @@
       <div
         role="group"
         aria-label="Filtrer par mode de recrutement"
-        class="inline-flex items-center rounded-lg border border-line bg-subtle/60 p-0.5 gap-0.5"
+        class="inline-flex flex-wrap items-center rounded-lg border border-line bg-subtle/60 p-0.5 gap-0.5"
       >
         @for (opt of accessModeOptions; track opt.value) {
           <button
             type="button"
-            class="px-2.5 py-1 rounded-md text-xs font-medium border-0 transition-colors cursor-pointer whitespace-nowrap"
+            class="min-h-[44px] sm:min-h-0 px-3 py-2 sm:px-2.5 sm:py-1 rounded-md text-xs font-medium border-0 transition-colors cursor-pointer whitespace-nowrap"
             [class]="
               accessModeFilter() === opt.value
                 ? 'bg-surface text-ink shadow-ds-xs font-semibold'
@@ -214,7 +214,7 @@
               @if (canReadMembers) {
                 <button
                   type="button"
-                  class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                  class="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 text-xs font-semibold text-brand hover:underline bg-transparent border-0 p-0 cursor-pointer"
                   (click)="openCommissionMembers(commission)"
                 >
                   <span>Voir les membres</span>
@@ -233,78 +233,58 @@
 
 <!-- Modale Création / Édition Commission -->
 @if (isModalOpen()) {
-  <div
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget ? closeCommissionModal() : null"
-    (keydown.escape)="closeCommissionModal()"
+  <app-ui-modal
+    [open]="true"
+    [title]="selectedCommission() ? 'Modifier la commission' : 'Ajouter une commission'"
+    subtitle="Renseignez la dénomination et les paramètres de la commission."
+    size="md"
+    (closed)="closeCommissionModal()"
   >
-    <div class="w-full md:max-w-[500px]">
-      <app-ui-dialog-shell
-        [title]="selectedCommission() ? 'Modifier la commission' : 'Ajouter une commission'"
-        subtitle="Renseignez la dénomination et les paramètres de la commission."
-        [closable]="true"
-        (closed)="closeCommissionModal()"
-      >
-        <app-commission-form
-          [commission]="selectedCommission()"
-          [existingCommissions]="commissions()"
-          [serverError]="modalServerError()"
-          [isSaving]="isSaving()"
-          (save)="onSaveCommission($event)"
-          (closeModal)="closeCommissionModal()"
-        />
-      </app-ui-dialog-shell>
-    </div>
-  </div>
+    <app-commission-form
+      [commission]="selectedCommission()"
+      [existingCommissions]="commissions()"
+      [serverError]="modalServerError()"
+      [isSaving]="isSaving()"
+      (save)="onSaveCommission($event)"
+      (closeModal)="closeCommissionModal()"
+    />
+  </app-ui-modal>
 }
 
 <!-- Modale Confirmation Suppression -->
 @if (isConfirmOpen()) {
-  <div
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget ? closeDeleteConfirm() : null"
-    (keydown.escape)="closeDeleteConfirm()"
+  <app-ui-modal
+    [open]="true"
+    title="Supprimer la commission"
+    subtitle="Cette action est irréversible."
+    size="sm"
+    (closed)="closeDeleteConfirm()"
   >
-    <div class="w-full md:max-w-[440px]">
-      <app-ui-dialog-shell
-        title="Supprimer la commission"
-        subtitle="Cette action est irréversible."
-        [closable]="true"
-        (closed)="closeDeleteConfirm()"
-      >
-        <p class="text-sm text-ink-muted m-0 leading-relaxed">
-          Confirmez-vous la suppression de la commission
-          <strong class="text-ink">{{ selectedCommission()?.name }}</strong> ?
-        </p>
+    <p class="text-sm text-ink-muted m-0 leading-relaxed">
+      Confirmez-vous la suppression de la commission
+      <strong class="text-ink">{{ selectedCommission()?.name }}</strong> ?
+    </p>
 
-        <ng-container dialog-footer>
-          <button
-            type="button"
-            appUiButton
-            variant="secondary"
-            size="sm"
-            (click)="closeDeleteConfirm()"
-          >
-            Annuler
-          </button>
-          <button
-            type="button"
-            appUiButton
-            variant="danger"
-            size="sm"
-            [loading]="isDeleting()"
-            (click)="onDeleteCommission()"
-          >
-            Supprimer
-          </button>
-        </ng-container>
-      </app-ui-dialog-shell>
-    </div>
-  </div>
+    <ng-container modal-footer>
+      <button
+        type="button"
+        appUiButton
+        variant="secondary"
+        size="md"
+        (click)="closeDeleteConfirm()"
+      >
+        Annuler
+      </button>
+      <button
+        type="button"
+        appUiButton
+        variant="danger"
+        size="md"
+        [loading]="isDeleting()"
+        (click)="onDeleteCommission()"
+      >
+        Supprimer
+      </button>
+    </ng-container>
+  </app-ui-modal>
 }

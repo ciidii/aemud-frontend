@@ -1,4 +1,4 @@
-<div [formGroup]="formGroup">
+<div [formGroup]="formGroup" class="@container">
   <app-ui-form-field
     [label]="field.label"
     [htmlFor]="field.key"
@@ -79,7 +79,7 @@
       }
 
       @case ('RADIO') {
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-1 @sm:grid-cols-2 gap-2.5">
           @for (opt of displayOptions; track opt.value) {
             <app-ui-choice-card
               [title]="opt.label"
@@ -91,12 +91,12 @@
       }
 
       @case ('MULTI_SELECT') {
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div class="grid grid-cols-1 @sm:grid-cols-2 gap-2">
           @for (opt of displayOptions; track opt.value; let i = $index) {
             @let selected = isMultiSelectOptionSelected(opt.value);
             <label
               [for]="field.key + '_multi_' + i"
-              class="rounded-md border px-3 py-2.5 flex items-center gap-2.5 cursor-pointer transition-colors m-0"
+              class="rounded-md border px-3 py-2.5 min-h-[44px] flex items-center gap-2.5 cursor-pointer transition-colors m-0"
               [class.border-brand]="selected"
               [class.bg-brand-soft/60]="selected"
               [class.border-line]="!selected"
@@ -111,7 +111,7 @@
                 (change)="toggleMultiSelectOption(opt.value, $event)"
               />
               <span
-                class="h-4 w-4 rounded border inline-flex items-center justify-center shrink-0 transition-colors"
+                class="h-5 w-5 sm:h-4 sm:w-4 rounded border inline-flex items-center justify-center shrink-0 transition-colors"
                 [class.bg-brand]="selected"
                 [class.border-brand]="selected"
                 [class.text-white]="selected"
@@ -123,7 +123,7 @@
                   <svg lucideCheck [size]="11" [strokeWidth]="3" />
                 }
               </span>
-              <span class="text-sm font-medium text-ink truncate">{{ opt.label }}</span>
+              <span class="text-sm font-medium text-ink leading-snug break-words">{{ opt.label }}</span>
             </label>
           }
         </div>

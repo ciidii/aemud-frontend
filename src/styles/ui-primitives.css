@@ -72,10 +72,18 @@
   border-radius: var(--aemud-radius-md);
 }
 
-@media (pointer: coarse) {
-  .aemud-btn--sm,
+@media (max-width: 767.98px), (pointer: coarse) {
+  .aemud-btn--sm {
+    min-height: 36px;
+    height: auto;
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+
   .aemud-btn--md {
     min-height: var(--aemud-touch-target-min);
+    padding: 0 14px;
+    font-size: 13.5px;
   }
 
   .aemud-btn--icon {
@@ -367,6 +375,28 @@ select.aemud-control {
 
 .aemud-control[data-state="pending"] {
   border-color: var(--aemud-action-primary);
+}
+
+@media (max-width: 767.98px), (pointer: coarse) {
+  .aemud-control,
+  .aemud-control--sm {
+    font-size: 16px;
+  }
+
+  .aemud-control--sm {
+    min-height: var(--aemud-touch-target-min);
+  }
+
+  .aemud-touch-target {
+    min-width: var(--aemud-touch-target-min);
+    min-height: var(--aemud-touch-target-min);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .aemud-dialog-footer-safe {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* =========================================================

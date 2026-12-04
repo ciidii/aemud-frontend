@@ -9,7 +9,7 @@
       <app-ui-badge variant="brand" [dot]="true">{{ activeScopeLabel() }}</app-ui-badge>
     </ng-container>
 
-    <div actions class="flex flex-wrap items-center gap-2 w-full @md:w-auto">
+    <div actions class="flex flex-wrap items-center justify-end gap-2">
       @if (canAccessMembers()) {
         <button
           type="button"
@@ -293,21 +293,22 @@
       <app-ui-form-field label="Montant reçu (FCFA)" [required]="true" htmlFor="quickFeeAmount">
         <input
           id="quickFeeAmount"
+          appUiControl
           type="number"
           min="100"
           step="100"
           [ngModel]="feeAmount()"
           (ngModelChange)="onFeeAmountChange($event)"
-          class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface font-mono text-sm font-bold text-ink focus:outline-none focus:border-brand"
+          class="font-mono font-bold"
         />
       </app-ui-form-field>
 
       <app-ui-form-field label="Mode de règlement" [required]="true" htmlFor="quickFeeMethod">
         <select
           id="quickFeeMethod"
+          appUiControl
           [ngModel]="feePaymentMethod()"
           (ngModelChange)="feePaymentMethod.set($event)"
-          class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
         >
           <option value="CASH">Espèces (Cash)</option>
           <option value="WAVE_MONEY">Wave</option>
@@ -319,11 +320,11 @@
       <app-ui-form-field label="Référence / Note (optionnel)" htmlFor="quickFeeNotes">
         <input
           id="quickFeeNotes"
+          appUiControl
           type="text"
           [ngModel]="feeNotes()"
           (ngModelChange)="feeNotes.set($event)"
           placeholder="Ex: Reçu carnet ou réf transfert..."
-          class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
         />
       </app-ui-form-field>
 
@@ -333,14 +334,14 @@
     </div>
 
     <ng-container modal-footer>
-      <button type="button" appUiButton variant="secondary" size="sm" (click)="closeQuickPayModal()">
+      <button type="button" appUiButton variant="secondary" size="md" (click)="closeQuickPayModal()">
         Annuler
       </button>
       <button
         type="button"
         appUiButton
         variant="primary"
-        size="sm"
+        size="md"
         [loading]="isSubmittingFee()"
         [disabled]="isSubmittingFee()"
         (click)="submitQuickPay()"

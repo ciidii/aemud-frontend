@@ -31,7 +31,7 @@
         }
       </ng-container>
 
-      <div actions class="flex flex-wrap items-center gap-2 w-full @md:w-auto">
+      <div actions class="flex flex-wrap items-center justify-end gap-2">
         @if (canManageStatus() && !isSelfProfile()) {
           <button
             type="button"
@@ -206,6 +206,7 @@
                     <app-ui-list-row
                       [title]="getRoleLabel(role)"
                       [subtitle]="getRoleDescription(role)"
+                      [wrapSubtitle]="true"
                     >
                       <span
                         row-leading
@@ -345,7 +346,7 @@
                   <button
                     type="button"
                     (click)="selectedPermissionModule.set('ALL')"
-                    class="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
+                    class="px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-semibold border cursor-pointer transition-colors"
                     [class]="
                       selectedPermissionModule() === 'ALL'
                         ? 'bg-brand text-white border-brand'
@@ -358,7 +359,7 @@
                     <button
                       type="button"
                       (click)="selectedPermissionModule.set(mod)"
-                      class="px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
+                      class="px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-semibold border cursor-pointer transition-colors"
                       [class]="
                         selectedPermissionModule() === mod
                           ? 'bg-brand text-white border-brand'
@@ -462,7 +463,7 @@
 
                               @if (canEditOverrides(u)) {
                                 <div
-                                  class="inline-flex rounded-md border border-line bg-subtle p-0.5 gap-0.5"
+                                  class="w-full sm:w-auto inline-flex rounded-md border border-line bg-subtle p-1 sm:p-0.5 gap-1 sm:gap-0.5 [&>button]:flex-1 sm:[&>button]:flex-initial"
                                   role="group"
                                   [attr.aria-label]="'Surcharge pour ' + perm.label"
                                 >
@@ -470,7 +471,7 @@
                                     type="button"
                                     [disabled]="!editable || isSavingOverrides()"
                                     (click)="setOverrideEffect(perm.code, null)"
-                                    class="px-2 py-1 rounded text-[11px] font-semibold border-0 cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+                                    class="min-h-[44px] sm:min-h-0 px-2.5 py-2 sm:px-2 sm:py-1 rounded text-xs sm:text-[11px] font-semibold border-0 cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
                                     [class.bg-surface]="override === null"
                                     [class.text-ink]="override === null"
                                     [class.shadow-xs]="override === null"
@@ -484,7 +485,7 @@
                                     type="button"
                                     [disabled]="!editable || isSavingOverrides()"
                                     (click)="setOverrideEffect(perm.code, 'GRANT')"
-                                    class="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold border-0 cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+                                    class="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-0 px-2.5 py-2 sm:px-2 sm:py-1 rounded text-xs sm:text-[11px] font-semibold border-0 cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
                                     [class.bg-success-600]="override === 'GRANT'"
                                     [class.text-white]="override === 'GRANT'"
                                     [class.bg-transparent]="override !== 'GRANT'"
@@ -498,7 +499,7 @@
                                     type="button"
                                     [disabled]="!editable || isSavingOverrides()"
                                     (click)="setOverrideEffect(perm.code, 'DENY')"
-                                    class="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold border-0 cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+                                    class="inline-flex items-center justify-center gap-1 min-h-[44px] sm:min-h-0 px-2.5 py-2 sm:px-2 sm:py-1 rounded text-xs sm:text-[11px] font-semibold border-0 cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
                                     [class.bg-danger-600]="override === 'DENY'"
                                     [class.text-white]="override === 'DENY'"
                                     [class.bg-transparent]="override !== 'DENY'"
@@ -688,135 +689,115 @@
 
 <!-- Modale / Bottom Sheet : Changement de mot de passe -->
 @if (showPasswordModal()) {
-  <div
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget ? closePasswordModal() : null"
-    (keydown.escape)="closePasswordModal()"
+  <app-ui-modal
+    [open]="true"
+    title="Changer le mot de passe"
+    subtitle="Sécurisez ce compte avec un nouveau mot de passe."
+    size="sm"
+    (closed)="closePasswordModal()"
   >
-    <div class="w-full md:max-w-[460px]">
-      <app-ui-dialog-shell
-        title="Changer le mot de passe"
-        subtitle="Sécurisez ce compte avec un nouveau mot de passe."
-        [closable]="true"
-        (closed)="closePasswordModal()"
+    <form [formGroup]="passwordForm" (ngSubmit)="submitPasswordChange()" class="flex flex-col gap-4">
+      @let oldErr = getPasswordFieldError('oldPassword', 'Ancien mot de passe');
+      <app-ui-form-field
+        label="Ancien mot de passe"
+        htmlFor="oldPassword"
+        [required]="true"
+        [error]="oldErr"
       >
-        <form [formGroup]="passwordForm" (ngSubmit)="submitPasswordChange()" class="flex flex-col gap-4">
-          @let oldErr = getPasswordFieldError('oldPassword', 'Ancien mot de passe');
-          <app-ui-form-field
-            label="Ancien mot de passe"
-            htmlFor="oldPassword"
-            [required]="true"
-            [error]="oldErr"
-          >
-            <input
-              id="oldPassword"
-              type="password"
-              formControlName="oldPassword"
-              [class.border-danger]="!!oldErr"
-              [attr.aria-invalid]="!!oldErr"
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-            />
-          </app-ui-form-field>
+        <input
+          id="oldPassword"
+          appUiControl
+          type="password"
+          formControlName="oldPassword"
+          [attr.data-state]="oldErr ? 'invalid' : null"
+          [attr.aria-invalid]="!!oldErr"
+        />
+      </app-ui-form-field>
 
-          @let pwdErr = getPasswordFieldError('password', 'Nouveau mot de passe');
-          <app-ui-form-field
-            label="Nouveau mot de passe"
-            htmlFor="password"
-            [required]="true"
-            [error]="pwdErr"
-          >
-            <input
-              id="password"
-              type="password"
-              formControlName="password"
-              placeholder="Minimum 8 caractères"
-              [class.border-danger]="!!pwdErr"
-              [attr.aria-invalid]="!!pwdErr"
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-            />
-          </app-ui-form-field>
+      @let pwdErr = getPasswordFieldError('password', 'Nouveau mot de passe');
+      <app-ui-form-field
+        label="Nouveau mot de passe"
+        htmlFor="password"
+        [required]="true"
+        [error]="pwdErr"
+      >
+        <input
+          id="password"
+          appUiControl
+          type="password"
+          formControlName="password"
+          placeholder="Minimum 8 caractères"
+          [attr.data-state]="pwdErr ? 'invalid' : null"
+          [attr.aria-invalid]="!!pwdErr"
+        />
+      </app-ui-form-field>
 
-          @let confirmErr = getPasswordFieldError('confirmPassword', 'Confirmation du mot de passe');
-          <app-ui-form-field
-            label="Confirmer le mot de passe"
-            htmlFor="confirmPassword"
-            [required]="true"
-            [error]="confirmErr"
-          >
-            <input
-              id="confirmPassword"
-              type="password"
-              formControlName="confirmPassword"
-              [class.border-danger]="!!confirmErr"
-              [attr.aria-invalid]="!!confirmErr"
-              class="w-full h-11 px-3 rounded-md border border-line-strong bg-surface text-sm text-ink focus:outline-none focus:border-brand"
-            />
-          </app-ui-form-field>
-        </form>
+      @let confirmErr = getPasswordFieldError('confirmPassword', 'Confirmation du mot de passe');
+      <app-ui-form-field
+        label="Confirmer le mot de passe"
+        htmlFor="confirmPassword"
+        [required]="true"
+        [error]="confirmErr"
+      >
+        <input
+          id="confirmPassword"
+          appUiControl
+          type="password"
+          formControlName="confirmPassword"
+          [attr.data-state]="confirmErr ? 'invalid' : null"
+          [attr.aria-invalid]="!!confirmErr"
+        />
+      </app-ui-form-field>
+    </form>
 
-        <ng-container dialog-footer>
-          <button type="button" appUiButton variant="secondary" size="sm" (click)="closePasswordModal()">
-            Annuler
-          </button>
-          <button
-            type="button"
-            appUiButton
-            variant="primary"
-            size="sm"
-            [loading]="passwordLoading()"
-            [disabled]="passwordLoading()"
-            (click)="submitPasswordChange()"
-          >
-            <svg lucideCheck [size]="14" />
-            <span>Enregistrer</span>
-          </button>
-        </ng-container>
-      </app-ui-dialog-shell>
-    </div>
-  </div>
+    <ng-container modal-footer>
+      <button type="button" appUiButton variant="secondary" size="md" (click)="closePasswordModal()">
+        Annuler
+      </button>
+      <button
+        type="button"
+        appUiButton
+        variant="primary"
+        size="md"
+        [loading]="passwordLoading()"
+        [disabled]="passwordLoading()"
+        (click)="submitPasswordChange()"
+      >
+        <svg lucideCheck [size]="14" />
+        <span>Enregistrer</span>
+      </button>
+    </ng-container>
+  </app-ui-modal>
 }
 
 <!-- Modale Confirmation Suppression Utilisateur -->
 @if (showDeleteModal()) {
-  <div
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-    class="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm md:p-4"
-    (click)="$event.target === $event.currentTarget ? closeDeleteModal() : null"
-    (keydown.escape)="closeDeleteModal()"
+  <app-ui-modal
+    [open]="true"
+    title="Supprimer l'utilisateur"
+    subtitle="Cette action est irréversible."
+    size="sm"
+    (closed)="closeDeleteModal()"
   >
-    <div class="w-full md:max-w-[440px]">
-      <app-ui-dialog-shell
-        title="Supprimer l'utilisateur"
-        subtitle="Cette action est irréversible."
-        [closable]="true"
-        (closed)="closeDeleteModal()"
-      >
-        <p class="text-sm text-ink-muted m-0 leading-relaxed">
-          Confirmez-vous la suppression définitive du compte
-          <strong class="text-ink">{{ user()?.memberFullName || user()?.username }}</strong> ?
-        </p>
+    <p class="text-sm text-ink-muted m-0 leading-relaxed">
+      Confirmez-vous la suppression définitive du compte
+      <strong class="text-ink">{{ user()?.memberFullName || user()?.username }}</strong> ?
+    </p>
 
-        <ng-container dialog-footer>
-          <button type="button" appUiButton variant="secondary" size="sm" (click)="closeDeleteModal()">
-            Annuler
-          </button>
-          <button
-            type="button"
-            appUiButton
-            variant="danger"
-            size="sm"
-            [loading]="isDeleting()"
-            (click)="confirmDelete()"
-          >
-            Supprimer
-          </button>
-        </ng-container>
-      </app-ui-dialog-shell>
-    </div>
-  </div>
+    <ng-container modal-footer>
+      <button type="button" appUiButton variant="secondary" size="md" (click)="closeDeleteModal()">
+        Annuler
+      </button>
+      <button
+        type="button"
+        appUiButton
+        variant="danger"
+        size="md"
+        [loading]="isDeleting()"
+        (click)="confirmDelete()"
+      >
+        Supprimer
+      </button>
+    </ng-container>
+  </app-ui-modal>
 }

@@ -76,7 +76,7 @@
                 [disabled]="!canUpdate()"
                 [ngModel]="initialRegistrationFee()"
                 (ngModelChange)="onInitialFeeChange($event)"
-                class="rounded-r-none border-r-0 font-mono font-bold text-brand"
+                class="!rounded-r-none !border-r-0 font-mono font-bold text-brand"
               />
               <span class="px-3 inline-flex items-center rounded-r-md border border-line-strong bg-subtle text-xs font-mono font-bold text-ink-muted">
                 FCFA
@@ -104,7 +104,7 @@
                 [disabled]="!canUpdate()"
                 [ngModel]="reregistrationFee()"
                 (ngModelChange)="onReregistrationFeeChange($event)"
-                class="rounded-r-none border-r-0 font-mono font-bold text-brand"
+                class="!rounded-r-none !border-r-0 font-mono font-bold text-brand"
               />
               <span class="px-3 inline-flex items-center rounded-r-md border border-line-strong bg-subtle text-xs font-mono font-bold text-ink-muted">
                 FCFA
@@ -196,7 +196,7 @@
     </app-ui-section>
 
     @if (canUpdate()) {
-      <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-line">
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-line [&>button]:flex-1 sm:[&>button]:flex-initial">
         @if (hasUnsavedChanges()) {
           <button type="button" appUiButton variant="secondary" size="md" (click)="discardChanges()">
             <svg lucideRotateCcw [size]="15" />

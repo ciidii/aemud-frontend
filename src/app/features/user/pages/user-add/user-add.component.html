@@ -209,7 +209,7 @@
     <!-- Zone 5 : Barre d'actions collante -->
     <div
       page-footer
-      class="sticky bottom-[72px] lg:bottom-4 z-20 rounded-lg border border-line bg-surface/95 backdrop-blur px-4 py-3 shadow-ds-md flex items-center justify-end gap-2.5"
+      class="sticky bottom-[calc(72px+env(safe-area-inset-bottom,0px))] lg:bottom-4 z-20 rounded-lg border border-line bg-surface/95 backdrop-blur px-4 py-3 shadow-ds-md flex flex-wrap items-center justify-end gap-2.5 [&>button]:flex-1 sm:[&>button]:flex-initial"
     >
       <button type="button" appUiButton variant="secondary" size="md" (click)="onCancel()">
         Annuler

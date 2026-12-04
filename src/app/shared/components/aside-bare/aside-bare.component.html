@@ -31,7 +31,7 @@
     <!-- Desktop Collapse / Expand Button (single control) -->
     <button
       type="button"
-      (click)="toggleCollapse()"
+      (click)="toggleCollapse($event)"
       class="toggle-btn"
       [title]="(isOpen$ | async) ? 'Réduire la barre latérale' : 'Développer la barre latérale'"
       [attr.aria-label]="(isOpen$ | async) ? 'Réduire la barre latérale' : 'Développer la barre latérale'"
@@ -57,74 +57,38 @@
 
   <!-- 2. Navigation Simplifiée (2 groupes clairs) -->
   <nav class="nav-scroll" aria-label="Navigation principale">
-    <div class="nav-group">
-      <span class="group-title">Gestion</span>
-      <ul class="nav-items">
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/accueil" routerLinkActive="active" (click)="onNavItemClick()">
-            <svg lucideHome [size]="17" class="nav-icon" />
-            <span class="nav-text">Accueil</span>
-            <span class="tooltip-text">Accueil</span>
-          </a>
-        </li>
-        @if (canAccessMembers()) {
-          <li class="nav-item">
-            <a class="nav-link" routerLink="/members" routerLinkActive="active" (click)="onNavItemClick()">
-              <svg lucideUsers [size]="17" class="nav-icon" />
-              <span class="nav-text">Membres</span>
-              <span class="tooltip-text">Membres</span>
-            </a>
-          </li>
-        }
-        @if (!canAccessMembers() && canCreateMember()) {
-          <li class="nav-item">
-            <a class="nav-link" routerLink="/members/register-form" routerLinkActive="active" (click)="onNavItemClick()">
-              <svg lucideUserPlus [size]="17" class="nav-icon" />
-              <span class="nav-text">Enrôlement</span>
-              <span class="tooltip-text">Enrôlement</span>
-            </a>
-          </li>
-        }
-        @if (canAccessMandates()) {
-          <li class="nav-item">
-            <a class="nav-link" routerLink="/mandats" routerLinkActive="active" (click)="onNavItemClick()">
-              <svg lucideAward [size]="17" class="nav-icon" />
-              <span class="nav-text">Mandats</span>
-              <span class="tooltip-text">Mandats</span>
-            </a>
-          </li>
-        }
-        @if (canAccessOrganisation()) {
-          <li class="nav-item">
-            <a class="nav-link" routerLink="/organisation" routerLinkActive="active" (click)="onNavItemClick()">
-              <svg lucideGitBranch [size]="17" class="nav-icon" />
-              <span class="nav-text">Organisation</span>
-              <span class="tooltip-text">Organisation</span>
-            </a>
-          </li>
-        }
-      </ul>
-    </div>
-
-    @if (showAdminGroup()) {
+    @for (group of navGroups(); track group.id) {
       <div class="nav-group">
-        <span class="group-title">Administration</span>
+        <span class="group-title">{{ group.title }}</span>
         <ul class="nav-items">
-          @if (canAccessIam()) {
+          @for (item of group.items; track item.id) {
             <li class="nav-item">
-              <a class="nav-link" routerLink="/users" routerLinkActive="active" (click)="onNavItemClick()">
-                <svg lucideShield [size]="17" class="nav-icon" />
-                <span class="nav-text">Utilisateurs & Accès</span>
-                <span class="tooltip-text">Utilisateurs & Accès</span>
-              </a>
-            </li>
-          }
-          @if (canAccessConfigurations()) {
-            <li class="nav-item">
-              <a class="nav-link" routerLink="/configurations" routerLinkActive="active" (click)="onNavItemClick()">
-                <svg lucideSlidersHorizontal [size]="17" class="nav-icon" />
-                <span class="nav-text">Paramétrage</span>
-                <span class="tooltip-text">Paramétrage</span>
+              <a class="nav-link" [routerLink]="item.route" routerLinkActive="active" (click)="onNavItemClick()">
+                @switch (item.id) {
+                  @case ('home') {
+                    <svg lucideHome [size]="17" class="nav-icon" />
+                  }
+                  @case ('members') {
+                    <svg lucideUsers [size]="17" class="nav-icon" />
+                  }
+                  @case ('enroll') {
+                    <svg lucideUserPlus [size]="17" class="nav-icon" />
+                  }
+                  @case ('mandates') {
+                    <svg lucideAward [size]="17" class="nav-icon" />
+                  }
+                  @case ('organisation') {
+                    <svg lucideGitBranch [size]="17" class="nav-icon" />
+                  }
+                  @case ('users') {
+                    <svg lucideShield [size]="17" class="nav-icon" />
+                  }
+                  @case ('configurations') {
+                    <svg lucideSlidersHorizontal [size]="17" class="nav-icon" />
+                  }
+                }
+                <span class="nav-text">{{ item.label }}</span>
+                <span class="tooltip-text">{{ item.label }}</span>
               </a>
             </li>
           }

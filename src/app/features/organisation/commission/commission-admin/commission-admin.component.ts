@@ -26,7 +26,7 @@ import {ToastService} from '../../../../core/services/toast.service';
 import {UiBadgeComponent} from '../../../../shared/ui/badge/ui-badge.component';
 import {UiButtonDirective} from '../../../../shared/ui/button/ui-button.directive';
 import {UiCardComponent} from '../../../../shared/ui/card/ui-card.component';
-import {UiDialogShellComponent} from '../../../../shared/ui/dialog/ui-dialog-shell.component';
+import {UiModalComponent} from '../../../../shared/ui/dialog/ui-modal.component';
 import {UiControlDirective} from '../../../../shared/ui/form-field/ui-control.directive';
 import {UiToolbarComponent} from '../../../../shared/ui/page-shell/ui-toolbar.component';
 import {UiSkeletonComponent} from '../../../../shared/ui/skeleton/ui-skeleton.component';
@@ -45,7 +45,7 @@ type AccessModeFilter = 'ALL' | CommissionAccessMode;
     UiButtonDirective,
     UiCardComponent,
     UiControlDirective,
-    UiDialogShellComponent,
+    UiModalComponent,
     UiToolbarComponent,
     UiSkeletonComponent,
     UiEmptyStateComponent,

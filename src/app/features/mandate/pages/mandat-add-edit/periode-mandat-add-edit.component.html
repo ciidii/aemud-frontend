@@ -20,7 +20,7 @@
       </app-ui-badge>
     </ng-container>
 
-    <div actions class="hidden @md:flex items-center gap-2">
+    <div actions class="hidden @lg:flex items-center justify-end gap-2">
       <button type="button" appUiButton variant="secondary" size="sm" (click)="goBack()">
         Annuler
       </button>
@@ -263,18 +263,19 @@
                 @for (item of phaseSummaries(); track item.control) {
                   @let isSel = effectiveSelectedPhaseIndex() === item.index;
                   <div
-                    role="button"
-                    tabindex="0"
-                    (click)="selectedPhaseIndex.set(item.index)"
-                    (keydown.enter)="selectedPhaseIndex.set(item.index)"
-                    class="rounded-lg border p-3 transition-all cursor-pointer flex items-center justify-between gap-2"
+                    class="rounded-lg border p-2.5 sm:p-3 transition-all flex items-center justify-between gap-2"
                     [class.border-brand]="isSel && !item.hasIssue"
                     [class.bg-brand-soft]="isSel && !item.hasIssue"
                     [class.border-danger-500]="item.hasIssue"
                     [class.border-line]="!isSel && !item.hasIssue"
                     [class.bg-surface]="!isSel"
                   >
-                    <div class="min-w-0 flex-1">
+                    <button
+                      type="button"
+                      (click)="selectPhaseAndScroll(item.index)"
+                      [attr.aria-pressed]="isSel"
+                      class="min-w-0 flex-1 text-left bg-transparent border-0 p-1 min-h-[44px] cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    >
                       <div class="flex items-center gap-2">
                         <span
                           class="h-5 w-5 rounded-full text-[11px] font-mono font-bold inline-flex items-center justify-center shrink-0"
@@ -286,7 +287,7 @@
                         >
                           {{ item.index + 1 }}
                         </span>
-                        <span class="font-display font-semibold text-sm text-ink truncate">
+                        <span class="font-display font-semibold text-sm text-ink leading-snug break-words">
                           {{ item.title }}
                         </span>
                         @if (item.hasIssue) {
@@ -294,7 +295,7 @@
                         }
                       </div>
 
-                      <div class="pl-7 mt-1 flex items-center gap-2 text-xs font-mono text-ink-muted tabular-nums">
+                      <div class="pl-7 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono text-ink-muted tabular-nums">
                         @if (item.dateDebut && item.dateFin) {
                           <span>{{ item.dateDebut | date: 'dd MMM yyyy' : '' : 'fr' }}</span>
                           <span class="opacity-60">○──○</span>
@@ -309,7 +310,7 @@
                           </span>
                         }
                       </div>
-                    </div>
+                    </button>
 
                     <button
                       type="button"
@@ -341,7 +342,7 @@
               }
             </div>
 
-            <div class="@lg:col-span-7 @lg:sticky @lg:top-20">
+            <div #phaseEditorSection class="@lg:col-span-7 @lg:sticky @lg:top-20 scroll-mt-20">
               @if (selectedPhaseControl(); as sel) {
                 <app-phase-form-item
                   [index]="sel.index"
@@ -364,7 +365,7 @@
     <!-- Zone 5 : Barre de validation collante -->
     <div
       page-footer
-      class="sticky bottom-[72px] lg:bottom-4 z-20 rounded-lg border border-line bg-surface/95 backdrop-blur px-4 py-3 shadow-ds-md flex items-center justify-end gap-2.5"
+      class="sticky bottom-[calc(72px+env(safe-area-inset-bottom,0px))] lg:bottom-4 z-20 rounded-lg border border-line bg-surface/95 backdrop-blur px-4 py-3 shadow-ds-md flex flex-wrap items-center justify-end gap-2.5 [&>button]:flex-1 sm:[&>button]:flex-initial"
     >
       <button type="button" appUiButton variant="secondary" size="md" (click)="goBack()">
         Annuler

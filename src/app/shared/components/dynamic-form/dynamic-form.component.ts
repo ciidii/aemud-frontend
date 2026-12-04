@@ -103,6 +103,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   @Input() isSubmitting = false;
   @Input() isStepper = true;
   @Input() showReviewStep = true;
+  @Input() stickyFooter = true;
 
   @Output() formSubmit = new EventEmitter<Record<string, unknown>>();
   @ViewChild('stepperTop') stepperTopRef?: ElementRef<HTMLElement>;

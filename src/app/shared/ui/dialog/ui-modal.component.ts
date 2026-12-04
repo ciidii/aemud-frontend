@@ -1,5 +1,16 @@
-import {ChangeDetectionStrategy, Component, computed, input, output} from '@angular/core';
+import {CdkTrapFocus} from '@angular/cdk/a11y';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  HostListener,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import {UiDialogShellComponent} from './ui-dialog-shell.component';
+import {attachDialogLifecycle} from './ui-scroll-lock.service';
 
 export type UiModalSize = 'sm' | 'md' | 'lg' | 'xl';
 
@@ -17,17 +28,20 @@ const SIZE_CLASSES: Record<UiModalSize, string> = {
 @Component({
   selector: 'app-ui-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UiDialogShellComponent],
+  imports: [UiDialogShellComponent, CdkTrapFocus],
   template: `
     @if (open()) {
       <div
+        #dialogRoot
         role="dialog"
         aria-modal="true"
         tabindex="-1"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
         [attr.aria-label]="title()"
         class="fixed inset-0 z-50 flex items-end md:items-center justify-center aemud-dialog-backdrop md:p-4"
         (click)="onBackdropClick($event)"
-        (keydown.escape)="closed.emit()"
+        (keydown.escape)="onEscapeKey($event)"
       >
         <div [class]="panelClasses()">
           <app-ui-dialog-shell
@@ -54,9 +68,23 @@ export class UiModalComponent {
 
   readonly closed = output<void>();
 
+  private readonly dialogRoot = viewChild<ElementRef<HTMLElement>>('dialogRoot');
+
   protected readonly panelClasses = computed(
     () => `aemud-dialog-panel w-full ${SIZE_CLASSES[this.size()]}`
   );
+
+  protected readonly onEscapeKey = attachDialogLifecycle({
+    open: () => this.open(),
+    closable: () => this.closable(),
+    dialogEl: () => this.dialogRoot()?.nativeElement ?? null,
+    onClose: () => this.closed.emit(),
+  });
+
+  @HostListener('document:keydown.escape', ['$event'])
+  protected onDocumentEscape(event: Event): void {
+    this.onEscapeKey(event);
+  }
 
   protected onBackdropClick(event: MouseEvent): void {
     if (this.closeOnBackdrop() && event.target === event.currentTarget) {

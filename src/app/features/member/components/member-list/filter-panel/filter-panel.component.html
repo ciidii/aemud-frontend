@@ -7,22 +7,22 @@
   <form [formGroup]="filterForm" class="flex flex-col gap-5">
     @if (activeSegment() === 'ALL') {
       <app-ui-section title="Statut du Membre" surface="plain" [divided]="true">
-        <div class="flex flex-col gap-2">
-          <label for="memberStatusAll" class="flex items-center gap-2.5 text-sm text-ink cursor-pointer m-0">
-            <input id="memberStatusAll" type="radio" formControlName="status" [value]="null" class="h-4 w-4 accent-teal-600" />
+        <div class="flex flex-col gap-1">
+          <label for="memberStatusAll" class="flex items-center gap-3 min-h-[44px] py-1 text-sm text-ink cursor-pointer m-0">
+            <input id="memberStatusAll" type="radio" formControlName="status" [value]="null" class="h-5 w-5 sm:h-4 sm:w-4 accent-teal-600 shrink-0 cursor-pointer" />
             <span>Tous les membres</span>
           </label>
-          <label for="memberStatusActive" class="flex items-center gap-2.5 text-sm text-ink cursor-pointer m-0">
-            <input id="memberStatusActive" type="radio" formControlName="status" value="ACTIVE" class="h-4 w-4 accent-teal-600" />
+          <label for="memberStatusActive" class="flex items-center gap-3 min-h-[44px] py-1 text-sm text-ink cursor-pointer m-0">
+            <input id="memberStatusActive" type="radio" formControlName="status" value="ACTIVE" class="h-5 w-5 sm:h-4 sm:w-4 accent-teal-600 shrink-0 cursor-pointer" />
             <span>Étudiants Actifs</span>
           </label>
-          <label for="memberStatusAlumni" class="flex items-center gap-2.5 text-sm text-ink cursor-pointer m-0">
-            <input id="memberStatusAlumni" type="radio" formControlName="status" value="ALUMNI" class="h-4 w-4 accent-teal-600" />
+          <label for="memberStatusAlumni" class="flex items-center gap-3 min-h-[44px] py-1 text-sm text-ink cursor-pointer m-0">
+            <input id="memberStatusAlumni" type="radio" formControlName="status" value="ALUMNI" class="h-5 w-5 sm:h-4 sm:w-4 accent-teal-600 shrink-0 cursor-pointer" />
             <app-ui-badge variant="gold" size="sm">Alumni</app-ui-badge>
             <span>Diplômés &amp; Bienfaiteurs</span>
           </label>
-          <label for="memberStatusInactive" class="flex items-center gap-2.5 text-sm text-ink cursor-pointer m-0">
-            <input id="memberStatusInactive" type="radio" formControlName="status" value="INACTIVE" class="h-4 w-4 accent-teal-600" />
+          <label for="memberStatusInactive" class="flex items-center gap-3 min-h-[44px] py-1 text-sm text-ink cursor-pointer m-0">
+            <input id="memberStatusInactive" type="radio" formControlName="status" value="INACTIVE" class="h-5 w-5 sm:h-4 sm:w-4 accent-teal-600 shrink-0 cursor-pointer" />
             <span>Inactifs</span>
           </label>
         </div>
@@ -31,17 +31,17 @@
 
     @if (activeSegment() !== 'ALUMNI' && activeSegment() !== 'UNPAID_REGISTRATIONS') {
       <app-ui-section title="Règlement des Frais d'Inscription" surface="plain" [divided]="true">
-        <div class="flex flex-wrap items-center gap-4">
-          <label for="statusAll" class="flex items-center gap-2 text-sm text-ink cursor-pointer m-0">
-            <input id="statusAll" type="radio" formControlName="paymentStatus" [value]="null" class="h-4 w-4 accent-teal-600" />
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <label for="statusAll" class="flex items-center gap-2.5 min-h-[44px] text-sm text-ink cursor-pointer m-0">
+            <input id="statusAll" type="radio" formControlName="paymentStatus" [value]="null" class="h-5 w-5 sm:h-4 sm:w-4 accent-teal-600 shrink-0 cursor-pointer" />
             <span>Tous</span>
           </label>
-          <label for="statusPaid" class="flex items-center gap-2 text-sm text-ink cursor-pointer m-0">
-            <input id="statusPaid" type="radio" formControlName="paymentStatus" value="PAID" class="h-4 w-4 accent-teal-600" />
+          <label for="statusPaid" class="flex items-center gap-2.5 min-h-[44px] text-sm text-ink cursor-pointer m-0">
+            <input id="statusPaid" type="radio" formControlName="paymentStatus" value="PAID" class="h-5 w-5 sm:h-4 sm:w-4 accent-teal-600 shrink-0 cursor-pointer" />
             <span>Frais réglés</span>
           </label>
-          <label for="statusPending" class="flex items-center gap-2 text-sm text-ink cursor-pointer m-0">
-            <input id="statusPending" type="radio" formControlName="paymentStatus" value="PENDING" class="h-4 w-4 accent-teal-600" />
+          <label for="statusPending" class="flex items-center gap-2.5 min-h-[44px] text-sm text-ink cursor-pointer m-0">
+            <input id="statusPending" type="radio" formControlName="paymentStatus" value="PENDING" class="h-5 w-5 sm:h-4 sm:w-4 accent-teal-600 shrink-0 cursor-pointer" />
             <span>En attente de règlement</span>
           </label>
         </div>
@@ -113,10 +113,10 @@
   </form>
 
   <ng-container drawer-footer>
-    <button type="button" appUiButton variant="secondary" size="sm" (click)="onReset()">
+    <button type="button" appUiButton variant="secondary" size="md" (click)="onReset()">
       Réinitialiser
     </button>
-    <button type="button" appUiButton variant="primary" size="sm" (click)="onApply()">
+    <button type="button" appUiButton variant="primary" size="md" (click)="onApply()">
       Appliquer les filtres
     </button>
   </ng-container>

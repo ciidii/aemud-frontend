@@ -24,7 +24,7 @@
       }
     </ng-container>
 
-    <div actions class="hidden @md:flex items-center gap-2">
+    <div actions class="hidden @lg:flex items-center justify-end gap-2">
       <button type="button" appUiButton variant="secondary" size="sm" (click)="navigateBack()">
         Annuler
       </button>
@@ -178,7 +178,7 @@
       <!-- Barre de validation collante -->
       <div
         page-footer
-        class="sticky bottom-[72px] lg:bottom-4 z-20 rounded-lg border border-line bg-surface/95 backdrop-blur px-4 py-3 shadow-ds-md flex items-center justify-end gap-2.5"
+        class="sticky bottom-[calc(72px+env(safe-area-inset-bottom,0px))] lg:bottom-4 z-20 rounded-lg border border-line bg-surface/95 backdrop-blur px-4 py-3 shadow-ds-md flex flex-wrap items-center justify-end gap-2.5 [&>button]:flex-1 sm:[&>button]:flex-initial"
       >
         <button type="button" appUiButton variant="secondary" size="md" (click)="navigateBack()">
           Annuler

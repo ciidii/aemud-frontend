@@ -1,5 +1,7 @@
 <div class="relative w-full">
   <div
+    cdkOverlayOrigin
+    #triggerOrigin="cdkOverlayOrigin"
     class="min-h-[44px] w-full rounded-md border border-line-strong bg-surface px-2.5 py-1.5 pr-9 flex flex-wrap items-center gap-1.5 transition-colors cursor-pointer"
     [class.bg-subtle]="isDisabled()"
     [class.opacity-60]="isDisabled()"
@@ -19,16 +21,16 @@
       <span class="text-sm text-ink-subtle select-none pointer-events-none px-0.5">{{ placeholder }}</span>
     } @else {
       @for (item of selectedItems(); track readProp(item, valueField)) {
-        <span class="relative z-10 inline-flex items-center gap-1 rounded-sm bg-brand-soft text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-700/40 px-2 py-0.5 text-xs font-semibold">
+        <span class="relative z-10 inline-flex items-center gap-1 rounded-sm bg-brand-soft text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-700/40 pl-2 pr-1 py-1 sm:py-0.5 sm:px-2 text-xs font-semibold">
           <span>{{ readProp(item, displayField) }}</span>
           <button
             type="button"
-            class="h-4 w-4 rounded-full inline-flex items-center justify-center bg-transparent border-0 p-0 text-ink-muted hover:text-danger-700 hover:bg-danger-50 dark:hover:text-red-300 cursor-pointer"
+            class="h-7 w-7 -my-1 -mr-0.5 sm:my-0 sm:mr-0 sm:h-4 sm:w-4 rounded-full inline-flex items-center justify-center bg-transparent border-0 p-0 text-ink-muted hover:text-danger-700 hover:bg-danger-50 dark:hover:text-red-300 cursor-pointer"
             [disabled]="isDisabled()"
             [attr.aria-label]="'Retirer ' + readProp(item, displayField)"
             (click)="removePill(item, $event)"
           >
-            <svg lucideX [size]="11" />
+            <svg lucideX [size]="12" />
           </button>
         </span>
       }
@@ -42,44 +44,85 @@
     />
   </div>
 
-  @if (isOpen()) {
-    <div class="absolute left-0 right-0 top-[calc(100%+6px)] z-40 rounded-lg border border-line bg-elevated shadow-ds-lg overflow-hidden flex flex-col max-h-64">
-      <div class="relative border-b border-line bg-subtle/40">
-        <svg
-          lucideSearch
-          [size]="14"
-          class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
-        />
-        <input
-          type="search"
-          [ngModel]="searchTerm()"
-          (ngModelChange)="searchTerm.set($event)"
-          (click)="$event.stopPropagation()"
-          placeholder="Rechercher..."
-          aria-label="Filtrer les options"
-          class="w-full h-9 pl-8 pr-3 bg-transparent border-0 text-sm text-ink placeholder:text-ink-subtle focus:outline-none"
-        />
-      </div>
-
-      <ul class="m-0 p-1 list-none overflow-y-auto flex-1">
-        @if (filteredItems().length === 0) {
-          <li class="py-4 px-3 text-center text-xs text-ink-muted">Aucun résultat</li>
-        } @else {
-          @for (item of filteredItems(); track readProp(item, valueField)) {
-            <li>
-              <label class="flex items-center gap-2.5 px-2.5 py-2 rounded-md text-sm text-ink hover:bg-subtle cursor-pointer transition-colors m-0">
-                <input
-                  type="checkbox"
-                  class="h-4 w-4 rounded border-line-strong accent-teal-600 cursor-pointer shrink-0"
-                  [checked]="isSelected(item)"
-                  (change)="onItemToggle(item)"
-                />
-                <span class="truncate">{{ readProp(item, displayField) }}</span>
-              </label>
-            </li>
-          }
-        }
-      </ul>
+  <ng-template #optionsContent>
+    <div class="relative border-b border-line bg-subtle/40 shrink-0">
+      <svg
+        lucideSearch
+        [size]="15"
+        class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
+      />
+      <input
+        type="search"
+        [value]="searchTerm()"
+        (input)="searchTerm.set($any($event.target).value)"
+        placeholder="Rechercher..."
+        aria-label="Filtrer les options"
+        class="w-full h-11 md:h-9 pl-9 pr-3 bg-transparent border-0 text-[16px] md:text-sm text-ink placeholder:text-ink-subtle focus:outline-none"
+      />
     </div>
+
+    <ul class="m-0 p-1.5 md:p-1 list-none overflow-y-auto flex-1">
+      @if (filteredItems().length === 0) {
+        <li class="py-5 px-3 text-center text-sm md:text-xs text-ink-muted">Aucun résultat</li>
+      } @else {
+        @for (item of filteredItems(); track readProp(item, valueField)) {
+          <li>
+            <label class="flex items-center gap-3 px-3 py-2.5 min-h-[44px] md:min-h-0 md:px-2.5 md:py-2 rounded-md text-base md:text-sm text-ink hover:bg-subtle cursor-pointer transition-colors m-0">
+              <input
+                type="checkbox"
+                class="h-5 w-5 md:h-4 md:w-4 rounded border-line-strong accent-teal-600 cursor-pointer shrink-0"
+                [checked]="isSelected(item)"
+                (change)="onItemToggle(item)"
+              />
+              <span class="min-w-0 break-words leading-snug">{{ readProp(item, displayField) }}</span>
+            </label>
+          </li>
+        }
+      }
+    </ul>
+  </ng-template>
+
+  @if (!isMobile()) {
+    <ng-template
+      cdkConnectedOverlay
+      [cdkConnectedOverlayOrigin]="triggerOrigin"
+      [cdkConnectedOverlayOpen]="isOpen() && !isMobile()"
+      [cdkConnectedOverlayMatchWidth]="true"
+      [cdkConnectedOverlayMinWidth]="220"
+      [cdkConnectedOverlayHasBackdrop]="true"
+      [cdkConnectedOverlayBackdropClass]="'cdk-overlay-transparent-backdrop'"
+      [cdkConnectedOverlayOffsetY]="6"
+      [cdkConnectedOverlayFlexibleDimensions]="true"
+      [cdkConnectedOverlayPush]="true"
+      (backdropClick)="closeDropdown()"
+      (detach)="closeDropdown()"
+      (overlayKeydown)="onOverlayKeydown($event)"
+    >
+      <div class="w-full rounded-lg border border-line bg-elevated shadow-ds-lg overflow-hidden flex flex-col max-h-64">
+        <ng-container *ngTemplateOutlet="optionsContent" />
+      </div>
+    </ng-template>
+  } @else {
+    <app-ui-modal
+      [open]="isOpen()"
+      [title]="placeholder"
+      [subtitle]="selectedItems().length > 0 ? selectedItems().length + ' sélectionné(s)' : ''"
+      size="sm"
+      (closed)="closeDropdown()"
+    >
+      <div class="-m-4 flex flex-col max-h-[60dvh]">
+        <ng-container *ngTemplateOutlet="optionsContent" />
+      </div>
+      <ng-container modal-footer>
+        @if (selectedItems().length > 0) {
+          <button type="button" appUiButton variant="secondary" size="md" (click)="clearSelection()">
+            Effacer ({{ selectedItems().length }})
+          </button>
+        }
+        <button type="button" appUiButton variant="primary" size="md" (click)="closeDropdown()">
+          Valider
+        </button>
+      </ng-container>
+    </app-ui-modal>
   }
 </div>
